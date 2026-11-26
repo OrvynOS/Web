@@ -5,6 +5,8 @@ import { GitHubIcon, TelegramIcon, XIcon } from "@/site/components/Social";
 import { PlatformLogo, type PlatformId } from "@/components/PlatformLogo";
 import { appUrl, CONTRACTS_URL, DOCS_URL, GITHUB_URL, MCP_URL, TELEGRAM_URL, X_URL } from "@/lib/hosts";
 import { siteData } from "@/site/lib/site";
+import { downloads, linuxDeb } from "@/site/lib/downloads";
+import { OsIcon } from "@/site/components/OsIcon";
 
 // Live numbers are fetched from the Orvyn API and revalidated every minute.
 export const revalidate = 60;
@@ -51,7 +53,7 @@ const FAQ: [string, (p: { monthlyUsd: number }) => string][] = [
 ];
 
 export default async function Landing() {
-  const { pricing, stats, featured, live } = await siteData();
+  const [{ pricing, stats, featured, live }, apps, deb] = await Promise.all([siteData(), downloads(), linuxDeb()]);
 
   return (
     <div className="page">
@@ -230,8 +232,11 @@ export default async function Landing() {
               <li>Reads replies aloud</li>
             </ul>
             <div className="cta">
-              <a className="pill pill-sky" href={`${DOCS_URL}/vyn`}>
+              <a className="pill pill-sky" href="#download">
                 Get Vyn
+              </a>
+              <a className="pill pill-line-light" href={`${DOCS_URL}/vyn`}>
+                How Vyn works
               </a>
             </div>
           </div>
@@ -251,6 +256,49 @@ export default async function Landing() {
             </div>
           </div>
         </div>
+      </section>
+
+      <section className="wrap section" id="download">
+        <header className="sec-h" data-rv>
+          <p className="eyebrow">Download</p>
+          <h2>Vyn and your agents, on every device.</h2>
+          <p className="sec-sub">Free. Vyn on your computer; Orvyn with Vyn on your phone. Sign in with the same account everywhere.</p>
+        </header>
+        <div className="dl-grid">
+          {apps.map((d) => {
+            const body = (
+              <>
+                <span className="dl-icon">
+                  <OsIcon os={d.os === "iphone" ? "apple" : d.os} size={30} />
+                </span>
+                <span className="dl-text">
+                  <b>{d.name}</b>
+                  <span>{d.detail}</span>
+                </span>
+                <span className="dl-meta">{d.href ? (d.size ? `${d.version} · ${d.size}` : "See releases") : "Soon"}</span>
+              </>
+            );
+            return d.href ? (
+              <a key={d.os} className="dl" href={d.href} data-rv>
+                {body}
+              </a>
+            ) : (
+              <div key={d.os} className="dl dl-off" aria-disabled="true" data-rv>
+                {body}
+              </div>
+            );
+          })}
+        </div>
+        <p className="dl-note">
+          {deb && (
+            <>
+              On Debian or Ubuntu? <a href={deb}>Get the .deb</a>.{" "}
+            </>
+          )}
+          The apps aren&apos;t code-signed yet: Windows may show a SmartScreen notice (More info → Run anyway), macOS may ask you to right-click → Open, and
+          Android asks you to allow installs from your browser. All builds come from the open-source code at{" "}
+          <a href="https://github.com/OrvynOS">github.com/OrvynOS</a>.
+        </p>
       </section>
 
       {live && (stats.agents > 0 || featured.length > 0) && (
@@ -415,6 +463,7 @@ export default async function Landing() {
               <a href={appUrl("/agents")}>Agents</a>
               <a href={appUrl("/marketplace")}>Marketplace</a>
               <a href={`${DOCS_URL}/vyn`}>Vyn</a>
+              <a href="#download">Download</a>
               <a href="#pricing">Pricing</a>
             </div>
             <div>

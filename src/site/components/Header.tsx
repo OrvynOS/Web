@@ -35,6 +35,7 @@ export function Header() {
           <a href={appUrl("/agents")}>Agents</a>
           <a href={appUrl("/marketplace")}>Marketplace</a>
           <a href="/#vyn">Vyn</a>
+          <a href="/#download">Download</a>
           <a href={DOCS_URL}>Developers</a>
           <a href="/#pricing">Pricing</a>
           <a href={appUrl("/agents")} className="nav-signin-sm">
