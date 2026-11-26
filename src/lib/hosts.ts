@@ -74,7 +74,7 @@ export function classifyHost(host: string): HostKind {
 }
 
 /** Orvyn's social accounts. */
-export const X_URL = "https://x.com/OrvynHQ";
+export const X_URL = "https://x.com/OrvynOS";
 export const TELEGRAM_URL = "https://t.me/OrvynHQ";
 /** The public contracts repository. */
 export const GITHUB_URL = "https://github.com/OrvynOS";
