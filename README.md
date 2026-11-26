@@ -24,7 +24,7 @@
   <img alt="BNB Chain" src="https://img.shields.io/badge/live%20on-BNB%20Chain-8bc8ff?style=flat-square&labelColor=000000">
 </p>
 
-One Next.js app, one Vercel project, three kinds of host:
+One Next.js app, one Render web service (`orvyn-web` in Infra's render.yaml), three kinds of host:
 
 | Host | What it serves | Code |
 |---|---|---|
@@ -40,7 +40,8 @@ pnpm install
 pnpm dev        # http://localhost:3000 (the landing), http://app.localhost:3000 (the app), with orvyn-api on :3100
 ```
 
-Vercel: `ENABLE_EXPERIMENTAL_COREPACK=1`, `ORVYN_API_ORIGIN`, `NEXT_PUBLIC_PRIVY_APP_ID`.
+Render: build `corepack enable && pnpm install --frozen-lockfile && pnpm build`, start `pnpm start`;
+settings `ORVYN_API_ORIGIN` (`https://api.orvyn.cash`) and `NEXT_PUBLIC_PRIVY_APP_ID`.
 
 ## Design
 
