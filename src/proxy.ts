@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { API_ORIGIN, API_URL, APP_URL, SITE_URL, SOCIAL_URL, classifyHost } from "@/lib/hosts";
-import { MAINTENANCE, MAINTENANCE_HEADER } from "@/lib/maintenance";
+import { BARE_HEADER, MAINTENANCE, MAINTENANCE_HEADER } from "@/lib/maintenance";
 
 /**
  * Host routing for the frontend (apps/web, on Vercel). It holds no database or secrets: data and
@@ -101,6 +101,12 @@ export function proxy(request: NextRequest) {
   if (path === "/") {
     url.pathname = "/agents";
     return NextResponse.rewrite(url);
+  }
+  // Sign in with Orvyn (consent and device codes): a focused page without the app's navigation.
+  if (path === "/oauth/authorize" || path === "/device") {
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set(BARE_HEADER, "1");
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
   return NextResponse.next();
 }

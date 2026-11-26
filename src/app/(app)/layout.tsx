@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { Header } from "@/components/Header";
 import { classifyHost, SITE_URL } from "@/lib/hosts";
 import { Logo } from "@/components/Logo";
-import { MAINTENANCE_HEADER } from "@/lib/maintenance";
+import { BARE_HEADER, MAINTENANCE_HEADER } from "@/lib/maintenance";
 import { WalletProvider } from "@/lib/wallet";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "../../styles/tokens.css";
@@ -47,6 +47,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const host = classifyHost(h.get("host") ?? "");
   // In maintenance there's nothing to sign in to: no header actions or wallet.
   const maintenance = h.get(MAINTENANCE_HEADER) === "1";
+  // Sign in with Orvyn shows on its own, without the app's navigation.
+  const bare = h.get(BARE_HEADER) === "1";
   // Pages render as the app everywhere but agent subdomains (the landing has its own layout, (site); api.* is JSON).
   const variant = host.kind === "agent" ? "agent" : "app";
   return (
@@ -56,8 +58,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <WalletProvider enabled={variant === "app" && !maintenance}>
-          <div className={`shell${maintenance ? " shell-bare" : ""}`}>
-            {maintenance ? (
+          <div className={`shell${maintenance || bare ? " shell-bare" : ""}`}>
+            {bare ? null : maintenance ? (
               <header className="topbar topbar-always">
                 <a href={SITE_URL} aria-label="Orvyn home">
                   <Logo />

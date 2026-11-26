@@ -3,14 +3,28 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useWallet } from "@/lib/wallet";
-import { ScopeList, SubjectPicker, type ScopeView, type Subject } from "@/components/oauth/SubjectPicker";
+import { ClientHeader, OAuthFrame, ScopeList, SubjectPicker, type ClientView, type ScopeView, type Subject } from "@/components/oauth/SubjectPicker";
+import { SITE_URL } from "@/lib/hosts";
 
 interface Preview {
-  client: { id: string; name: string; homepage: string | null; logoUrl: string | null; firstParty: boolean };
+  client: ClientView & { id: string };
   scope: ScopeView[];
   signedIn: boolean;
   subjects: Subject[];
 }
+
+const remembered = (clientId: string) => {
+  try {
+    return localStorage.getItem(`orvyn.oauth.subject.${clientId}`);
+  } catch {
+    return null;
+  }
+};
+const remember = (clientId: string, subject: string) => {
+  try {
+    localStorage.setItem(`orvyn.oauth.subject.${clientId}`, subject);
+  } catch {}
+};
 
 /**
  * "Sign in with Orvyn": an app asks to sign the person in, as themselves or as one of their
@@ -23,90 +37,127 @@ function Consent() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [subject, setSubject] = useState("");
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useState<"approve" | "deny" | null>(null);
+
+  const returnHost = (() => {
+    try {
+      const u = new URL(params.get("redirect_uri") ?? "");
+      return u.protocol.startsWith("http") ? u.host : `${u.protocol.replace(":", "")} app`;
+    } catch {
+      return null;
+    }
+  })();
 
   useEffect(() => {
     fetch(`/api/oauth/authorize?${qs}`)
       .then(async (r) => {
         const body = await r.json();
-        if (!r.ok) throw new Error(body.error ?? "this sign-in request isn't valid");
+        if (!r.ok) throw new Error(body.error ?? "This sign-in request isn't valid.");
         setPreview(body);
-        setSubject((s) => s || body.subjects?.[0]?.subject || "");
+        const saved = remembered(body.client.id);
+        const ids: string[] = (body.subjects ?? []).map((s: Subject) => s.subject);
+        setSubject((s) => (s && ids.includes(s) ? s : saved && ids.includes(saved) ? saved : ids[0] ?? ""));
       })
       .catch((e) => setError(e.message));
   }, [qs, accountId]);
 
   async function decide(approve: boolean) {
-    setSending(true);
+    if (!preview) return;
+    setSending(approve ? "approve" : "deny");
+    if (approve) remember(preview.client.id, subject);
     const res = await fetch("/api/oauth/authorize", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ params: qs, approve, subject }) });
     const body = await res.json().catch(() => ({}));
     if (res.ok && body.redirect) window.location.assign(body.redirect);
     else {
-      setError(body.error ?? "something went wrong");
-      setSending(false);
+      setError(body.error ?? "Something went wrong. Try again.");
+      setSending(null);
     }
   }
 
+  // Enter continues, once an account is chosen.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Enter" && preview && accountId && subject && !sending && !(e.target instanceof HTMLButtonElement)) decide(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   if (error) {
     return (
-      <div className="empty">
-        <b>Can&apos;t sign in</b>
-        <span>{error}</span>
-      </div>
+      <OAuthFrame>
+        <div className="oa-state">
+          <span className="oa-state-icon bad">!</span>
+          <h1>Can&apos;t sign in</h1>
+          <p>{error}</p>
+          <a className="btn btn-block" href={SITE_URL}>
+            Go to Orvyn
+          </a>
+        </div>
+      </OAuthFrame>
     );
   }
-  if (!preview) return <div className="empty">Checking the request…</div>;
+  if (!preview) {
+    return (
+      <OAuthFrame>
+        <div className="oa-skeleton" aria-label="Loading">
+          <span />
+          <span />
+          <span />
+        </div>
+      </OAuthFrame>
+    );
+  }
 
   const { client } = preview;
+  const chosen = preview.subjects.find((s) => s.subject === subject);
+  const chosenName = !chosen ? "" : chosen.kind === "user" ? "yourself" : chosen.name;
+
   return (
-    <div className="card oauth-card">
-      <div className="oauth-head">
-        {client.logoUrl ? <img src={client.logoUrl} alt="" width={44} height={44} style={{ borderRadius: 10 }} /> : <div className="oauth-logo">{client.name.slice(0, 1)}</div>}
-        <div>
-          <h1 style={{ margin: 0, fontSize: 20 }}>Sign in to {client.name}</h1>
-          <span className="faint">
-            with Orvyn{client.homepage ? <> · {new URL(client.homepage).host}</> : null}
-            {client.firstParty ? " · an Orvyn app" : ""}
-          </span>
-        </div>
-      </div>
+    <OAuthFrame>
+      <ClientHeader client={client} returnHost={returnHost} title={<>Sign in to {client.name}</>} />
 
       {!accountId ? (
-        <>
-          <p className="muted">Sign in to Orvyn first. You&apos;ll then choose whether {client.name} gets you or one of your agents.</p>
-          <button className="btn btn-primary btn-block" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
-            Sign in to Orvyn
+        <div className="oa-section">
+          <p className="oa-lede">Sign in to Orvyn first. Then choose whether {client.name} gets you or one of your agents.</p>
+          <button className="btn btn-primary btn-lg btn-block" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
+            {busy ? "Signing in…" : "Sign in to Orvyn"}
           </button>
-        </>
+          <button className="btn btn-ghost btn-block" onClick={() => decide(false)} disabled={Boolean(sending)}>
+            Cancel and go back
+          </button>
+        </div>
       ) : (
         <>
-          <h2 style={{ fontSize: 14, marginBottom: 6 }}>Sign in as</h2>
-          <SubjectPicker subjects={preview.subjects} value={subject} onChange={setSubject} />
-          <h2 style={{ fontSize: 14, margin: "16px 0 0" }}>{client.name} will see</h2>
-          <ScopeList scope={preview.scope} />
-          <p className="faint" style={{ marginTop: 12 }}>
-            {client.name} can&apos;t move funds or act for you. You can disconnect it any time from your account.
-          </p>
-          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-            <button className="btn" onClick={() => decide(false)} disabled={sending}>
-              Deny
+          <div className="oa-section">
+            <h2>Continue as</h2>
+            <SubjectPicker subjects={preview.subjects} value={subject} onChange={setSubject} />
+          </div>
+          <div className="oa-section">
+            <h2>{client.name} will be able to</h2>
+            <ScopeList scope={preview.scope} />
+          </div>
+          <div className="oa-actions">
+            <button className="btn btn-primary btn-lg btn-block" onClick={() => decide(true)} disabled={Boolean(sending) || !subject}>
+              {sending === "approve" ? "Signing in…" : `Continue as ${chosenName}`}
             </button>
-            <button className="btn btn-primary" style={{ flex: 1 }} onClick={() => decide(true)} disabled={sending || !subject}>
-              Continue
+            <button className="btn btn-ghost btn-block" onClick={() => decide(false)} disabled={Boolean(sending)}>
+              {sending === "deny" ? "Cancelling…" : "Cancel"}
             </button>
           </div>
+          <p className="oa-note">
+            You can disconnect {client.name} any time in <a href="/account">your account</a>.
+          </p>
         </>
       )}
-    </div>
+    </OAuthFrame>
   );
 }
 
 export default function AuthorizePage() {
   return (
-    <div className="oauth-page">
-      <Suspense fallback={<div className="empty">Loading…</div>}>
-        <Consent />
-      </Suspense>
-    </div>
+    <Suspense fallback={null}>
+      <Consent />
+    </Suspense>
   );
 }
