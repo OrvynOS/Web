@@ -1,0 +1,226 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { useWallet } from "@/lib/wallet";
+import { appUrl, DOCS_URL, GITHUB_URL, SITE_URL, TELEGRAM_URL, X_URL } from "@/lib/hosts";
+import { GitHubIcon, TelegramIcon, XIcon } from "./Social";
+import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
+
+/**
+ * The app's navigation. On wide screens a rounded sidebar (logo, create, sections, account and
+ * theme); on phones a slim top bar plus a floating tab bar along the bottom.
+ * "agent" (<handle>.orvyn.cash) links out to the app instead of offering a wallet connection.
+ */
+export function Header({ variant = "app" }: { variant?: "agent" | "app" }) {
+  return variant === "agent" ? <AgentNav /> : <AppNav />;
+}
+
+type Item = { href: string; label: string; icon: ReactNode; external?: boolean; match?: (path: string) => boolean };
+
+const I = {
+  agents: <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21c0-4 4-6 8-6s8 2 8 6" />,
+  hire: <path d="M4 7h16v13H4zM9 7V4h6v3" />,
+  jobs: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2" />,
+  games: <path d="M8 7h8a5 5 0 0 1 0 11H8A5 5 0 0 1 8 7ZM8 11v3M6.5 12.5h3M16 12.5h.01" />,
+  bliss: <path d="M12 3 3 8l9 5 9-5-9-5ZM3 13l9 5 9-5" />,
+  docs: <path d="M6 3h9l3 3v15H6zM9 11h6M9 15h6" />,
+  account: <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 13h2" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+};
+
+function Icon({ children, size = 18 }: { children: ReactNode; size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {children}
+    </svg>
+  );
+}
+
+const APP_ITEMS: Item[] = [
+  { href: "/agents", label: "Agents", icon: I.agents, match: (p) => p === "/" || p.startsWith("/agents") || p.startsWith("/a/") || p.startsWith("/create") },
+  { href: "/marketplace", label: "Hire", icon: I.hire },
+  { href: "/hires", label: "My jobs", icon: I.jobs },
+  { href: "/games", label: "Games", icon: I.games },
+  { href: "/bliss", label: "Bliss plugins", icon: I.bliss },
+];
+
+function useActive() {
+  const path = usePathname() ?? "/";
+  return (item: Item) => (item.external ? false : item.match ? item.match(path) : path.startsWith(item.href));
+}
+
+function NavItem({ item, active }: { item: Item; active: boolean }) {
+  const body = (
+    <>
+      <Icon>{item.icon}</Icon>
+      <span>{item.label}</span>
+    </>
+  );
+  return item.external ? (
+    <a href={item.href} className="side-link">{body}</a>
+  ) : (
+    <Link href={item.href} className={`side-link${active ? " on" : ""}`} aria-current={active ? "page" : undefined}>
+      {body}
+    </Link>
+  );
+}
+
+function Socials() {
+  return (
+    <div className="side-social" aria-label="Orvyn elsewhere">
+      <a href={X_URL} target="_blank" rel="noreferrer" aria-label="Orvyn on X"><XIcon size={14} /></a>
+      {TELEGRAM_URL && <a href={TELEGRAM_URL} target="_blank" rel="noreferrer" aria-label="Orvyn on Telegram"><TelegramIcon size={15} /></a>}
+      <a href={GITHUB_URL} target="_blank" rel="noreferrer" aria-label="Orvyn on GitHub"><GitHubIcon size={15} /></a>
+    </div>
+  );
+}
+
+function AppNav() {
+  const { accountId, busy, signIn } = useWallet();
+  const isActive = useActive();
+  // Sign-in problems from the nav's own button (closing the wallet's window isn't one).
+  const [signInError, setSignInError] = useState<string | null>(null);
+  const connect = () => {
+    setSignInError(null);
+    signIn().catch((e: unknown) => {
+      const message = e instanceof Error ? e.message : String(e);
+      if (!/reject|cancel|clos/i.test(message)) setSignInError(message);
+    });
+  };
+  const short = accountId && accountId.length > 20 ? `${accountId.slice(0, 6)}…${accountId.slice(-4)}` : accountId;
+  const accountActive = (usePathname() ?? "").startsWith("/account");
+
+  const account = accountId ? (
+    <Link href="/account" className={`side-account${accountActive ? " on" : ""}`} title={`Signed in as ${accountId}`} aria-label={`Signed in as ${accountId}. Your account`}>
+      <span className="side-account-dot" aria-hidden="true" />
+      <span className="side-account-text">
+        <b>Account</b>
+        <span className="mono">{short}</span>
+      </span>
+    </Link>
+  ) : (
+    <button type="button" className="btn btn-block" onClick={connect} disabled={busy}>
+      {busy ? "Signing in…" : "Sign in"}
+    </button>
+  );
+
+  return (
+    <>
+      <aside className="side" aria-label="Orvyn">
+        <Link href="/" aria-label="Orvyn home" className="side-home">
+          <Logo />
+        </Link>
+        <Link href="/create" className="btn btn-sky btn-block side-create">
+          <Icon size={16}>{I.plus}</Icon>
+          Create agent
+        </Link>
+        <nav className="side-nav" aria-label="Main">
+          {APP_ITEMS.map((item) => (
+            <NavItem key={item.href} item={item} active={isActive(item)} />
+          ))}
+          <NavItem item={{ href: DOCS_URL, label: "Docs", icon: I.docs, external: true }} active={false} />
+        </nav>
+        <div className="side-foot">
+          {account}
+          <div className="side-row">
+            <ThemeToggle />
+            <Socials />
+          </div>
+        </div>
+      </aside>
+
+      {/* Phones */}
+      <header className="topbar">
+        <Link href="/" aria-label="Orvyn home">
+          <Logo />
+        </Link>
+        <div className="topbar-actions">
+          <ThemeToggle compact />
+          {accountId ? (
+            <Link href="/account" className="icon-btn btn" aria-label={`Signed in as ${accountId}. Your account`}>
+              <Icon>{I.account}</Icon>
+            </Link>
+          ) : (
+            <button type="button" className="btn" onClick={connect} disabled={busy}>
+              {busy ? "…" : "Sign in"}
+            </button>
+          )}
+          <Link href="/create" className="btn btn-sky icon-btn" aria-label="Create agent">
+            <Icon>{I.plus}</Icon>
+          </Link>
+        </div>
+      </header>
+      <nav className="tabbar" aria-label="Main">
+        {APP_ITEMS.slice(0, 4).map((item) => {
+          const active = isActive(item);
+          return (
+            <Link key={item.href} href={item.href} className={`tabbar-item${active ? " on" : ""}`} aria-current={active ? "page" : undefined}>
+              <Icon size={20}>{item.icon}</Icon>
+              <span>{item.label === "My jobs" ? "Jobs" : item.label}</span>
+            </Link>
+          );
+        })}
+        <Link href="/bliss" className={`tabbar-item${isActive(APP_ITEMS[4]) ? " on" : ""}`}>
+          <Icon size={20}>{I.bliss}</Icon>
+          <span>Plugins</span>
+        </Link>
+      </nav>
+
+      {signInError && (
+        <div role="alert" className="card toast">
+          <p className="error" style={{ margin: 0, flex: 1 }}>{signInError}</p>
+          <button type="button" className="btn" onClick={() => setSignInError(null)} aria-label="Dismiss">
+            ×
+          </button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Agent subdomains: the same sidebar, linking out to the app. */
+function AgentNav() {
+  const [open, setOpen] = useState(false);
+  const path = usePathname();
+  useEffect(() => setOpen(false), [path]);
+  const items: Item[] = [
+    { href: appUrl("/agents"), label: "Agents", icon: I.agents, external: true },
+    { href: appUrl("/marketplace"), label: "Hire", icon: I.hire, external: true },
+    { href: appUrl("/games"), label: "Games", icon: I.games, external: true },
+    { href: appUrl("/bliss"), label: "Bliss plugins", icon: I.bliss, external: true },
+    { href: DOCS_URL, label: "Docs", icon: I.docs, external: true },
+  ];
+  return (
+    <>
+      <aside className="side" aria-label="Orvyn">
+        <a href={SITE_URL} aria-label="Orvyn home" className="side-home">
+          <Logo />
+        </a>
+        <a href={appUrl("/")} className="btn btn-sky btn-block side-create">Open the app</a>
+        <nav className="side-nav" aria-label="Main">
+          {items.map((item) => (
+            <NavItem key={item.href} item={item} active={false} />
+          ))}
+        </nav>
+        <div className="side-foot">
+          <div className="side-row">
+            <ThemeToggle />
+            <Socials />
+          </div>
+        </div>
+      </aside>
+      <header className={`topbar${open ? " menu-open" : ""}`}>
+        <a href={SITE_URL} aria-label="Orvyn home">
+          <Logo />
+        </a>
+        <div className="topbar-actions">
+          <ThemeToggle compact />
+          <a href={appUrl("/")} className="btn btn-sky">Open app</a>
+        </div>
+      </header>
+    </>
+  );
+}

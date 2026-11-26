@@ -1,0 +1,94 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { API_ORIGIN, API_URL, APP_URL, SITE_URL, classifyHost } from "@/lib/hosts";
+import { MAINTENANCE, MAINTENANCE_HEADER } from "@/lib/maintenance";
+
+/**
+ * Host routing for the frontend (apps/web, on Vercel). It holds no database or secrets: data and
+ * actions come from the Orvyn API (crates/api, on Render).
+ *   orvyn.cash            the landing: "/" and "/brand" (the (site) pages under /site). Anything
+ *                         else → the app.
+ *   app.orvyn.cash        the app; "/" is the agent directory. Browser calls to /api/* are passed
+ *                         to the API, so they stay same-origin (the session cookie belongs to this
+ *                         host). /mcp and /api/v1/* redirect to api.orvyn.cash.
+ *   <handle>.orvyn.cash   the agent's public page at "/"; its read API (/api/*) and .well-known
+ *                         files come from the API. Anything else → the app.
+ */
+const redirect = (base: string, path: string, request: NextRequest) => NextResponse.redirect(new URL(path + request.nextUrl.search, base), 308);
+const toApi = (path: string, request: NextRequest) => {
+  try {
+    // The visitor's country (set by Vercel), for features whose licences don't cover every country.
+    const headers = new Headers(request.headers);
+    const country = request.headers.get("x-vercel-ip-country");
+    if (country) headers.set("x-vercel-ip-country", country);
+    return NextResponse.rewrite(new URL(path + request.nextUrl.search, API_ORIGIN), { request: { headers } });
+  } catch {
+    return NextResponse.json({ error: `Orvyn API unreachable (ORVYN_API_ORIGIN=${API_ORIGIN})` }, { status: 502 });
+  }
+};
+
+const rewriteTo = (url: URL, pathname: string) => {
+  url.pathname = pathname;
+  return NextResponse.rewrite(url);
+};
+
+export function proxy(request: NextRequest) {
+  const host = classifyHost(request.headers.get("host") ?? "");
+  const url = request.nextUrl.clone();
+  const path = url.pathname;
+  const asset = path.startsWith("/_next/") || path.startsWith("/favicon") || /^\/(icon|apple-icon)[^/]*$/.test(path) || path.startsWith("/brand/");
+
+  // Maintenance: pages show the notice, the API answers 503, nothing reaches the backend.
+  // The landing stays up (it reads the API with a short timeout and a fallback).
+  if (MAINTENANCE && !asset && host.kind !== "site") {
+    if (path.startsWith("/api") || path.startsWith("/.well-known/") || path === "/mcp") {
+      return NextResponse.json({ error: "Orvyn is down for maintenance." }, { status: 503, headers: { "retry-after": "3600" } });
+    }
+    url.pathname = "/maintenance";
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set(MAINTENANCE_HEADER, "1");
+    return NextResponse.rewrite(url, { request: { headers: requestHeaders }, status: 503 });
+  }
+
+  if (host.kind === "site") {
+    if (path === "/") return rewriteTo(url, "/site");
+    if (path === "/brand") return rewriteTo(url, "/site/brand");
+    // Orvyn's attestation key (identity documents point verifiers here); the API serves it.
+    if (path === "/.well-known/orvyn-attestation.json") return toApi(path, request);
+    if (asset || path === "/robots.txt" || path === "/sitemap.xml" || path.startsWith("/partners/") || path.startsWith("/platforms/") || path.startsWith("/vyn/")) return NextResponse.next();
+    return redirect(APP_URL, path, request);
+  }
+
+  if (host.kind === "agent") {
+    const api = `/api/public/${host.handle}`;
+    if (path === "/") {
+      url.pathname = `/a/${host.handle}`;
+      return NextResponse.rewrite(url);
+    }
+    // The OrvynID document and the ERC-8004 registration file (the agent's agentURI).
+    if (path === "/.well-known/orvyn-id.json") return toApi(`${api}/id/orvyn-id`, request);
+    if (path === "/.well-known/agent-registration.json") return toApi(`${api}/id/agent-registration`, request);
+    if (path === "/.well-known/orvyn-attestation.json") return toApi(path, request);
+    // The page's own components ask for /api/public/<handle>/… (as on the app host): pass those as is.
+    if (path.startsWith("/api/public/")) return toApi(path, request);
+    if (path === "/api" || path.startsWith("/api/")) return toApi(`${api}${path.slice(4)}`, request);
+    if (path.startsWith("/a/") || asset) return NextResponse.next();
+    return redirect(APP_URL, path, request);
+  }
+
+  // The app (and this deployment's own URLs).
+  if (path === "/mcp" || path.startsWith("/api/v1/")) return redirect(API_URL, path === "/mcp" ? path : path.slice(4), request);
+  if (path.startsWith("/api/") || path === "/.well-known/orvyn-attestation.json") return toApi(path, request);
+  // The brand kit and the landing live on orvyn.cash.
+  if (path === "/brand") return redirect(SITE_URL, path, request);
+  if (path === "/site" || path.startsWith("/site/")) return redirect(SITE_URL, path.slice(5) || "/", request);
+  if (path === "/") {
+    url.pathname = "/agents";
+    return NextResponse.rewrite(url);
+  }
+  return NextResponse.next();
+}
+
+export const config = {
+  // Skip static assets; everything else is routed by host.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+};

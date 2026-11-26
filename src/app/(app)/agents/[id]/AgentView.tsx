@@ -1,0 +1,605 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useWallet } from "@/lib/wallet";
+import { Avatar } from "@/components/Avatar";
+import { ago, compactUsd, everyLabel, num, pct, priceUsd, short, statusLabel, usd } from "@/components/format";
+import { PriceChart } from "@/components/PriceChart";
+import { Chat } from "./Chat";
+import { OwnerPanel } from "./OwnerPanel";
+import { BlissPanel, type InstalledView } from "@/components/bliss/BlissPanel";
+import { Subscription } from "./Subscription";
+import { Withdraw } from "./Withdraw";
+import { CardPanel } from "./CardPanel";
+import { Exits } from "./Exits";
+import { OrvynIdPanel } from "./OrvynIdPanel";
+import { HostingTier } from "./HostingTier";
+import { Inbox } from "./Inbox";
+import { AgentJobs } from "./AgentJobs";
+import Link from "next/link";
+import { Portfolio } from "@/components/Portfolio";
+import { RichText } from "@/components/RichText";
+import { Copy } from "@/components/Copy";
+import { DEFAULT_TAX, TaxFields, taxError, type TaxValue } from "../../create/TaxFields";
+import { PlatformLogo } from "@/components/PlatformLogo";
+import type { PublicAgent } from "@/lib/api-types";
+
+interface Details {
+  agent: PublicAgent;
+  premium: boolean;
+  funding: { required: number; balance: number; launchCost: number; requiredWei: string; ready: boolean } | null;
+  wallet: { address: string; balanceBnb: number | null };
+  token: {
+    token: string;
+    priceUsd: number | null;
+    priceBnb: number | null;
+    marketCapUsd: number | null;
+    liquidityUsd: number | null;
+    volume24hUsd: number | null;
+    change24hPct: number | null;
+    trades24h: { buys: number; sells: number } | null;
+    curveProgressPct: number | null;
+    graduated: boolean;
+    tradeUrl: string;
+  } | null;
+  trades: { id: number; pluginId: string; venue: string; symbol: string; side: string; size: number; sizeUnit: string; leverage: number | null; price: number | null; ok: boolean; rationale: string; createdAt: number }[];
+  plugins: InstalledView[];
+  logs: { id: number; kind: string; message: string; createdAt: number }[];
+  /** Calls graded by code (Track Record plugin), or null when it isn't installed. */
+  record: {
+    graded: number;
+    open: number;
+    hitRatePct: number | null;
+    brier: number | null;
+    whenConfidentHitRatePct: number | null;
+    recent: { call: string; outcome: string | null; movePct: number | null; thesis: string }[];
+  } | null;
+}
+
+const VENUES: Record<string, string> = { pancakeswap: "PancakeSwap", fourmeme: "four.meme", flap: "Flap", aster: "Aster", opinion: "Opinion" };
+
+function tradeSymbol(t: Details["trades"][number]) {
+  return /^0x[0-9a-fA-F]{40}$/.test(t.symbol) ? short(t.symbol, 6, 4) : t.symbol;
+}
+
+function tradeSize(t: Details["trades"][number]) {
+  if (t.sizeUnit === "USD") return usd(t.size);
+  return `${num(t.size, t.sizeUnit === "BNB" ? 4 : 2)} ${t.sizeUnit === "TOKEN" ? "tokens" : t.sizeUnit}`;
+}
+
+type Tab = "overview" | "portfolio" | "trades" | "activity" | "inbox" | "manage";
+
+const ROOT = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "orvyn.cash";
+
+export function AgentView({ id }: { id: string }) {
+  const { accountId } = useWallet();
+  const [data, setData] = useState<Details | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("overview");
+  const [showPay, setShowPay] = useState(false);
+  const [unread, setUnread] = useState(0);
+
+  const refresh = useCallback(async () => {
+    const res = await fetch(`/api/agents/${id}`);
+    const body = await res.json().catch(() => ({ error: "Orvyn's servers aren't responding. Try again in a moment." }));
+    if (!res.ok) setError(body.error);
+    else {
+      setData(body);
+      setError(null);
+    }
+  }, [id]);
+
+  useEffect(() => {
+    refresh();
+    const t = setInterval(refresh, 15_000);
+    return () => clearInterval(t);
+  }, [refresh]);
+
+  if (error && !data) return <div className="empty"><b>Couldn&apos;t load this agent</b><span>{error}</span></div>;
+  if (!data) return <div className="empty"><span>Loading agent…</span></div>;
+  const { agent, token, wallet } = data;
+  // DexScreener's 24h change is in percent; pct() takes a ratio.
+  const change = token?.change24hPct == null ? null : token.change24hPct / 100;
+  const isOwner = accountId === agent.ownerAccountId;
+  const tabs: { id: Tab; label: string; count?: number }[] = [
+    { id: "overview", label: "Overview" },
+    { id: "portfolio", label: "Portfolio" },
+    { id: "trades", label: "Trades", count: data.trades.length },
+    { id: "activity", label: "Activity" },
+    ...(isOwner && agent.email ? [{ id: "inbox" as Tab, label: "Inbox", count: unread }] : []),
+    ...(isOwner ? [{ id: "manage" as Tab, label: "Manage" }] : []),
+  ];
+  const current = tabs.some((t) => t.id === tab) ? tab : "overview";
+
+  const hosting = agent.subscriptionActive
+    ? agent.paidUntil
+      ? `Active until ${new Date(agent.paidUntil).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
+      : "Active"
+    : "Expired";
+
+  return (
+    <>
+      {/* Who it is and what you can do */}
+      <section className="card ag-hero" aria-label={`${agent.name} summary`}>
+        <div className="ag-top">
+          <Avatar icon={agent.icon} symbol={agent.symbol} large />
+          <div className="ag-title">
+            <h1>
+              {agent.name}
+              <span className={`badge status ${agent.status}`}>{statusLabel(agent.status)}</span>
+              {data.premium && agent.agentIdName && <span className="chip premium" title="Verified Binance Agent ID"><PlatformLogo id="binance" size={14} /> {agent.agentIdName}.ai</span>}
+              {isOwner && <span className="chip">Yours</span>}
+            </h1>
+            <div className="ag-meta">
+              {agent.handle && (
+                <a href={`https://${agent.handle}.${ROOT}`} target="_blank" rel="noreferrer">
+                  @{agent.handle}
+                </a>
+              )}
+              {agent.email && <a href={`mailto:${agent.email}`}>{agent.email}</a>}
+              <span className={agent.autopilotEnabled ? "up" : undefined}>Autopilot {agent.autopilotEnabled ? `on, ${everyLabel(agent.autopilotIntervalMin)}` : "off"}</span>
+            </div>
+            {agent.description && <p className="ag-desc">{agent.description}</p>}
+          </div>
+          <div className="ag-actions">
+            {agent.handle && (
+              <a className="btn" href={`https://${agent.handle}.${ROOT}`} target="_blank" rel="noreferrer">
+                Public page ↗
+              </a>
+            )}
+            {agent.tokenAddress && (
+              <a className="btn" href={token?.tradeUrl ?? `https://four.meme/token/${agent.tokenAddress}`} target="_blank" rel="noreferrer">
+                <PlatformLogo id={token?.graduated ? "pancakeswap" : agent.launchpad} />
+                Trade ${agent.symbol} ↗
+              </a>
+            )}
+            {agent.status === "live" && data.plugins.some((p) => p.id === "hire" && p.enabled !== false) && (
+              <Link className="btn btn-sky" href={`/marketplace/${agent.id}`}>
+                Hire {agent.name}
+              </Link>
+            )}
+            {isOwner && (
+              <button type="button" className="btn btn-sky" onClick={() => setTab("manage")}>
+                Manage
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {(agent.status === "awaiting_funds" || agent.status === "launching" || agent.status === "failed" || (agent.status === "live" && !agent.tokenAddress && agent.launchpad !== "none")) && (
+        <div style={{ marginBottom: 12 }}>
+          <FundPanel agent={agent} funding={data.funding} onChange={refresh} />
+        </div>
+      )}
+      {isOwner && agent.status === "live" && !agent.tokenAddress && agent.launchpad === "none" && (
+        <div style={{ marginBottom: 12 }}>
+          <LaunchLaterPanel agent={agent} onChange={refresh} />
+        </div>
+      )}
+
+      <div className="ag-tabs" role="tablist" aria-label="Agent sections">
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={current === t.id} className={current === t.id ? "active" : undefined} onClick={() => setTab(t.id)}>
+            {t.label}
+            {t.count ? <span className="count">{t.count}</span> : null}
+          </button>
+        ))}
+      </div>
+
+      {current === "overview" && (
+        <>
+          <div className="ag-top-row">
+            <section className="card card-sky ag-treasury" aria-label="Treasury">
+              <span className="ag-label">Treasury</span>
+              <span className="big">{wallet.balanceBnb == null ? "—" : `${num(wallet.balanceBnb, 3)} BNB`}</span>
+              <span className="faint">
+                <span className="platform"><PlatformLogo id="bnbchain" size={16} />{agent.tax ? `Earns ${(agent.tax.feeRate * agent.tax.recipientRate) / 100}% of every ${agent.symbol} trade` : "Its own wallet on BNB Chain"}</span>
+              </span>
+              {data.plugins.some((p) => p.feeSharePct > 0) && (
+                <div className="stats" style={{ marginTop: 8 }}>
+                  {data.plugins
+                    .filter((p) => p.feeSharePct > 0)
+                    .map((p) => (
+                      <Stat key={p.id} label={`${p.name} budget`} value={`${num(p.budgetBnb, 4)} BNB`} />
+                    ))}
+                </div>
+              )}
+              <div className="ag-treasury-foot">
+                {isOwner ? (
+                  <button type="button" className="btn btn-primary" onClick={() => setTab("manage")}>
+                    Withdraw
+                  </button>
+                ) : (
+                  agent.status === "live" && (
+                    <button type="button" className="btn btn-primary" onClick={() => setShowPay((v) => !v)} aria-expanded={showPay}>
+                      {showPay ? "Hide hosting payment" : "Pay its hosting"}
+                    </button>
+                  )
+                )}
+                <Copy value={agent.evmAddress} label="wallet address" head={6} tail={4} />
+              </div>
+            </section>
+
+            {token ? (
+              <section className="card ag-token" aria-label={`${agent.symbol} token`}>
+                <div className="card-head" style={{ marginBottom: 6 }}>
+                  <span className="ag-label platform">
+                    <PlatformLogo id={token.graduated ? "pancakeswap" : agent.launchpad} size={22} />${agent.symbol} · {token.graduated ? "PancakeSwap" : agent.launchpad === "flap" ? "Flap" : "four.meme"}
+                  </span>
+                  {change != null && (
+                    <span className={`badge ${change >= 0 ? "live" : "failed"}`}>
+                      {change >= 0 ? "▲" : "▼"} {pct(change)}
+                    </span>
+                  )}
+                </div>
+                <span className="big">{priceUsd(token.priceUsd)}</span>
+                {agent.handle && <AgentChart handle={agent.handle} symbol={agent.symbol} />}
+                <dl className="ag-facts" style={{ marginTop: 12 }}>
+                  <div>
+                    <dt>Market cap</dt>
+                    <dd>{compactUsd(token.marketCapUsd)}</dd>
+                  </div>
+                  <div>
+                    <dt>24h volume</dt>
+                    <dd>{compactUsd(token.volume24hUsd)}</dd>
+                  </div>
+                  <div>
+                    <dt>Liquidity</dt>
+                    <dd>{compactUsd(token.liquidityUsd)}</dd>
+                  </div>
+                  <div>
+                    <dt>{token.graduated ? "Listed" : "Bonding curve"}</dt>
+                    <dd>{token.graduated ? "PancakeSwap" : token.curveProgressPct == null ? "—" : `${num(token.curveProgressPct, 1)}%`}</dd>
+                  </div>
+                </dl>
+              </section>
+            ) : (
+              <Capabilities plugins={data.plugins} />
+            )}
+
+            <section className="card" aria-label={`About ${agent.name}`}>
+              <h2>About</h2>
+              <dl className="kv">
+                <div>
+                  <dt>Model</dt>
+                  <dd>{agent.aiModel}</dd>
+                </div>
+                <div>
+                  <dt>Hosting</dt>
+                  <dd className={agent.subscriptionActive ? undefined : "down"}>{hosting}</dd>
+                </div>
+                <div>
+                  <dt>Launched</dt>
+                  <dd>{new Date(agent.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</dd>
+                </div>
+                <div>
+                  <dt>Created by</dt>
+                  <dd className="mono">{short(agent.ownerAccountId, 6, 4)}</dd>
+                </div>
+                {agent.tokenAddress && (
+                  <div>
+                    <dt>Token</dt>
+                    <dd><Copy value={agent.tokenAddress} label="token address" head={6} tail={4} /></dd>
+                  </div>
+                )}
+              </dl>
+              {agent.strategy && (
+                <details className="ag-strategy">
+                  <summary>Strategy</summary>
+                  <p>{agent.strategy}</p>
+                </details>
+              )}
+              <p className="faint" style={{ margin: "12px 0 0" }}>Limits come from the agent&apos;s plugins and are enforced in code.</p>
+            </section>
+          </div>
+
+          {showPay && !isOwner && agent.status === "live" && <Subscription agent={agent} onChange={refresh} />}
+
+          <div className="split">
+            <div className="stack">
+              <section className="card" aria-label="Recent activity">
+                <div className="card-head">
+                  <h2>Activity</h2>
+                  {data.logs.length > 6 && (
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTab("activity")}>
+                      See all
+                    </button>
+                  )}
+                </div>
+                {data.logs.length ? (
+                  data.logs.slice(0, 6).map((l) => <ActivityRow key={l.id} log={l} />)
+                ) : (
+                  <div className="empty"><b>No activity yet</b><span>Launches, income and autopilot runs show here.</span></div>
+                )}
+              </section>
+              {token && <Capabilities plugins={data.plugins} />}
+            </div>
+            <div className="stack">
+              <Chat agent={agent} />
+              {!isOwner && agent.status === "live" && <HostingTier agent={agent} isOwner={false} onChange={refresh} />}
+            </div>
+          </div>
+        </>
+      )}
+
+      {current === "portfolio" && (
+        <div className="card">
+          <Portfolio url={`/api/agents/${encodeURIComponent(agent.id)}/portfolio`} />
+        </div>
+      )}
+
+      {current === "trades" && data.record && (
+        <div className="card" style={{ marginBottom: 12 }}>
+          <div className="card-head">
+            <h2>Track record</h2>
+            <span className="faint">Graded by Orvyn against the real price, not by the agent</span>
+          </div>
+          {data.record.graded ? (
+            <>
+              <div className="ag-metrics" style={{ display: "flex", gap: 28, flexWrap: "wrap", marginBottom: 12 }}>
+                <Stat label="Graded calls" value={`${data.record.graded} (${data.record.open} open)`} />
+                <Stat label="Hit rate" value={`${data.record.hitRatePct}%`} />
+                <Stat label="Calibration (Brier)" value={`${data.record.brier} · 0.25 = coin flip`} />
+                {data.record.whenConfidentHitRatePct !== null && <Stat label="Right when 75%+ sure" value={`${data.record.whenConfidentHitRatePct}%`} />}
+              </div>
+              {data.record.recent.map((r, i) => (
+                <div key={i} className="log-item" title={r.thesis}>
+                  <span className={`badge ${r.outcome === "hit" ? "live" : "failed"}`}>{r.outcome}</span> {r.call}
+                  {r.movePct !== null && <span className="faint"> · moved {r.movePct}%</span>}
+                </div>
+              ))}
+            </>
+          ) : (
+            <p className="muted" style={{ margin: 0 }}>
+              No graded calls yet{data.record.open ? `; ${data.record.open} waiting for their horizon` : ""}.
+            </p>
+          )}
+        </div>
+      )}
+
+      {current === "trades" && (
+            <div className="card">
+              {data.trades.length ? (
+                <div className="table-wrap">
+                  <table className="stack">
+                    <thead>
+                      <tr><th>When</th><th>Venue</th><th>Asset</th><th>Side</th><th>Size</th><th>Why</th></tr>
+                    </thead>
+                    <tbody>
+                      {data.trades.map((t) => (
+                        <tr key={t.id} style={{ opacity: t.ok ? 1 : 0.5 }}>
+                          <td className="faint" data-label="When">{ago(t.createdAt)}</td>
+                          <td data-label="Venue"><span className="platform"><PlatformLogo id={t.venue} />{VENUES[t.venue] ?? t.venue}</span></td>
+                          <td data-label="Asset">{tradeSymbol(t)}</td>
+                          <td data-label="Side" className={t.side === "buy" || t.side === "long" ? "up" : t.side === "sell" || t.side === "short" ? "down" : ""}>
+                            {t.side}{t.leverage ? ` ${t.leverage}x` : ""}{t.ok ? "" : " (rejected)"}
+                          </td>
+                          <td data-label="Size">{tradeSize(t)}</td>
+                          <td className="muted wide" data-label="Why"><RichText text={t.rationale} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="empty"><b>No trades yet</b><span>Trades show here once autopilot or a capability acts.</span></div>
+              )}
+            </div>
+      )}
+
+      {current === "activity" && (
+            <div className="card">
+              {data.logs.length ? (
+                <div className="log">
+                  {data.logs.map((l) => (
+                    <div key={l.id} className={`log-item ${l.kind}`}>
+                      <span className="faint">{ago(l.createdAt)} · {l.kind}</span>
+                      <div><RichText text={l.message} /></div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="empty"><b>No activity yet</b><span>Launches, tax income and autopilot runs show here.</span></div>
+              )}
+            </div>
+      )}
+
+      {current === "inbox" && isOwner && <Inbox agentId={agent.id} onUnread={setUnread} />}
+
+      {current === "manage" && isOwner && (
+        <div className="split">
+          <div className="stack">
+            <OwnerPanel agent={agent} onSaved={refresh} />
+            <BlissPanel agentId={agent.id} installed={data.plugins} onChange={refresh} />
+            {data.plugins.some((p) => p.id === "hire") && <AgentJobs agentId={agent.id} />}
+            {agent.status === "live" && <Exits agentId={agent.id} />}
+            {agent.status === "live" && <Withdraw agent={agent} />}
+            {isOwner && agent.status === "live" && <CardPanel agentId={agent.id} />}
+            {agent.status === "live" && <OrvynIdPanel agent={agent} />}
+          </div>
+          <div className="stack">
+            {agent.status === "live" && <Subscription agent={agent} onChange={refresh} />}
+            {agent.status === "live" && <HostingTier agent={agent} isOwner={isOwner} onChange={refresh} />}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The token's price chart, loaded from the agent's public price series. */
+function AgentChart({ handle, symbol }: { handle: string; symbol: string }) {
+  // undefined while loading, null when there's no series.
+  const [price, setPrice] = useState<
+    { series: { t: number; close: number }[]; priceUsd: number | null; change24h: number | null } | null | undefined
+  >(undefined);
+  useEffect(() => {
+    fetch(`/api/public/${encodeURIComponent(handle)}/price?range=24h`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then(setPrice)
+      .catch(() => setPrice(null));
+  }, [handle]);
+  if (price === undefined) return <p className="faint" style={{ margin: 0 }}>Loading chart…</p>;
+  if (!price?.series?.length) return <p className="faint" style={{ margin: 0 }}>No price history yet.</p>;
+  return (
+    <div>
+      <PriceChart handle={handle} symbol={symbol} initial={price.series} current={price.priceUsd} change24h={price.change24h} bare />
+    </div>
+  );
+}
+
+/** The agent's installed plugins, as chips. */
+function Capabilities({ plugins }: { plugins: Details["plugins"] }) {
+  return (
+    <section className="card" aria-label="Plugins">
+      <h2>Plugins</h2>
+      <div className="agent-tags">
+        {plugins.length === 0 ? (
+          <span className="faint">No plugins: a chat and data agent.</span>
+        ) : (
+          plugins.map((p) => (
+            <span key={p.id} className={`chip${p.category === "capability" ? " accent" : ""}`}>
+              {p.name}
+            </span>
+          ))
+        )}
+      </div>
+    </section>
+  );
+}
+
+const LOG_ICONS: Record<string, string> = {
+  error: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM6 6l12 12",
+  fees: "M12 19V5M6 11l6-6 6 6",
+  bridge: "M7 7h12l-3-3M17 17H5l3 3",
+  think: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z",
+};
+
+/** One activity entry, with an icon for its kind. */
+function ActivityRow({ log }: { log: Details["logs"][number] }) {
+  const d = LOG_ICONS[log.kind] ?? "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2";
+  return (
+    <div className="act">
+      <div className={`act-ic ${log.kind}`}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d={d} />
+        </svg>
+      </div>
+      <div style={{ minWidth: 0 }}>
+        <b><RichText text={log.message} /></b>
+        <span className="faint">{ago(log.createdAt)} · {log.kind}</span>
+      </div>
+      <span />
+    </div>
+  );
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" }) {
+  return (
+    <div className="stat">
+      <div className="label">{label}</div>
+      <div className={`value ${tone ?? ""}`}>{value}</div>
+    </div>
+  );
+}
+
+function FundPanel({ agent, funding, onChange }: { agent: PublicAgent; funding: Details["funding"]; onChange: () => void }) {
+  const { accountId, sendBnb, busy, signIn } = useWallet();
+  const [message, setMessage] = useState<string | null>(null);
+
+  const missing = funding ? Math.max(0, funding.required - funding.balance) : 0;
+  const venue = agent.launchpad === "flap" ? "Flap" : "four.meme";
+
+  async function fund() {
+    if (!funding) return;
+    // Send what's missing plus 0.005 BNB headroom for the first transactions.
+    const wei = (BigInt(Math.ceil((missing + 0.005) * 1e6)) * 10n ** 12n).toString();
+    await sendBnb(agent.evmAddress, wei);
+    setMessage("Funds sent. Launching…");
+    await launch();
+  }
+
+  async function launch() {
+    const res = await fetch(`/api/agents/${agent.id}/launch`, { method: "POST" });
+    const body = await res.json();
+    setMessage(res.ok ? (body.tokenAddress ? "Token launched." : "Waiting for funds to land…") : body.error);
+    onChange();
+  }
+
+  return (
+    <div className="card">
+      <h2>{agent.status === "launching" ? `Launching on ${venue}…` : "Fund the agent to launch its token"}</h2>
+      {agent.status === "failed" && <p className="error">Last launch attempt failed: {agent.statusDetail}</p>}
+      {funding && (
+        <p className="muted">
+          The agent launches <b>${agent.symbol}</b> on {venue} from its own wallet as a tax token, so the tax it collects is its
+          income. {funding.launchCost > 0 ? <>The launch fee is {num(funding.launchCost, 4)} BNB, plus</> : <>There&apos;s no launch fee, just</>} a little gas and the agent&apos;s gas reserve. Its wallet
+          holds {num(funding.balance, 4)} of the {num(funding.required, 4)} BNB needed.
+        </p>
+      )}
+      <p className="faint">
+        Agent wallet (BNB Chain): <code>{agent.evmAddress}</code>
+      </p>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {!accountId ? (
+          <button className="btn btn-primary" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
+            Connect wallet to fund
+          </button>
+        ) : missing > 0 ? (
+          <button className="btn btn-primary" onClick={() => fund().catch((e) => setMessage(String(e?.message ?? e)))} disabled={busy}>
+            Send {num(missing + 0.005, 4)} BNB
+          </button>
+        ) : (
+          <button className="btn btn-primary" onClick={() => launch()} disabled={agent.status === "launching"}>
+            Launch token
+          </button>
+        )}
+      </div>
+      {message && <p className="faint">{message}</p>}
+    </div>
+  );
+}
+
+/** For agents created without a token: the owner can launch one later (four.meme or Flap). */
+function LaunchLaterPanel({ agent, onChange }: { agent: PublicAgent; onChange: () => void }) {
+  const [launchpad, setLaunchpad] = useState<"fourmeme" | "flap">("fourmeme");
+  const [tax, setTax] = useState<TaxValue>(DEFAULT_TAX);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function request() {
+    const problem = taxError(tax);
+    if (problem) return setMessage(problem);
+    setBusy(true);
+    const res = await fetch(`/api/agents/${agent.id}/launch`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ launchpad, tax }) });
+    const body = await res.json().catch(() => ({}));
+    setBusy(false);
+    setMessage(res.ok ? "Launch requested. Fund the agent's wallet and it launches automatically." : body.error);
+    if (res.ok) onChange();
+  }
+
+  return (
+    <div className="card">
+      <h2>Launch a token (optional)</h2>
+      <p className="muted" style={{ marginTop: 0 }}>
+        This agent runs without a token. You can give it one: a tax token on four.meme or Flap, launched from its own wallet, whose tax becomes the agent&apos;s
+        income. The agent stays online while it launches, and the tax is fixed once launched.
+      </p>
+      <div className="field">
+        <label htmlFor="later-launchpad">Launchpad</label>
+        <select id="later-launchpad" value={launchpad} onChange={(e) => setLaunchpad(e.target.value as "fourmeme" | "flap")}>
+          <option value="fourmeme">four.meme</option>
+          <option value="flap">Flap</option>
+        </select>
+      </div>
+      <TaxFields value={tax} onChange={setTax} />
+      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
+        <button className="btn btn-primary" onClick={() => request().catch((e) => setMessage(String(e?.message ?? e)))} disabled={busy}>
+          Launch ${agent.symbol}
+        </button>
+      </div>
+      {message && <p className="faint">{message}</p>}
+    </div>
+  );
+}

@@ -1,0 +1,296 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { PluginCard } from "./PluginCard";
+import { SettingsForm } from "./SettingsForm";
+import { CATEGORY_LABELS, type CatalogEntry, type SettingsValues } from "./types";
+
+export interface InstalledView {
+  id: string;
+  name: string;
+  category: string;
+  enabled?: boolean;
+  config: SettingsValues;
+  budgetBnb: number;
+  feeSharePct: number;
+  apiKeySet?: boolean;
+  apiKeyHint?: string | null;
+}
+
+/** Owner view: manage installed plugins, add more from the Bliss library, edit the knowledge base. */
+export function BlissPanel({ agentId, installed, onChange }: { agentId: string; installed: InstalledView[]; onChange: () => void }) {
+  const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
+  const [drafts, setDrafts] = useState<Record<string, SettingsValues>>({});
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/bliss")
+      .then((r) => r.json())
+      .then(setCatalog)
+      .catch(() => undefined);
+  }, []);
+
+  async function call(id: string, url: string, init: RequestInit, ok: string) {
+    setBusy(id);
+    setMessage(null);
+    const res = await fetch(url, { ...init, headers: { "content-type": "application/json" } });
+    const body = await res.json().catch(() => ({}));
+    setBusy(null);
+    setMessage(res.ok ? ok : body.error ?? "Something went wrong.");
+    if (res.ok) onChange();
+    return res.ok;
+  }
+
+  const install = (p: CatalogEntry) =>
+    call(p.id, `/api/agents/${agentId}/plugins`, { method: "POST", body: JSON.stringify({ pluginId: p.id, config: drafts[p.id] ?? p.defaults }) }, `Installed ${p.name}.`);
+  const save = (p: InstalledView) =>
+    call(p.id, `/api/agents/${agentId}/plugins/${p.id}`, { method: "PATCH", body: JSON.stringify({ config: drafts[p.id] ?? p.config }) }, `Saved ${p.name}.`);
+  const remove = (p: InstalledView) => {
+    if (!confirm(`Remove ${p.name}? Its BNB budget returns to the free balance.`)) return;
+    return call(p.id, `/api/agents/${agentId}/plugins/${p.id}`, { method: "DELETE" }, `Removed ${p.name}.`);
+  };
+
+  const available = catalog.filter((c) => !installed.some((i) => i.id === c.id));
+  const byId = new Map(catalog.map((c) => [c.id, c]));
+
+  return (
+    <div className="card stack">
+      <h2 style={{ margin: 0 }}>Bliss plugins</h2>
+      {message && <p className="faint" style={{ margin: 0 }}>{message}</p>}
+
+      {installed.length === 0 && <p className="muted" style={{ margin: 0 }}>No plugins yet. Without plugins the agent can chat and answer about its wallet, but can't trade or fetch market data.</p>}
+      {installed.map((p) => {
+        const entry = byId.get(p.id);
+        if (!entry) return null;
+        return (
+          <PluginCard
+            key={p.id}
+            plugin={entry}
+            action={
+              <button className="btn" onClick={() => remove(p)} disabled={busy === p.id}>
+                Remove
+              </button>
+            }
+          >
+            {entry.hasFeeShare && (
+              <div className="faint">
+                Gets {p.feeSharePct}% of fee income · budget {p.budgetBnb} BNB
+              </div>
+            )}
+            {entry.settings.length > 0 && (
+              <details>
+                <summary className="faint" style={{ cursor: "pointer" }}>
+                  Settings
+                </summary>
+                <div className="stack" style={{ marginTop: 10, gap: 10 }}>
+                  <SettingsForm fields={entry.settings} values={drafts[p.id] ?? p.config} onChange={(c) => setDrafts((d) => ({ ...d, [p.id]: c }))} idPrefix={`inst-${p.id}`} />
+                  <div>
+                    <button className="btn btn-primary" onClick={() => save(p)} disabled={busy === p.id}>
+                      Save
+                    </button>
+                  </div>
+                </div>
+              </details>
+            )}
+            {p.id === "knowledge-base" && <KnowledgeEditor agentId={agentId} />}
+            {entry.thirdParty?.auth === "api_key" && <ApiKeyForm agentId={agentId} plugin={p} name={entry.name} onSaved={onChange} />}
+            {p.id === "binance" && <BinanceConnect agentId={agentId} onChange={onChange} />}
+          </PluginCard>
+        );
+      })}
+
+      {available.length > 0 && (
+        <details>
+          <summary style={{ cursor: "pointer", fontWeight: 600 }}>Add from the Bliss library ({available.length})</summary>
+          <div className="stack" style={{ marginTop: 12 }}>
+            {(["capability", "data", "knowledge"] as const).map((cat) =>
+              available
+                .filter((p) => p.category === cat)
+                .map((p) => (
+                  <PluginCard
+                    key={p.id}
+                    plugin={p}
+                    action={
+                      <button className="btn btn-primary" onClick={() => install(p)} disabled={busy === p.id}>
+                        Install
+                      </button>
+                    }
+                  >
+                    <div className="faint">{CATEGORY_LABELS[cat]}</div>
+                    {p.settings.length > 0 && (
+                      <details>
+                        <summary className="faint" style={{ cursor: "pointer" }}>
+                          Settings before installing
+                        </summary>
+                        <div style={{ marginTop: 10 }}>
+                          <SettingsForm fields={p.settings} values={drafts[p.id] ?? p.defaults} onChange={(c) => setDrafts((d) => ({ ...d, [p.id]: c }))} idPrefix={`add-${p.id}`} />
+                        </div>
+                      </details>
+                    )}
+                  </PluginCard>
+                )),
+            )}
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function KnowledgeEditor({ agentId }: { agentId: string }) {
+  const [docs, setDocs] = useState<{ id: number; title: string; chars: number }[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    fetch(`/api/agents/${agentId}/knowledge`)
+      .then((r) => r.json())
+      .then((d) => Array.isArray(d) && setDocs(d))
+      .catch(() => undefined);
+  }, [agentId]);
+  useEffect(load, [load]);
+
+  async function add(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const f = new FormData(form);
+    const file = f.get("file") as File | null;
+    const content = file && file.size > 0 ? await file.text() : String(f.get("content") ?? "");
+    const title = String(f.get("title") || file?.name || "").trim();
+    const res = await fetch(`/api/agents/${agentId}/knowledge`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ title, content }) });
+    const body = await res.json();
+    setError(res.ok ? null : body.error);
+    if (res.ok) {
+      form.reset();
+      load();
+    }
+  }
+
+  async function remove(id: number) {
+    await fetch(`/api/agents/${agentId}/knowledge/${id}`, { method: "DELETE" });
+    load();
+  }
+
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      <div className="faint">Documents ({docs.length}/50)</div>
+      {docs.map((d) => (
+        <div key={d.id} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+          <span>
+            {d.title} <span className="faint">· {d.chars.toLocaleString()} chars</span>
+          </span>
+          <button className="btn" onClick={() => remove(d.id)}>
+            Delete
+          </button>
+        </div>
+      ))}
+      <form onSubmit={add} className="stack" style={{ gap: 8 }}>
+        <input name="title" placeholder="Title (defaults to file name)" maxLength={200} />
+        <textarea name="content" placeholder="Paste text or Markdown…" />
+        <input name="file" type="file" accept=".txt,.md,.markdown,text/plain,text/markdown" />
+        <div>
+          <button className="btn btn-primary">Add document</button>
+        </div>
+        {error && <p className="error" style={{ margin: 0 }}>{error}</p>}
+      </form>
+    </div>
+  );
+}
+
+/** A third-party plugin's API key for its service: stored encrypted, never shown again. */
+function ApiKeyForm({ agentId, plugin, name, onSaved }: { agentId: string; plugin: InstalledView; name: string; onSaved: () => void }) {
+  const [key, setKey] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+  async function save(value: string | null) {
+    const res = await fetch(`/api/agents/${agentId}/plugins/${encodeURIComponent(plugin.id)}/key`, {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ apiKey: value }),
+    });
+    const body = await res.json().catch(() => ({}));
+    setNote(res.ok ? (value ? "Saved." : "Removed.") : body.error);
+    if (res.ok) {
+      setKey("");
+      onSaved();
+    }
+  }
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      <label className="faint" htmlFor={`key-${plugin.id}`}>
+        {name} API key {plugin.apiKeySet ? `(set${plugin.apiKeyHint ? `: ${plugin.apiKeyHint}` : ""})` : "(needed)"}
+      </label>
+      <div style={{ display: "flex", gap: 8 }}>
+        <input id={`key-${plugin.id}`} type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Paste the key from the plugin's site" />
+        <button className="btn" disabled={!key.trim()} onClick={() => save(key)}>
+          Save
+        </button>
+        {plugin.apiKeySet && (
+          <button className="btn" onClick={() => save(null)}>
+            Remove
+          </button>
+        )}
+      </div>
+      <span className="faint">Encrypted at rest. It&apos;s sent only to {name}&apos;s server, on this agent&apos;s calls.</span>
+      {note && <span className="faint">{note}</span>}
+    </div>
+  );
+}
+
+interface BinanceView {
+  connected: boolean;
+  expired?: boolean;
+  scope?: string | null;
+  tools?: { name: string; read: boolean }[];
+}
+
+/** The owner connects their Binance Agentic sub-account (Binance's own sign-in) for this agent. */
+function BinanceConnect({ agentId, onChange }: { agentId: string; onChange: () => void }) {
+  const [view, setView] = useState<BinanceView | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const load = useCallback(() => {
+    fetch(`/api/agents/${agentId}/binance`)
+      .then((r) => r.json())
+      .then((v: BinanceView) => setView(v))
+      .catch(() => undefined);
+  }, [agentId]);
+  useEffect(load, [load]);
+
+  async function connect() {
+    setNote(null);
+    const res = await fetch(`/api/agents/${agentId}/binance`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ returnTo: window.location.href }) });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok && body.url) window.location.assign(body.url);
+    else setNote(body.error ?? "Couldn't start connecting Binance.");
+  }
+  async function disconnect() {
+    if (!confirm("Disconnect Binance? The agent stops trading on it. To revoke it on Binance too, use Disconnect agents in your sub-account settings there.")) return;
+    await fetch(`/api/agents/${agentId}/binance`, { method: "DELETE" });
+    load();
+    onChange();
+  }
+
+  if (!view) return null;
+  const writes = view.tools?.filter((t) => !t.read).length ?? 0;
+  return (
+    <div className="stack" style={{ gap: 6 }}>
+      {view.connected ? (
+        <span className="faint">
+          {view.expired ? "Binance access expired: connect again." : `Connected to your Binance Agentic sub-account · ${view.tools?.length ?? 0} tools (${writes} that act, checked against the limits above).`}
+        </span>
+      ) : (
+        <span className="faint">Connect a Binance Agentic sub-account. You sign in on Binance, choose what the agent may do, and fund the sub-account with what you choose. Withdrawals are never possible.</span>
+      )}
+      <div style={{ display: "flex", gap: 8 }}>
+        <button className="btn btn-primary" onClick={connect}>
+          {view.connected && !view.expired ? "Reconnect" : "Connect Binance"}
+        </button>
+        {view.connected && (
+          <button className="btn" onClick={disconnect}>
+            Disconnect
+          </button>
+        )}
+      </div>
+      {note && <span className="faint">{note}</span>}
+    </div>
+  );
+}

@@ -1,0 +1,75 @@
+import type { Metadata, Viewport } from "next";
+import { JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
+import { headers } from "next/headers";
+import { Header } from "@/components/Header";
+import { classifyHost, SITE_URL } from "@/lib/hosts";
+import { Logo } from "@/components/Logo";
+import { MAINTENANCE_HEADER } from "@/lib/maintenance";
+import { WalletProvider } from "@/lib/wallet";
+import { THEME_SCRIPT } from "@/lib/theme";
+import "../../styles/tokens.css";
+import "./globals.css";
+
+// One typeface everywhere (Schibsted Grotesk), JetBrains Mono for numbers, addresses and code.
+const sans = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
+
+const DESCRIPTION =
+  "Infrastructure for AI agents: run an AI agent with its own wallet, identity, email and optional tax-token income, paying and trading inside limits you set.";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: { default: "Orvyn: infrastructure for AI agents", template: "%s · Orvyn" },
+  description: DESCRIPTION,
+  applicationName: "Orvyn",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    siteName: "Orvyn",
+    url: "/",
+    title: "Orvyn: infrastructure for AI agents",
+    description: DESCRIPTION,
+    images: [{ url: "/brand/og.png", width: 1200, height: 630, alt: "Orvyn" }],
+  },
+  twitter: { card: "summary_large_image", title: "Orvyn: infrastructure for AI agents", description: DESCRIPTION, images: ["/brand/og.png"] },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#eef1f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#050608" },
+  ],
+  colorScheme: "light dark",
+};
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const h = await headers();
+  const host = classifyHost(h.get("host") ?? "");
+  // In maintenance there's nothing to sign in to: no header actions or wallet.
+  const maintenance = h.get(MAINTENANCE_HEADER) === "1";
+  // Pages render as the app everywhere but agent subdomains (the landing has its own layout, (site); api.* is JSON).
+  const variant = host.kind === "agent" ? "agent" : "app";
+  return (
+    <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body>
+        <WalletProvider enabled={variant === "app" && !maintenance}>
+          <div className={`shell${maintenance ? " shell-bare" : ""}`}>
+            {maintenance ? (
+              <header className="topbar topbar-always">
+                <a href={SITE_URL} aria-label="Orvyn home">
+                  <Logo />
+                </a>
+              </header>
+            ) : (
+              <Header variant={variant} />
+            )}
+            <main className="container">{children}</main>
+          </div>
+        </WalletProvider>
+      </body>
+    </html>
+  );
+}
