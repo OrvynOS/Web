@@ -3,6 +3,7 @@
  *   orvyn.cash            the landing (the (site) pages)
  *   app.orvyn.cash        the app: explore agents, connect a wallet, create and manage agents
  *   <handle>.orvyn.cash   agent public pages (their read API is proxied to the Orvyn API)
+ *   social.orvyn.cash     Orvyn Social (the (social) pages): sign in with Orvyn OAuth, data from the API
  * Separate deployments: the API (api.orvyn.cash, crates/api, on Render) and the docs
  * (docs.orvyn.cash, apps/docs).
  * Locally: localhost:3000 (the landing), app.localhost:3000 and <handle>.localhost:3000, with the
@@ -30,6 +31,9 @@ function origin(value: string | undefined): string | null {
   }
 }
 
+/** Orvyn Social, e.g. https://social.orvyn.cash */
+export const SOCIAL_URL = (process.env.NEXT_PUBLIC_SOCIAL_URL || `https://social.${ROOT_DOMAIN}`).replace(/\/$/, "");
+
 /** Developer API, e.g. https://api.orvyn.cash (public data at /v1, MCP at /mcp, OrvynID at /id). */
 export const API_URL = origin(process.env.NEXT_PUBLIC_API_URL) ?? `https://api.${ROOT_DOMAIN}`;
 
@@ -52,9 +56,9 @@ export const agentPageUrl = (handle: string) => {
   return `${site.protocol}//${handle}.${site.host}`;
 };
 
-export type HostKind = { kind: "site" } | { kind: "app" } | { kind: "api" } | { kind: "internal" } | { kind: "agent"; handle: string };
+export type HostKind = { kind: "site" } | { kind: "app" } | { kind: "social" } | { kind: "api" } | { kind: "internal" } | { kind: "agent"; handle: string };
 
-const RESERVED = new Set(["www", "app", "api", "docs"]);
+const RESERVED = new Set(["www", "app", "api", "docs", "social"]);
 
 export function classifyHost(host: string): HostKind {
   const hostname = host.split(":")[0].toLowerCase();
@@ -63,6 +67,7 @@ export function classifyHost(host: string): HostKind {
     if (hostname === base || hostname === `www.${base}`) return { kind: "site" };
     if (hostname === `app.${base}`) return { kind: "app" };
     if (hostname === `api.${base}`) return { kind: "api" };
+    if (hostname === `social.${base}`) return { kind: "social" };
     if (hostname.endsWith(`.${base}`)) {
       const sub = hostname.slice(0, -(base.length + 1));
       // Only a single label is an agent handle (no nested subdomains).

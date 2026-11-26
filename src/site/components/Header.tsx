@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { appUrl, DOCS_URL, SITE_URL } from "@/lib/hosts";
+import { appUrl, DOCS_URL, SITE_URL, SOCIAL_URL } from "@/lib/hosts";
 import { LogoMark } from "./Logo";
 
 /**
@@ -40,6 +40,7 @@ export function Header() {
         <nav id="site-menu" aria-label="Main" onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)}>
           <a href={appUrl("/agents")}>Agents</a>
           <a href={appUrl("/chat")}>Chat</a>
+          <a href={SOCIAL_URL}>Social</a>
           <a href="/#vyn">Vyn</a>
           <a href="/#robotics">Robotics</a>
           <a href="/#download">Download</a>

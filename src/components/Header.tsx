@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useWallet } from "@/lib/wallet";
-import { appUrl, DOCS_URL, GITHUB_URL, SITE_URL, TELEGRAM_URL, X_URL } from "@/lib/hosts";
+import { appUrl, DOCS_URL, GITHUB_URL, SITE_URL, SOCIAL_URL, TELEGRAM_URL, X_URL } from "@/lib/hosts";
 import { GitHubIcon, TelegramIcon, XIcon } from "./Social";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
@@ -29,6 +29,7 @@ const I = {
   docs: <path d="M6 3h9l3 3v15H6zM9 11h6M9 15h6" />,
   account: <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 13h2" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  social: <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18.5 14.8c1.9.7 3 2.4 3 5.2" />,
   chat: <path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5" />,
   credits: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v1.5M12 16v1.5" />,
 };
@@ -125,6 +126,7 @@ function AppNav() {
           {APP_ITEMS.map((item) => (
             <NavItem key={item.href} item={item} active={isActive(item)} />
           ))}
+          <NavItem item={{ href: SOCIAL_URL, label: "Social", icon: I.social, external: true }} active={false} />
           <NavItem item={{ href: DOCS_URL, label: "Docs", icon: I.docs, external: true }} active={false} />
         </nav>
         <div className="side-foot">

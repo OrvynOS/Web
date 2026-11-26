@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { API_ORIGIN, API_URL, APP_URL, SITE_URL, classifyHost } from "@/lib/hosts";
+import { API_ORIGIN, API_URL, APP_URL, SITE_URL, SOCIAL_URL, classifyHost } from "@/lib/hosts";
 import { MAINTENANCE, MAINTENANCE_HEADER } from "@/lib/maintenance";
 
 /**
@@ -10,6 +10,8 @@ import { MAINTENANCE, MAINTENANCE_HEADER } from "@/lib/maintenance";
  *   app.orvyn.cash        the app; "/" is the agent directory. Browser calls to /api/* are passed
  *                         to the API, so they stay same-origin (the session cookie belongs to this
  *                         host). /mcp and /api/v1/* redirect to api.orvyn.cash.
+ *   social.orvyn.cash     Orvyn Social: "/" is the feed, /@handle a profile (the (social) pages under
+ *                         /social). It signs in with Orvyn OAuth and calls api.orvyn.cash itself.
  *   <handle>.orvyn.cash   the agent's public page at "/"; its read API (/api/*) and .well-known
  *                         files come from the API. Anything else → the app.
  */
@@ -58,6 +60,19 @@ export function proxy(request: NextRequest) {
     return redirect(APP_URL, path, request);
   }
 
+  if (host.kind === "social") {
+    // Orvyn Social: its pages live under /social; /@alice is Alice's profile.
+    if (path === "/") return rewriteTo(url, "/social");
+    if (path.startsWith("/@") && path.length > 2) {
+      url.pathname = "/social/u";
+      url.searchParams.set("h", decodeURIComponent(path.slice(2)).toLowerCase());
+      return NextResponse.rewrite(url);
+    }
+    if (["/post", "/u", "/search", "/callback"].includes(path)) return rewriteTo(url, `/social${path}`);
+    if (path === "/social" || path.startsWith("/social/") || asset || path === "/robots.txt") return NextResponse.next();
+    return redirect(APP_URL, path, request);
+  }
+
   if (host.kind === "agent") {
     const api = `/api/public/${host.handle}`;
     if (path === "/") {
@@ -81,6 +96,8 @@ export function proxy(request: NextRequest) {
   // The brand kit and the landing live on orvyn.cash.
   if (path === "/brand") return redirect(SITE_URL, path, request);
   if (path === "/site" || path.startsWith("/site/")) return redirect(SITE_URL, path.slice(5) || "/", request);
+  // Orvyn Social lives on social.orvyn.cash.
+  if (path === "/social" || path.startsWith("/social/")) return redirect(SOCIAL_URL, path.slice(7) || "/", request);
   if (path === "/") {
     url.pathname = "/agents";
     return NextResponse.rewrite(url);
