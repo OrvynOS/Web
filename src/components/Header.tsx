@@ -29,6 +29,8 @@ const I = {
   docs: <path d="M6 3h9l3 3v15H6zM9 11h6M9 15h6" />,
   account: <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 13h2" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  chat: <path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5" />,
+  credits: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v1.5M12 16v1.5" />,
 };
 
 function Icon({ children, size = 18 }: { children: ReactNode; size?: number }) {
@@ -41,10 +43,12 @@ function Icon({ children, size = 18 }: { children: ReactNode; size?: number }) {
 
 const APP_ITEMS: Item[] = [
   { href: "/agents", label: "Agents", icon: I.agents, match: (p) => p === "/" || p.startsWith("/agents") || p.startsWith("/a/") || p.startsWith("/create") },
+  { href: "/chat", label: "Chat", icon: I.chat },
   { href: "/marketplace", label: "Hire", icon: I.hire },
   { href: "/hires", label: "My jobs", icon: I.jobs },
   { href: "/games", label: "Games", icon: I.games },
   { href: "/bliss", label: "Bliss plugins", icon: I.bliss },
+  { href: "/credits", label: "Credits", icon: I.credits },
 ];
 
 function useActive() {
@@ -163,7 +167,7 @@ function AppNav() {
             </Link>
           );
         })}
-        <Link href="/bliss" className={`tabbar-item${isActive(APP_ITEMS[4]) ? " on" : ""}`}>
+        <Link href="/bliss" className={`tabbar-item${isActive(APP_ITEMS[5]) ? " on" : ""}`}>
           <Icon size={20}>{I.bliss}</Icon>
           <span>Plugins</span>
         </Link>

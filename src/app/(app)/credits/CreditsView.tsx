@@ -1,0 +1,343 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { useWallet } from "@/lib/wallet";
+import { api, credit, type CreditEntry, type CreditsSummary } from "@/lib/inference";
+
+interface Key {
+  id: string;
+  name: string;
+  hint: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+type Token = "BNB" | "USDT" | "USDC";
+const PRESETS: Record<Token, string[]> = { BNB: ["0.01", "0.05", "0.1"], USDT: ["5", "20", "50"], USDC: ["5", "20", "50"] };
+
+/** A decimal amount to its smallest unit (18 decimals), without floating point. */
+function toWei(amount: string): bigint {
+  const [whole, frac = ""] = amount.trim().split(".");
+  if (!/^\d*$/.test(whole) || !/^\d*$/.test(frac)) throw new Error("Enter an amount like 0.05");
+  return BigInt(whole || "0") * 10n ** 18n + BigInt((frac + "0".repeat(18)).slice(0, 18) || "0");
+}
+
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+
+function describe(e: CreditEntry, names: Record<string, string>) {
+  if (e.kind === "deposit") return `Top-up · ${e.amount ? Number(e.amount).toLocaleString("en-US", { maximumFractionDigits: 6 }) : ""} ${e.token ?? ""}`;
+  if (e.kind === "adjust") return e.usd >= 0 ? "Credit from Orvyn" : "Adjustment";
+  const where = e.source === "chat" ? "Chat" : e.source === "agent" ? "Agent" : "API";
+  return `${where} · ${names[e.model ?? ""] ?? e.model ?? ""}`;
+}
+
+export function CreditsView() {
+  const { accountId, method, signIn, busy, sendBnb, sendCalls } = useWallet();
+  const [data, setData] = useState<CreditsSummary | null>(null);
+  const [names, setNames] = useState<Record<string, string>>({});
+  const [token, setToken] = useState<Token>("USDT");
+  const [amount, setAmount] = useState("20");
+  const [hash, setHash] = useState("");
+  const [status, setStatus] = useState<{ kind: "busy" | "ok" | "error"; text: string } | null>(null);
+  const [keys, setKeys] = useState<Key[]>([]);
+  const [baseUrl, setBaseUrl] = useState("https://api.orvyn.cash/v1");
+  const [keyName, setKeyName] = useState("");
+  const [secret, setSecret] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const [s, k] = await Promise.all([api<CreditsSummary>("/api/credits"), api<{ keys: Key[]; baseUrl: string }>("/api/inference/keys")]);
+    setData(s);
+    setKeys(k.keys);
+    setBaseUrl(k.baseUrl);
+  }, []);
+
+  useEffect(() => {
+    if (accountId) load().catch((e) => setStatus({ kind: "error", text: e.message }));
+  }, [accountId, load]);
+
+  useEffect(() => {
+    api<{ models: { id: string; name: string }[] }>("/api/inference/models")
+      .then((r) => setNames(Object.fromEntries(r.models.map((m) => [m.id, m.name]))))
+      .catch(() => undefined);
+  }, []);
+
+  /** Hand a sent transaction to the API; it may need a few seconds to land on chain. */
+  async function claim(txHash: string) {
+    for (let attempt = 0; attempt < 12; attempt++) {
+      try {
+        const r = await api<{ usd: number; entry: CreditEntry }>("/api/credits/deposits", { method: "POST", body: JSON.stringify({ txHash }) });
+        setStatus({ kind: "ok", text: `Added ${credit(r.entry.usd)}. Your balance is ${credit(r.usd)}.` });
+        await load();
+        return;
+      } catch (e) {
+        if ((e as { status?: number }).status !== 409 || attempt === 11) throw e;
+        setStatus({ kind: "busy", text: "Waiting for BNB Chain to confirm…" });
+        await new Promise((r) => setTimeout(r, 3000));
+      }
+    }
+  }
+
+  async function topUp() {
+    if (!data?.deposit.address) return;
+    setStatus({ kind: "busy", text: "Confirm in your wallet…" });
+    try {
+      let tx: string;
+      if (token === "BNB") {
+        tx = await sendBnb(data.deposit.address, toWei(amount).toString());
+      } else {
+        const { call } = await api<{ call: { to: string; data: string; value: string } }>("/api/credits/deposit-call", { method: "POST", body: JSON.stringify({ token, amount: Number(amount) }) });
+        [tx] = await sendCalls([call]);
+      }
+      setStatus({ kind: "busy", text: "Sent. Adding your credits…" });
+      await claim(tx);
+    } catch (e) {
+      const m = (e as Error).message;
+      setStatus(/reject|denied|cancel/i.test(m) ? null : { kind: "error", text: m });
+    }
+  }
+
+  async function claimManual() {
+    setStatus({ kind: "busy", text: "Checking the transaction…" });
+    try {
+      await claim(hash.trim());
+      setHash("");
+    } catch (e) {
+      setStatus({ kind: "error", text: (e as Error).message });
+    }
+  }
+
+  async function createKey() {
+    try {
+      const r = await api<{ key: Key; secret: string }>("/api/inference/keys", { method: "POST", body: JSON.stringify({ name: keyName || "My agent" }) });
+      setSecret(r.secret);
+      setKeyName("");
+      setKeys((k) => [r.key, ...k]);
+    } catch (e) {
+      setStatus({ kind: "error", text: (e as Error).message });
+    }
+  }
+
+  async function revoke(k: Key) {
+    if (!window.confirm(`Revoke "${k.name}"? Anything using it stops working.`)) return;
+    await api(`/api/inference/keys/${k.id}`, { method: "DELETE" }).catch(() => undefined);
+    setKeys((all) => all.filter((x) => x.id !== k.id));
+  }
+
+  if (!accountId) {
+    return (
+      <div className="container">
+        <div className="chat-gate card">
+          <span className="chat-gate-mark" aria-hidden="true" />
+          <h1>Orvyn credits</h1>
+          <p className="muted">Credits pay for Orvyn Chat and for agents running on Orvyn models. Top up with BNB, USDT or USDC on BNB Chain.</p>
+          <button className="btn btn-primary btn-lg" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
+            {busy ? "Signing in…" : "Sign in"}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const open = Boolean(data?.deposit.address);
+  const usdNote = token === "BNB" ? "Credited at the BNB price when it lands." : `$${Number(amount || 0).toLocaleString("en-US")} of credit.`;
+
+  return (
+    <div className="container">
+      <div className="page-head">
+        <div>
+          <h1>Credits</h1>
+          <p>Pay for Orvyn Chat and for your agents&apos; AI with one balance, topped up in BNB, USDT or USDC.</p>
+        </div>
+        <Link href="/chat" className="btn btn-primary">
+          Open chat
+        </Link>
+      </div>
+
+      <div className="credits-grid">
+        <section className="card card-sky credits-balance">
+          <span className="label">Balance</span>
+          <b className="credits-big num">{data ? credit(data.usd) : "…"}</b>
+          <p>Each message costs what the model uses, shown next to every reply. No subscription.</p>
+        </section>
+
+        <section className="card credits-topup">
+          <div className="card-head">
+            <h2>Top up</h2>
+            <span className="faint">BNB Chain</span>
+          </div>
+          {!data ? (
+            <p className="faint">Loading…</p>
+          ) : !open ? (
+            <div className="notice">Top-ups open soon.</div>
+          ) : (
+            <>
+              <div className="segmented" role="tablist" aria-label="Pay with">
+                {(["USDT", "USDC", "BNB"] as Token[]).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    role="tab"
+                    aria-selected={token === t}
+                    className={token === t ? "on" : ""}
+                    onClick={() => {
+                      setToken(t);
+                      setAmount(PRESETS[t][1]);
+                    }}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+              <div className="field">
+                <label htmlFor="amt">Amount ({token})</label>
+                <input id="amt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} />
+              </div>
+              <div className="credits-presets">
+                {PRESETS[token].map((p) => (
+                  <button key={p} type="button" className={`btn btn-sm${amount === p ? " btn-active" : ""}`} onClick={() => setAmount(p)}>
+                    {token === "BNB" ? `${p} BNB` : `$${p}`}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="btn btn-primary btn-block btn-lg" onClick={topUp} disabled={status?.kind === "busy" || !Number(amount)}>
+                Top up {token === "BNB" ? `${amount} BNB` : `$${amount}`}
+              </button>
+              <p className="faint" style={{ margin: "10px 0 0" }}>
+                {usdNote} Sent from your {method === "privy" ? "Orvyn wallet" : "connected wallet"} ({accountId.slice(0, 6)}…{accountId.slice(-4)}), which needs a little BNB for gas. Minimum ${data.deposit.minUsd}.
+              </p>
+              <details className="credits-manual">
+                <summary>Already sent from this wallet?</summary>
+                <div className="credits-manual-row">
+                  <input placeholder="Transaction hash (0x…)" value={hash} onChange={(e) => setHash(e.target.value)} aria-label="Transaction hash" />
+                  <button type="button" className="btn" onClick={claimManual} disabled={!/^0x[0-9a-fA-F]{64}$/.test(hash.trim()) || status?.kind === "busy"}>
+                    Add
+                  </button>
+                </div>
+                <p className="faint">
+                  Send to <span className="mono">{data.deposit.address}</span> on BNB Chain, from {accountId.slice(0, 6)}…{accountId.slice(-4)} only.
+                </p>
+              </details>
+            </>
+          )}
+          {status && (
+            <p className={status.kind === "error" ? "error" : status.kind === "ok" ? "up" : "faint"} role="status" style={{ margin: "12px 0 0" }}>
+              {status.text}
+            </p>
+          )}
+        </section>
+      </div>
+
+      <section className="card">
+        <div className="card-head">
+          <h2>API keys</h2>
+          <span className="faint">For agents and tools</span>
+        </div>
+        <p className="muted" style={{ marginTop: 0 }}>
+          Use Orvyn models anywhere that speaks the OpenAI API, paid from this balance. In an Orvyn agent, pick <b>Orvyn (pay with credits)</b> as the AI provider and paste a key.
+        </p>
+        <pre className="credits-snippet">
+          <code>{`curl ${baseUrl}/chat/completions \\
+  -H "Authorization: Bearer orv_sk_…" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model":"anthropic/claude-sonnet-5.5","messages":[{"role":"user","content":"Hello"}]}'`}</code>
+        </pre>
+        {secret && (
+          <div className="notice warn credits-secret">
+            <b>Copy your key now. It won&apos;t be shown again.</b>
+            <div className="credits-manual-row">
+              <input readOnly value={secret} onFocus={(e) => e.target.select()} aria-label="New API key" className="mono" />
+              <button type="button" className="btn" onClick={() => navigator.clipboard?.writeText(secret)}>
+                Copy
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={() => setSecret(null)}>
+                Done
+              </button>
+            </div>
+          </div>
+        )}
+        <div className="credits-manual-row" style={{ marginBottom: 12 }}>
+          <input placeholder="Key name, e.g. Trading agent" value={keyName} onChange={(e) => setKeyName(e.target.value)} maxLength={60} aria-label="Key name" />
+          <button type="button" className="btn btn-primary" onClick={createKey}>
+            Create key
+          </button>
+        </div>
+        {keys.length === 0 ? (
+          <p className="faint">No keys yet.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="ctable">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Key</th>
+                  <th>Last used</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {keys.map((k) => (
+                  <tr key={k.id}>
+                    <td className="lead" data-label="Name">{k.name}</td>
+                    <td data-label="Key" className="mono">{k.hint}</td>
+                    <td data-label="Last used">{k.lastUsedAt ? when(k.lastUsedAt) : "Never"}</td>
+                    <td data-label="">
+                      <button type="button" className="btn btn-sm btn-ghost" onClick={() => revoke(k)}>
+                        Revoke
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="card">
+        <div className="card-head">
+          <h2>History</h2>
+        </div>
+        {!data || data.entries.length === 0 ? (
+          <p className="faint">Top-ups and usage show up here.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="ctable">
+              <thead>
+                <tr>
+                  <th>When</th>
+                  <th>What</th>
+                  <th>Tokens</th>
+                  <th style={{ textAlign: "right" }}>Amount</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.entries.map((e) => (
+                  <tr key={e.id}>
+                    <td data-label="When">{when(e.createdAt)}</td>
+                    <td data-label="What" className="wide">
+                      {describe(e, names)}
+                      {e.txHash && (
+                        <>
+                          {" "}
+                          <a className="link" href={`https://bscscan.com/tx/${e.txHash}`} target="_blank" rel="noreferrer">
+                            View
+                          </a>
+                        </>
+                      )}
+                    </td>
+                    <td data-label="Tokens" className="num">{e.kind === "usage" ? `${(e.inputTokens ?? 0).toLocaleString()} in · ${(e.outputTokens ?? 0).toLocaleString()} out` : ""}</td>
+                    <td data-label="Amount" className={`num ${e.usd >= 0 ? "up" : ""}`} style={{ textAlign: "right" }}>
+                      {e.usd >= 0 ? "+" : ""}
+                      {credit(e.usd)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

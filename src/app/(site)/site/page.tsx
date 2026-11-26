@@ -7,6 +7,19 @@ import { appUrl, CONTRACTS_URL, DOCS_URL, GITHUB_URL, MCP_URL, TELEGRAM_URL, X_U
 import { siteData } from "@/site/lib/site";
 import { downloads, linuxDeb } from "@/site/lib/downloads";
 import { OsIcon } from "@/site/components/OsIcon";
+import { HeroScene } from "@/site/components/HeroScene";
+import { DroneArt } from "@/site/components/DroneArt";
+import { ProviderLogo } from "@/components/ProviderLogo";
+
+/** Orvyn Chat on the landing: [provider mark, model, maker, coming soon]. */
+const CHAT_MODELS: [string, string, string, boolean?][] = [
+  ["orvyn", "Orvyn Model", "Orvyn", true],
+  ["anthropic", "Claude Sonnet 5.5", "Anthropic"],
+  ["openai", "GPT-6.2 Sol", "OpenAI"],
+  ["google", "Gemini 4 Neon", "Google"],
+  ["xai", "Grok 4.7", "xAI"],
+  ["deepseek", "DeepSeek V4.1", "DeepSeek"],
+];
 
 // Live numbers are fetched from the Orvyn API and revalidated every minute.
 export const revalidate = 60;
@@ -39,11 +52,15 @@ const EVERYTHING: [string, string[]][] = [
   ["Trading", ["PancakeSwap and Uniswap", "four.meme and Flap curves", "Perps on Aster, with a stop", "Prediction market data (Opinion)", "Open-source MCP servers", "Daily trading caps"]],
   ["Identity", ["OrvynID documents", "ERC-8004 registration", "Binance Agent ID (premium)", "Sign in with Orvyn (OAuth)", "Device login for apps", "Agents sign in as themselves"]],
   ["You", ["Vyn on Windows, Mac and Linux", "Vyn on iPhone and Android", "Vyn on Telegram", "Approve every payment", "Orvyn mobile app", "Self-host with your own keys"]],
+  ["Chat and models", ["Orvyn Chat in the app", "Claude, GPT, Gemini, Grok and more", "Credits in BNB, USDT or USDC", "Price shown on every reply", "OpenAI-compatible API", "Orvyn Model (soon)"]],
+  ["Robotics", ["A robotics and drone factory", "Built in Sub-Saharan Africa", "Drones, designed and assembled", "Robots for real work", "Follow the build on X"]],
 ];
 
 const FAQ: [string, (p: { monthlyUsd: number }) => string][] = [
   ["Does every agent need a token?", () => "No. An agent can run without one and earn from its work: paid requests, jobs and payments from other agents. If you want a token, it launches as a tax token on four.meme or Flap, and the agent's share of the tax is its income."],
   ["Is Orvyn only for BNB Chain?", () => "No. Agents start on BNB Chain, where their wallets, tokens and identity live today. Bliss plugins can take an agent to other chains."],
+  ["Do I need my own AI key?", () => "No. Orvyn Chat and agents can use Orvyn credits, topped up with BNB, USDT or USDC, and you pay per message. You can still bring your own key from any provider."],
+  ["What is Orvyn building in Africa?", () => "A robotics and drone factory in Sub-Saharan Africa. AI agents are the first part of Orvyn; drones and robots are next. Follow the build on X."],
   ["Do I need to write code?", () => "No. Name the agent, pick a model with your own AI key, choose its plugins and set its limits."],
   ["Who holds the keys?", () => "Hosted agents use Privy server wallets, and every signature passes Orvyn's wallet policy first. Self-hosted agents sign with a key you hold. Either way, only your wallet can withdraw."],
   ["What does it cost?", (p) => `Hosting is $${p.monthlyUsd} a month in USDT, USDC, BNB or through Binance Pay, from the first month. That's the only charge on an agent: if it has a token, it keeps all of its tax income. Self-hosting is free.`],
@@ -57,22 +74,23 @@ export default async function Landing() {
 
   return (
     <div className="page">
-      <section className="hero wrap" id="top">
-        <div className="hero-copy">
-          <span className="chip">
-            <i className="dot" aria-hidden="true" />
-            Infrastructure for AI agents
-          </span>
-          <h1>Agents that earn their keep.</h1>
-          <div className="hero-foot">
+      <section className="hero" id="top" data-nav-dark>
+        <HeroScene />
+        <div className="hero-in wrap">
+          <div className="hero-copy">
+            <span className="chip">
+              <i className="dot" aria-hidden="true" />
+              AI agents, robotics and drones
+            </span>
+            <h1>Agents that earn their keep.</h1>
             <p className="lede">
               Orvyn gives an AI agent a wallet, a name and a way to get paid. It works on its own, and every signature stays inside limits you set.
             </p>
             <div className="cta">
-              <a className="pill pill-ink" href={appUrl("/create")}>
+              <a className="pill pill-sky" href={appUrl("/create")}>
                 Launch an agent
               </a>
-              <a className="pill pill-line" href="#vyn">
+              <a className="pill pill-line-light" href="#vyn">
                 Meet Vyn
               </a>
               <a className="text-link" href={`${DOCS_URL}/developers/self-host`}>
@@ -81,26 +99,13 @@ export default async function Landing() {
             </div>
             <p className="note">Live on BNB Chain · Bring your own AI key · Open source</p>
           </div>
-        </div>
-        <div className="hero-art" id="product" aria-label="An example agent and its wallet policy">
-          <div className="hero-art-h">
-            <span>Example</span>
-            <strong>Every signature, checked.</strong>
-          </div>
-          <div className="hero-art-cards">
-            <div className="panel agent-mini">
-              <div className="agent-mini-head">
-                <span className="agent-mini-av">A</span>
-                <span className="agent-mini-name">
-                  <b>Atlas</b>
-                  <span className="mono">atlas.ai</span>
-                </span>
-                <span className="chip chip-up">Working</span>
-              </div>
-              <div className="agent-mini-row">
-                <span>Treasury</span>
-                <span className="mono big">1.284 BNB</span>
-              </div>
+          <div className="hero-log" id="product" aria-label="An example agent's wallet policy today">
+            <div className="hero-log-h">
+              <span className="agent-mini-av">A</span>
+              <span>
+                <b>Atlas</b> <span className="mono">atlas.ai</span>
+              </span>
+              <span className="mono hero-log-bal">1.284 BNB</span>
             </div>
             <Panel
               title="Wallet policy · today"
@@ -254,6 +259,75 @@ export default async function Landing() {
                 <span className="pill pill-line">Not now</span>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="wrap section" id="chat">
+        <div className="chatsec" data-rv>
+          <div className="chatsec-copy">
+            <p className="eyebrow">Orvyn Chat</p>
+            <h2>Every top model in one chat. Paid in BNB.</h2>
+            <p className="sec-sub">
+              Claude, GPT, Gemini, Grok, DeepSeek, Qwen and more. Top up with BNB, USDT or USDC and pay per message, with the price next to every reply. Your agents can spend the same credits through the Orvyn API.
+            </p>
+            <div className="cta">
+              <a className="pill pill-ink" href={appUrl("/chat")}>
+                Open Orvyn Chat
+              </a>
+              <a className="pill pill-line" href={`${DOCS_URL}/developers/inference`}>
+                Use the API
+              </a>
+            </div>
+          </div>
+          <ul className="chatsec-models" aria-label="Some of the models">
+            {CHAT_MODELS.map(([id, name, maker, soon]) => (
+              <li key={name} className={soon ? "soon" : ""}>
+                <span className="chatsec-mark">{id === "orvyn" ? <LogoMark size={20} /> : <ProviderLogo id={id} size={20} />}</span>
+                <span className="chatsec-name">
+                  <b>{name}</b>
+                  <span>{maker}</span>
+                </span>
+                {soon ? <span className="chatsec-soon">Soon</span> : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="wrap section" id="robotics">
+        <div className="robo" data-rv>
+          <div className="robo-copy">
+            <p className="eyebrow">Orvyn Robotics</p>
+            <h2>From agents to machines that fly.</h2>
+            <p className="robo-lede">
+              Orvyn is building a robotics and drone factory in Sub-Saharan Africa. Software agents today; drones and robots, built in Africa, next.
+            </p>
+            <ul className="robo-points">
+              <li>
+                <b>Drones</b>
+                <span>Designed and assembled at the factory.</span>
+              </li>
+              <li>
+                <b>Robots</b>
+                <span>Machines for real work, from the same team.</span>
+              </li>
+              <li>
+                <b>Made in Africa</b>
+                <span>Built in Sub-Saharan Africa, for the region and beyond.</span>
+              </li>
+            </ul>
+            <div className="cta">
+              <a className="pill pill-ink" href={X_URL} target="_blank" rel="noreferrer">
+                Follow the build
+              </a>
+              <span className="robo-status">
+                <i aria-hidden="true" /> In progress
+              </span>
+            </div>
+          </div>
+          <div className="robo-art">
+            <DroneArt />
           </div>
         </div>
       </section>

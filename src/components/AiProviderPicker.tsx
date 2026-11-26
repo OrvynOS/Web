@@ -111,9 +111,15 @@ export function AiProviderPicker({
           <label htmlFor="ai-key">
             API key{" "}
             {current && (
-              <a href={current.keyUrl} target="_blank" rel="noreferrer" className="faint" style={{ textDecoration: "underline" }}>
-                get one
-              </a>
+              current.id === "orvyn" ? (
+                <a href="/credits" target="_blank" rel="noreferrer" className="faint" style={{ textDecoration: "underline" }}>
+                  create one on Credits
+                </a>
+              ) : (
+                <a href={current.keyUrl} target="_blank" rel="noreferrer" className="faint" style={{ textDecoration: "underline" }}>
+                  get one
+                </a>
+              )
             )}
           </label>
           <input
@@ -121,7 +127,7 @@ export function AiProviderPicker({
             type="password"
             autoComplete="off"
             value={apiKey}
-            placeholder={agentId && provider === storedProvider && keyHint ? `Stored: ${keyHint} (leave blank to keep)` : "Paste your key"}
+            placeholder={agentId && provider === storedProvider && keyHint ? `Stored: ${keyHint} (leave blank to keep)` : provider === "orvyn" ? "orv_sk_…" : "Paste your key"}
             onChange={(e) => {
               setApiKey(e.target.value);
               setModels(null);

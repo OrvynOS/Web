@@ -11,8 +11,14 @@ import { LogoMark } from "./Logo";
 export function Header() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [dark, setDark] = useState(false);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 12);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 12);
+      // Light text while the bar sits over a dark section (the landing hero).
+      const hero = document.querySelector("[data-nav-dark]");
+      setDark(!!hero && hero.getBoundingClientRect().bottom > 60);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -25,7 +31,7 @@ export function Header() {
   }, [open]);
 
   return (
-    <header className={`nav${scrolled ? " solid" : ""}${open ? " open" : ""}`}>
+    <header className={`nav${scrolled ? " solid" : ""}${dark ? " on-dark" : ""}${open ? " open" : ""}`}>
       <div className="nav-in wrap">
         <a href={SITE_URL} className="wm" aria-label="Orvyn home">
           <LogoMark size={28} />
@@ -33,8 +39,9 @@ export function Header() {
         </a>
         <nav id="site-menu" aria-label="Main" onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)}>
           <a href={appUrl("/agents")}>Agents</a>
-          <a href={appUrl("/marketplace")}>Marketplace</a>
+          <a href={appUrl("/chat")}>Chat</a>
           <a href="/#vyn">Vyn</a>
+          <a href="/#robotics">Robotics</a>
           <a href="/#download">Download</a>
           <a href={DOCS_URL}>Developers</a>
           <a href="/#pricing">Pricing</a>
