@@ -121,13 +121,15 @@ export default async function Landing() {
 
       <section className="wrap works" aria-label="Works with">
         <span className="works-h">Works with</span>
-        <ul className="works-list">
-          {WORKS_WITH.map((id) => (
-            <li key={id}>
-              <PlatformLogo id={id} size={26} label />
-            </li>
-          ))}
-        </ul>
+        <div className="works-strip">
+          <ul className="works-list">
+            {[...WORKS_WITH, ...WORKS_WITH].map((id, i) => (
+              <li key={`${id}-${i}`} aria-hidden={i >= WORKS_WITH.length ? true : undefined}>
+                <PlatformLogo id={id} size={26} label />
+              </li>
+            ))}
+          </ul>
+        </div>
       </section>
 
       <section className="wrap" data-rv>
@@ -138,7 +140,8 @@ export default async function Landing() {
           </div>
           <CopyBox
             label="Run it yourself and connect it to Orvyn:"
-            command={"docker build -f crates/agent/Dockerfile -t orvyn-agent .\ndocker run -d -v orvyn-agent-data:/data --env-file agent.env \\\n  -e ORVYN_CONNECT=on orvyn-agent"}
+            command={`git clone ${GITHUB_URL}/Agent.git && cd Agent\ncp agent.env.example agent.env   # add your AI key and wallet\ndocker build -t orvyn-agent .\ndocker run -d --name my-agent -p 8080:8080 \\\n  -v orvyn-agent-data:/data --env-file agent.env \\\n  -e ORVYN_CONNECT=on orvyn-agent\ndocker logs -f my-agent          # approve the code it prints`}
+            foot="Approve the code at app.orvyn.cash/device, signed in as the agent's owner. Your server keeps the keys."
           />
         </div>
       </section>
