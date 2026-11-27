@@ -56,6 +56,9 @@ export function ChatApp() {
   const { accountId, signIn, busy } = useWallet();
   const [models, setModels] = useState<OrvynModel[]>([]);
   const [model, setModel] = useState<string>("");
+  // The model new chats start with: the person's default once signed in, else Orvyn AI's.
+  const [defaultModel, setDefaultModel] = useState<string>("");
+  const [savingDefault, setSavingDefault] = useState(false);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [active, setActive] = useState<string | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -75,7 +78,8 @@ export function ChatApp() {
       .then((r) => {
         setModels(r.models);
         const saved = readModel();
-        setModel(r.models.some((m) => m.id === saved && !m.soon) ? saved! : r.defaultModel);
+        setDefaultModel((d) => d || r.defaultModel);
+        setModel((cur) => cur || (r.models.some((m) => m.id === saved && !m.soon) ? saved! : r.defaultModel));
       })
       .catch((e) => setError({ message: e.message }));
   }, []);
@@ -87,6 +91,12 @@ export function ChatApp() {
     if (!accountId) return;
     loadThreads().catch(() => undefined);
     loadBalance().catch(() => undefined);
+    api<{ model: string }>("/api/inference/default")
+      .then((r) => {
+        setDefaultModel(r.model);
+        if (!new URLSearchParams(window.location.search).get("t")) setModel(r.model);
+      })
+      .catch(() => undefined);
     const t = new URLSearchParams(window.location.search).get("t");
     if (t) open(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -120,6 +130,7 @@ export function ChatApp() {
 
   function newChat() {
     setActive(null);
+    if (defaultModel) setModel(defaultModel);
     setMessages([]);
     setError(null);
     setDrawer(false);
@@ -138,6 +149,18 @@ export function ChatApp() {
     setModel(id);
     saveModel(id);
     setPicker(false);
+  }
+
+  async function makeDefault(id: string) {
+    setSavingDefault(true);
+    try {
+      const r = await api<{ model: string }>("/api/inference/default", { method: "PUT", body: JSON.stringify({ model: id }) });
+      setDefaultModel(r.model);
+    } catch (e) {
+      setError({ message: (e as Error).message });
+    } finally {
+      setSavingDefault(false);
+    }
   }
 
   async function send(text: string) {
@@ -281,6 +304,7 @@ export function ChatApp() {
                           <b>
                             {m.name}
                             {m.soon && <span className="chip accent">Soon</span>}
+                            {m.id === defaultModel && <span className="chip">Default</span>}
                           </b>
                           <span className="faint">
                             {m.maker} · {priceLine(m)}
@@ -289,6 +313,13 @@ export function ChatApp() {
                       </button>
                     </li>
                   ))}
+                  {accountId && current && !current.soon && current.id !== defaultModel && (
+                    <li className="model-default">
+                      <button type="button" className="btn btn-ghost" disabled={savingDefault} onClick={() => makeDefault(current.id)}>
+                        {savingDefault ? "Saving…" : `Make ${current.name} my default`}
+                      </button>
+                    </li>
+                  )}
                 </ul>
               </>
             )}
