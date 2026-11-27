@@ -12,7 +12,7 @@ interface BillingConfig {
   prices?: Record<string, string>;
   /** tier → token → monthly price (base units). */
   tierPrices?: Record<string, Record<string, string>>;
-  tokens?: { usdc: string; usdt: string; bnb: string };
+  tokens?: { usdc: string; usdt: string; bnb: string; orvyn?: string };
   decimals?: number;
   binancePay?: boolean;
   error?: string;
@@ -36,7 +36,7 @@ export function Subscription({ agent, onChange }: { agent: PublicAgent; onChange
   const { accountId, signIn, sendCalls, busy } = useWallet();
   const [config, setConfig] = useState<BillingConfig | null>(null);
   const [months, setMonths] = useState(1);
-  const [token, setToken] = useState<"usdt" | "usdc" | "bnb">("usdt");
+  const [token, setToken] = useState<"usdt" | "usdc" | "bnb" | "orvyn">("usdt");
   const [message, setMessage] = useState<string | null>(null);
   const [order, setOrder] = useState<BinancePayOrder | null>(null);
 
@@ -67,11 +67,13 @@ export function Subscription({ agent, onChange }: { agent: PublicAgent; onChange
   if (!config || !config.enabled) return null;
   if (config.error || !config.tokens || !config.prices) return <div className="card"><h2>Subscription</h2><p className="error">Registry unavailable: {config.error}</p></div>;
 
-  const tokenAddress = config.tokens[token].toLowerCase();
+  // $ORVYN (2.5% off) once it's live and the registry prices it.
+  const orvynPriced = Boolean(config.tokens.orvyn && config.prices[config.tokens.orvyn.toLowerCase()]);
+  const tokenAddress = (config.tokens[token] ?? config.tokens.usdt).toLowerCase();
   // The agent's tier sets its price (Basic, Pro or Studio).
   const monthly = BigInt(config.tierPrices?.[agent.tier]?.[tokenAddress] ?? config.prices[tokenAddress] ?? "0");
-  const price = (Number(monthly / 10n ** 12n) / 1e6).toFixed(token === "bnb" ? 4 : 2);
-  const unit = token === "bnb" ? "BNB" : token.toUpperCase();
+  const price = (Number(monthly / 10n ** 12n) / 1e6).toFixed(token === "bnb" ? 4 : token === "orvyn" ? 0 : 2);
+  const unit = token === "bnb" ? "BNB" : token === "orvyn" ? "$ORVYN" : token.toUpperCase();
   const paidUntil = agent.paidUntil ? new Date(agent.paidUntil) : null;
   const daysLeft = paidUntil ? Math.ceil((paidUntil.getTime() - Date.now()) / 86_400_000) : null;
   const isOwner = accountId === agent.ownerAccountId;
@@ -135,7 +137,7 @@ export function Subscription({ agent, onChange }: { agent: PublicAgent; onChange
             ? `Paid until ${paidUntil.toLocaleDateString()} (${daysLeft} day${daysLeft === 1 ? "" : "s"} left).`
             : `Expired ${paidUntil.toLocaleDateString()}. The agent's service is paused until payment is made.`
           : "Not hosted yet: the agent starts as soon as its first month is paid."}{" "}
-        {agent.tier === "basic" ? "Basic" : agent.tier === "pro" ? "Pro" : "Studio"} hosting is {price} {unit}/month, in USDT, USDC or BNB on BNB Chain{config.binancePay ? ", or with Binance Pay" : ""}.
+        {agent.tier === "basic" ? "Basic" : agent.tier === "pro" ? "Pro" : "Studio"} hosting is {price} {unit}/month, in USDT, USDC or BNB on BNB Chain{config.binancePay ? ", or with Binance Pay" : ""}. {orvynPriced ? "Pay with $ORVYN for 2.5% off." : "Soon: pay with $ORVYN for 2.5% off, when the token launches."}
       </p>
       <p className="faint" style={{ margin: 0 }}>
         Billing: <b>{agent.billingMode === "autopay" ? "the agent pays its own bill" : "manual monthly payment"}</b>
@@ -150,14 +152,15 @@ export function Subscription({ agent, onChange }: { agent: PublicAgent; onChange
             </option>
           ))}
         </select>
-        <select value={token} onChange={(e) => setToken(e.target.value as "usdt" | "usdc" | "bnb")} style={{ width: "auto" }}>
+        <select value={token} onChange={(e) => setToken(e.target.value as "usdt" | "usdc" | "bnb" | "orvyn")} style={{ width: "auto" }}>
           <option value="usdt">USDT</option>
           <option value="usdc">USDC</option>
           <option value="bnb">BNB</option>
+          {orvynPriced && <option value="orvyn">$ORVYN · 2.5% off</option>}
         </select>
         {accountId ? (
           <button className="btn btn-primary" onClick={pay} disabled={busy || monthly === 0n}>
-            Pay {(Number(price) * months).toFixed(token === "bnb" ? 4 : 2)} {unit}
+            Pay {(Number(price) * months).toFixed(token === "bnb" ? 4 : token === "orvyn" ? 0 : 2)} {unit}
           </button>
         ) : (
           <button className="btn btn-primary" onClick={() => signIn().catch(() => undefined)}>

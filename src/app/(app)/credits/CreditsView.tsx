@@ -13,8 +13,8 @@ interface Key {
   lastUsedAt: string | null;
 }
 
-type Token = "BNB" | "USDT" | "USDC";
-const PRESETS: Record<Token, string[]> = { BNB: ["0.01", "0.05", "0.1"], USDT: ["5", "20", "50"], USDC: ["5", "20", "50"] };
+type Token = "BNB" | "USDT" | "USDC" | "ORVYN";
+const PRESETS: Record<Token, string[]> = { BNB: ["0.01", "0.05", "0.1"], USDT: ["5", "20", "50"], USDC: ["5", "20", "50"], ORVYN: ["1000", "5000", "20000"] };
 
 /** A decimal amount to its smallest unit (18 decimals), without floating point. */
 function toWei(amount: string): bigint {
@@ -140,7 +140,9 @@ export function CreditsView() {
   }
 
   const open = Boolean(data?.deposit.address);
-  const usdNote = token === "BNB" ? "Credited at the BNB price when it lands." : `$${Number(amount || 0).toLocaleString("en-US")} of credit.`;
+  const orvyn = data?.orvyn;
+  const usdNote =
+    token === "BNB" ? "Credited at the BNB price when it lands." : token === "ORVYN" ? "Credited at the $ORVYN price when it lands, plus 2.5% (paying with $ORVYN costs 2.5% less)." : `${Number(amount || 0).toLocaleString("en-US")} of credit.`;
 
   return (
     <div className="container">
@@ -173,7 +175,7 @@ export function CreditsView() {
           ) : (
             <>
               <div className="segmented" role="tablist" aria-label="Pay with">
-                {(["USDT", "USDC", "BNB"] as Token[]).map((t) => (
+                {((orvyn?.live ? ["USDT", "USDC", "BNB", "ORVYN"] : ["USDT", "USDC", "BNB"]) as Token[]).map((t) => (
                   <button
                     key={t}
                     type="button"
@@ -185,10 +187,11 @@ export function CreditsView() {
                       setAmount(PRESETS[t][1]);
                     }}
                   >
-                    {t}
+                    {t === "ORVYN" ? "$ORVYN · 2.5% off" : t}
                   </button>
                 ))}
               </div>
+              {orvyn && !orvyn.live && <p className="faint" style={{ margin: 0 }}>Soon: pay with $ORVYN and get 2.5% off, when the token launches.</p>}
               <div className="field">
                 <label htmlFor="amt">Amount ({token})</label>
                 <input id="amt" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} />
@@ -196,12 +199,12 @@ export function CreditsView() {
               <div className="credits-presets">
                 {PRESETS[token].map((p) => (
                   <button key={p} type="button" className={`btn btn-sm${amount === p ? " btn-active" : ""}`} onClick={() => setAmount(p)}>
-                    {token === "BNB" ? `${p} BNB` : `$${p}`}
+                    {token === "BNB" ? `${p} BNB` : token === "ORVYN" ? `${Number(p).toLocaleString("en-US")} $ORVYN` : `${p}`}
                   </button>
                 ))}
               </div>
               <button type="button" className="btn btn-primary btn-block btn-lg" onClick={topUp} disabled={status?.kind === "busy" || !Number(amount)}>
-                Top up {token === "BNB" ? `${amount} BNB` : `$${amount}`}
+                Top up {token === "BNB" ? `${amount} BNB` : token === "ORVYN" ? `${Number(amount || 0).toLocaleString("en-US")} $ORVYN` : `${amount}`}
               </button>
               <p className="faint" style={{ margin: "10px 0 0" }}>
                 {usdNote} Sent from your {method === "privy" ? "Orvyn wallet" : "connected wallet"} ({accountId.slice(0, 6)}…{accountId.slice(-4)}), which needs a little BNB for gas. Minimum ${data.deposit.minUsd}.

@@ -30,12 +30,14 @@ export interface CreditEntry {
 
 export interface CreditsSummary {
   usd: number;
+  /** $ORVYN: 2.5% off; "live" once the token has launched. */
+  orvyn?: { live: boolean; symbol: string; discountBps: number };
   deposit: {
     address: string | null;
     chain: string;
     chainId: number;
     minUsd: number;
-    tokens: { symbol: "BNB" | "USDT" | "USDC"; address: string | null; decimals: number }[];
+    tokens: { symbol: "BNB" | "USDT" | "USDC" | "ORVYN"; address: string | null; decimals: number; discountBps?: number }[];
   };
   entries: CreditEntry[];
 }
