@@ -293,8 +293,8 @@ export default function CreateAgent() {
 
           <Section n={2} id="brain" title="Brain" hint="Your AI provider and model">
             <p className="muted" style={{ marginTop: 0 }}>
-              Bring your own model: Anthropic, OpenAI, Google Gemini, xAI, Mistral, DeepSeek, Groq, Cerebras, Together, Fireworks, any of 300+ models
-              through OpenRouter, or private, hardware-attested inference.
+              Use Orvyn AI (every top model, paid with Orvyn credits) or bring your own key: Anthropic, OpenAI, Google Gemini, xAI, Mistral, DeepSeek, Groq,
+              Cerebras, Together, Fireworks, or private, hardware-attested inference.
             </p>
             <AiProviderPicker value={ai} onChange={setAi} />
           </Section>

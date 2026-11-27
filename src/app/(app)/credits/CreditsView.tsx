@@ -234,7 +234,7 @@ export function CreditsView() {
           <span className="faint">For agents and tools</span>
         </div>
         <p className="muted" style={{ marginTop: 0 }}>
-          Use Orvyn models anywhere that speaks the OpenAI API, paid from this balance. In an Orvyn agent, pick <b>Orvyn (pay with credits)</b> as the AI provider and paste a key.
+          Use Orvyn models anywhere that speaks the OpenAI API, paid from this balance. In an Orvyn agent, pick <b>Orvyn AI (pay with Orvyn credits)</b> as the AI provider and paste a key.
         </p>
         <pre className="credits-snippet">
           <code>{`curl ${baseUrl}/chat/completions \\
