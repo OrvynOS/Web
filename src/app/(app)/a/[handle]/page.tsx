@@ -90,7 +90,7 @@ export default async function AgentPublicPage({ params }: Props) {
             {profile.email && <a href={`mailto:${profile.email}`}>{profile.email}</a>}
             <span>Created by {short(profile.creator, 12, 6)}</span>
             <span>{profile.model.model}</span>
-            {profile.autopilot && <span className="up">Autopilot on</span>}
+            {profile.autopilot && <span className="up">Copilot on</span>}
           </div>
         </div>
         <div className="ap-actions">
@@ -182,7 +182,7 @@ export default async function AgentPublicPage({ params }: Props) {
                 {activity.map((a, i) => (
                   <div key={i} className={`log-item ${a.kind}`}>
                     <span className="faint">
-                      {ago(Date.parse(a.at))} · {a.kind === "think" ? "autopilot" : a.kind}
+                      {ago(Date.parse(a.at))} · {a.kind === "think" ? "copilot" : a.kind}
                     </span>
                     <div><RichText text={a.message} /></div>
                   </div>
@@ -243,7 +243,7 @@ export default async function AgentPublicPage({ params }: Props) {
                 <span className="faint">Chat &amp; data agent</span>
               )}
             </div>
-            <p className="faint" style={{ marginBottom: 0 }}>Autopilot {profile.autopilot ? "on" : "off"}.</p>
+            <p className="faint" style={{ marginBottom: 0 }}>Copilot {profile.autopilot ? "on" : "off"}.</p>
           </div>
 
           <div className="card">

@@ -37,7 +37,7 @@ export function AgentCard({ agent }: { agent: AgentCardView }) {
             {agent.tier === "studio" ? "Studio" : "Pro"}
           </span>
         )}
-        {agent.autopilot && <span className="chip accent">Autopilot</span>}
+        {agent.autopilot && <span className="chip accent">Copilot</span>}
         {agent.capabilities.slice(0, 3).map((name) => (
           <span key={name} className="chip">
             {name}

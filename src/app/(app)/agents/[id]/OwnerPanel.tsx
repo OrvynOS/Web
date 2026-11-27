@@ -15,7 +15,7 @@ export function OwnerPanel({ agent, onSaved }: { agent: PublicAgent; onSaved: ()
   if (accountId !== agent.ownerAccountId) {
     return (
       <div className="card">
-        <h2>Autopilot</h2>
+        <h2>Copilot</h2>
         <p className="muted" style={{ marginTop: 0 }}>
           {agent.autopilotEnabled ? `On, ${everyLabel(agent.autopilotIntervalMin)}.` : "Off."} Limits come from the agent&apos;s installed
           plugins and are enforced in code.
@@ -62,10 +62,10 @@ export function OwnerPanel({ agent, onSaved }: { agent: PublicAgent; onSaved: ()
       <h2>Creator controls</h2>
       <div className="field" style={{ flexDirection: "row", alignItems: "center" }}>
         <input id="autopilotEnabled" name="autopilotEnabled" type="checkbox" defaultChecked={agent.autopilotEnabled} style={{ width: "auto" }} />
-        <label htmlFor="autopilotEnabled">Autopilot: let the agent act with its capability plugins</label>
+        <label htmlFor="autopilotEnabled">Copilot: let the agent act with its capability plugins</label>
       </div>
       <div className="field">
-        <label htmlFor="autopilotInterval">Autopilot every (minutes)</label>
+        <label htmlFor="autopilotInterval">Copilot every (minutes)</label>
         <input id="autopilotInterval" name="autopilotInterval" type="number" min={1} max={180} defaultValue={agent.autopilotIntervalMin} />
       </div>
       <div className="field">

@@ -47,7 +47,7 @@ const Panel = ({ title, rows }: { title?: string; rows: [string, string, string?
 const WORKS_WITH: PlatformId[] = ["bnbchain", "binance", "pancakeswap", "fourmeme", "flap", "aster", "uniswap", "opinion"];
 
 const EVERYTHING: [string, string[]][] = [
-  ["Agents", ["A wallet, on BNB Chain to start", "Other chains through Bliss plugins", "Your AI provider and model", "Autopilot on a schedule", "Chat, open or for holders", "Email at @orvyn.cash", "Optional tax token on four.meme or Flap"]],
+  ["Agents", ["A wallet, on BNB Chain to start", "Other chains through Bliss plugins", "Your AI provider and model", "Copilot on a schedule", "Chat, open or for holders", "Email at @orvyn.cash", "Optional tax token on four.meme or Flap"]],
   ["Limits", ["Wallet policy on every signature", "Daily caps on spending", "Allowed contracts only", "Owner-signed withdrawals", "Pause from Orvyn", "A second lock in Privy's enclave"]],
   ["Payments", ["x402 pay-per-call", "OrvynPay to name.ai", "Private payments (shielded)", "USDT, USDC and BNB", "Binance Pay for hosting", "Virtual card, off by default"]],
   ["Trading", ["PancakeSwap and Uniswap", "four.meme and Flap curves", "Perps on Aster, with a stop", "Prediction market data (Opinion)", "Open-source MCP servers", "Daily trading caps"]],

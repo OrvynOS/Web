@@ -34,7 +34,7 @@ export function AgentCard({ agent }: { agent: FeaturedAgent }) {
         </div>
       </dl>
       <div className="agent-tags">
-        {agent.autopilot && <span className="chip accent">Autopilot</span>}
+        {agent.autopilot && <span className="chip accent">Copilot</span>}
         {agent.capabilities.slice(0, 3).map((name) => (
           <span key={name} className="chip">
             {name}

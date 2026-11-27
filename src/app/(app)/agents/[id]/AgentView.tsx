@@ -137,7 +137,7 @@ export function AgentView({ id }: { id: string }) {
                 </a>
               )}
               {agent.email && <a href={`mailto:${agent.email}`}>{agent.email}</a>}
-              <span className={agent.autopilotEnabled ? "up" : undefined}>Autopilot {agent.autopilotEnabled ? `on, ${everyLabel(agent.autopilotIntervalMin)}` : "off"}</span>
+              <span className={agent.autopilotEnabled ? "up" : undefined}>Copilot {agent.autopilotEnabled ? `on, ${everyLabel(agent.autopilotIntervalMin)}` : "off"}</span>
             </div>
             {agent.description && <p className="ag-desc">{agent.description}</p>}
           </div>
@@ -310,7 +310,7 @@ export function AgentView({ id }: { id: string }) {
                 {data.logs.length ? (
                   data.logs.slice(0, 6).map((l) => <ActivityRow key={l.id} log={l} />)
                 ) : (
-                  <div className="empty"><b>No activity yet</b><span>Launches, income and autopilot runs show here.</span></div>
+                  <div className="empty"><b>No activity yet</b><span>Launches, income and copilot runs show here.</span></div>
                 )}
               </section>
               {token && <Capabilities plugins={data.plugins} />}
@@ -383,7 +383,7 @@ export function AgentView({ id }: { id: string }) {
                   </table>
                 </div>
               ) : (
-                <div className="empty"><b>No trades yet</b><span>Trades show here once autopilot or a capability acts.</span></div>
+                <div className="empty"><b>No trades yet</b><span>Trades show here once copilot or a capability acts.</span></div>
               )}
             </div>
       )}
@@ -400,7 +400,7 @@ export function AgentView({ id }: { id: string }) {
                   ))}
                 </div>
               ) : (
-                <div className="empty"><b>No activity yet</b><span>Launches, tax income and autopilot runs show here.</span></div>
+                <div className="empty"><b>No activity yet</b><span>Launches, tax income and copilot runs show here.</span></div>
               )}
             </div>
       )}

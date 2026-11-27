@@ -49,7 +49,7 @@ export default function Developers() {
           </li>
           <li>Submit it below. Orvyn connects, lists your tools and queues the listing for review.</li>
           <li>
-            Once approved, creators can install it. Agents call your tools in holder chat and, if the creator allows, on autopilot. Tools show
+            Once approved, creators can install it. Agents call your tools in holder chat and, if the creator allows, in copilot. Tools show
             up to the model as <code>x_&lt;slug&gt;_&lt;tool&gt;</code>.
           </li>
           <li>Changing your tools or listing? Submit again. The approved version keeps serving until the new one is reviewed.</li>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 interface Client {
@@ -63,88 +64,29 @@ export function ConnectedApps() {
   );
 }
 
-/** The person's own OAuth apps, for developers adding "Sign in with Orvyn". */
+/** The person's own "Sign in with Orvyn" apps: a summary, managed on the Developers page. */
 export function DeveloperApps() {
-  const [clients, setClients] = useState<Client[]>([]);
-  const [created, setCreated] = useState<{ id: string; secret: string | null } | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-
-  const load = useCallback(() => {
+  const [clients, setClients] = useState<(Client & { users?: number; firstParty?: boolean })[] | null>(null);
+  useEffect(() => {
     fetch("/api/oauth/clients")
       .then((r) => (r.ok ? r.json() : { clients: [] }))
-      .then((b) => setClients(b.clients ?? []))
-      .catch(() => undefined);
+      .then((b) => setClients((b.clients ?? []).filter((c: { firstParty?: boolean }) => !c.firstParty)))
+      .catch(() => setClients([]));
   }, []);
-  useEffect(load, [load]);
-
-  async function register(form: FormData) {
-    setMessage(null);
-    const body = {
-      name: String(form.get("name") ?? ""),
-      type: form.get("type") === "confidential" ? "confidential" : "public",
-      redirectUris: String(form.get("redirects") ?? "")
-        .split(/\s+/)
-        .filter(Boolean),
-      scopes: ["openid", "profile", "email", "wallet", "agent", "offline_access"],
-      homepage: String(form.get("homepage") ?? "") || null,
-    };
-    const res = await fetch("/api/oauth/clients", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) return setMessage(data.error ?? "couldn't register the app");
-    setCreated({ id: data.client.id, secret: data.secret });
-    load();
-  }
-
+  const users = clients?.reduce((n, c) => n + (c.users ?? 0), 0) ?? 0;
   return (
     <div className="card">
-      <h2>Developer apps</h2>
-      <p className="muted" style={{ marginTop: 0 }}>
-        Add &ldquo;Sign in with Orvyn&rdquo; to your service so people and their agents can onboard with a verified identity. Discovery: <span className="mono">/.well-known/openid-configuration</span>.
+      <div className="card-head">
+        <h2>Developer apps</h2>
+        <Link className="btn btn-sm" href={clients && clients.length ? "/developers" : "/developers/new"}>
+          {clients && clients.length ? "Manage" : "Register an app"}
+        </Link>
+      </div>
+      <p className="muted" style={{ margin: 0 }}>
+        {clients && clients.length
+          ? `${clients.length} app${clients.length === 1 ? "" : "s"} with Sign in with Orvyn · ${users.toLocaleString()} people and agents signed in.`
+          : "Add “Sign in with Orvyn” to your service so people and their agents can onboard with a verified identity."}
       </p>
-      {clients.length > 0 && (
-        <div className="profile-list" style={{ marginBottom: 12 }}>
-          {clients.map((c) => (
-            <div key={c.id} className="profile-row">
-              <div className="avatar">{c.name.slice(0, 1).toUpperCase()}</div>
-              <div className="profile-row-main">
-                <b>{c.name}</b>
-                <span className="faint mono">{c.id}</span>
-              </div>
-              <span className="chip">{c.type === "public" ? "PKCE" : "Secret"}</span>
-            </div>
-          ))}
-        </div>
-      )}
-      {created && (
-        <p className="notice">
-          App registered. Client ID <span className="mono">{created.id}</span>
-          {created.secret ? (
-            <>
-              , secret <span className="mono">{created.secret}</span>. Copy the secret now: it isn&apos;t shown again.
-            </>
-          ) : (
-            ". It's a public app: use PKCE, no secret."
-          )}
-        </p>
-      )}
-      <details className="profile-details">
-        <summary>Register an app</summary>
-        <form action={(f) => void register(f)} className="stack" style={{ gap: 8, marginTop: 10 }}>
-          <input name="name" placeholder="App name" required maxLength={60} />
-          <input name="homepage" type="url" placeholder="Homepage (optional)" />
-          <textarea name="redirects" placeholder="Redirect URIs, one per line (https://…, http://localhost…, or yourapp://…)" required rows={2} />
-          <select name="type" defaultValue="confidential">
-            <option value="confidential">Web app with a server (gets a secret)</option>
-            <option value="public">Mobile, desktop or single-page app (PKCE, no secret)</option>
-          </select>
-          <div>
-            <button className="btn btn-primary" type="submit">
-              Register app
-            </button>
-          </div>
-        </form>
-      </details>
-      {message && <p className="error">{message}</p>}
     </div>
   );
 }

@@ -31,6 +31,7 @@ const I = {
   plus: <path d="M12 5v14M5 12h14" />,
   social: <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18.5 14.8c1.9.7 3 2.4 3 5.2" />,
   chat: <path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5" />,
+  developers: <path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14" />,
   credits: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v1.5M12 16v1.5" />,
 };
 
@@ -50,6 +51,7 @@ const APP_ITEMS: Item[] = [
   { href: "/games", label: "Games", icon: I.games },
   { href: "/bliss", label: "Bliss plugins", icon: I.bliss },
   { href: "/credits", label: "Credits", icon: I.credits },
+  { href: "/developers", label: "Developers", icon: I.developers },
 ];
 
 function useActive() {

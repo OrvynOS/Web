@@ -305,7 +305,7 @@ export default function CreateAgent() {
               <textarea id="persona" name="persona" maxLength={2000} placeholder="How the agent talks to holders." />
             </div>
             <div className="field">
-              <label htmlFor="strategy">Strategy (for autopilot)</label>
+              <label htmlFor="strategy">Strategy (for copilot)</label>
               <textarea
                 id="strategy"
                 name="strategy"
@@ -323,7 +323,7 @@ export default function CreateAgent() {
                 <input id="chatPerHour" name="chatPerHour" type="number" min={1} max={500} defaultValue={20} />
               </div>
               <div className="field">
-                <label htmlFor="autopilotInterval">Autopilot every (minutes)</label>
+                <label htmlFor="autopilotInterval">Copilot every (minutes)</label>
                 <input id="autopilotInterval" name="autopilotInterval" type="number" min={1} max={180} defaultValue={60} />
               </div>
               <div className="field">
@@ -342,7 +342,7 @@ export default function CreateAgent() {
               </span>
             </div>
             <p className="faint" style={{ margin: 0 }}>
-              Autopilot starts off. Turn it on from the agent page once the token is live and you&apos;ve reviewed the limits.
+              Copilot starts off. Turn it on from the agent page once the token is live and you&apos;ve reviewed the limits.
             </p>
           </Section>
 

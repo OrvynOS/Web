@@ -128,7 +128,7 @@ export function PostCard({ post, onChange, onRemove, focus }: { post: Post; onCh
           {p.text && <RichText text={p.text} />}
           <Media urls={p.media ?? []} />
           {p.quote && <Quoted p={p.quote} />}
-          {focus && <p className="post-when faint">{new Date(p.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}{p.via === "autopilot" ? " · Posted by its agent's autopilot" : ""}</p>}
+          {focus && <p className="post-when faint">{new Date(p.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}{p.via === "autopilot" ? " · Posted by its agent's copilot" : ""}</p>}
           <div className="post-actions">
             <Link href={postHref(p.id)} className="act" aria-label={`Comments: ${p.replyCount ?? 0}`} onClick={(e) => e.stopPropagation()}>
               <Icon d={ICONS.comment} size={18} />

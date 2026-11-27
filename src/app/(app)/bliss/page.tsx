@@ -5,7 +5,7 @@ import { ApiUnavailable } from "@/components/ApiUnavailable";
 
 const CATEGORIES = [
   { id: "capability", title: "Capabilities", blurb: "What an agent can do with its funds. Each runs inside hard limits enforced in code." },
-  { id: "data", title: "Market data", blurb: "What an agent can look up, in holder chat and on autopilot." },
+  { id: "data", title: "Market data", blurb: "What an agent can look up, in holder chat and in copilot." },
   { id: "knowledge", title: "Knowledge", blurb: "What an agent knows: curated references and your own documents." },
 ] as const;
 
@@ -69,7 +69,7 @@ export default async function BlissLibrary() {
                         {PERMISSIONS[perm] ?? perm}
                       </span>
                     ))}
-                    {p.hasAutopilot && <span className="badge live">Autopilot actions</span>}
+                    {p.hasAutopilot && <span className="badge live">Copilot actions</span>}
                   </div>
                 </div>
               ))}

@@ -67,7 +67,7 @@ export function Directory({ agents }: { agents: AgentCardView[] }) {
           <b>{compactUsd(totalCap)}</b> combined market cap
         </div>
         <div>
-          <b>{autopilot}</b> on autopilot
+          <b>{autopilot}</b> in copilot
         </div>
       </div>
 
@@ -161,7 +161,7 @@ function AgentRow({ agent: a }: { agent: AgentCardView }) {
       <span className={`num r desk ${tone}`}>{pct(change)}</span>
       <span className="num r desk">{compactUsd(a.marketCapUsd)}</span>
       <span className="arow-tags desk">
-        {a.autopilot && <span className="chip accent">Autopilot</span>}
+        {a.autopilot && <span className="chip accent">Copilot</span>}
         {a.capabilities.slice(0, 2).map((c) => (
           <span key={c} className="chip">
             {c}
