@@ -28,7 +28,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "
 function describe(e: CreditEntry, names: Record<string, string>) {
   if (e.kind === "deposit") return `Top-up · ${e.amount ? Number(e.amount).toLocaleString("en-US", { maximumFractionDigits: 6 }) : ""} ${e.token ?? ""}`;
   if (e.kind === "adjust") return e.usd >= 0 ? "Credit from Orvyn" : "Adjustment";
-  const where = e.source === "chat" ? "Chat" : e.source === "agent" ? "Agent" : "API";
+  const where = ({ chat: "Chat", agent: "Agent", vyn: "Vyn", vyness: "Vyness" } as Record<string, string>)[e.source ?? ""] ?? "API";
   return `${where} · ${names[e.model ?? ""] ?? e.model ?? ""}`;
 }
 
