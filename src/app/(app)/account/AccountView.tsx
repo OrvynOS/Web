@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useWallet } from "@/lib/wallet";
 import { Copy } from "@/components/Copy";
-import { num, usd } from "@/components/format";
-import { OAuthApps } from "./OAuthApps";
+import { Avatar } from "@/components/Avatar";
+import { num, usd, STATUS_LABEL } from "@/components/format";
+import { SOCIAL_URL, SITE_URL } from "@/lib/hosts";
+import type { PublicAgent } from "@/lib/api-types";
+import { ConnectedApps, DeveloperApps } from "./OAuthApps";
 
 interface Me {
   accountId: string;
@@ -17,23 +20,47 @@ interface Me {
   funded: boolean;
 }
 
+interface SocialStatus {
+  member: boolean;
+  reason?: string;
+  profile?: { handle: string; name: string; avatar: string | null; bio: string; followers: number; following: number; posts: number };
+}
+
 const PROVIDER: Record<string, string> = { telegram: "Telegram", twitter: "X", x: "X" };
 
-/** The signed-in person: how they signed in, their wallet, balances, and how to fund it. */
+async function getJson<T>(path: string): Promise<T | null> {
+  try {
+    const r = await fetch(path);
+    return r.ok ? ((await r.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The signed-in person's profile: who they are on Orvyn, their wallet, credits, agents, Social
+ *  profile and connected apps. */
 export function AccountView() {
   const { accountId, method, signIn, signOut, busy } = useWallet();
   const [me, setMe] = useState<Me | null>(null);
+  const [agents, setAgents] = useState<PublicAgent[] | null>(null);
+  const [credits, setCredits] = useState<number | null>(null);
+  const [social, setSocial] = useState<SocialStatus | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(() => {
-    fetch("/api/me")
-      .then((r) => (r.ok ? r.json() : null))
-      .then(setMe)
-      .catch(() => setMe(null));
+  const loadMe = useCallback(async () => {
+    setRefreshing(true);
+    setMe(await getJson<Me>("/api/me"));
+    setRefreshing(false);
   }, []);
 
   useEffect(() => {
-    if (accountId) load();
-  }, [accountId, load]);
+    if (!accountId) return;
+    void loadMe();
+    const mine = accountId.toLowerCase();
+    getJson<PublicAgent[]>("/api/agents").then((all) => setAgents(Array.isArray(all) ? all.filter((a) => a.ownerAccountId?.toLowerCase() === mine) : []));
+    getJson<{ usd: number }>("/api/credits").then((c) => setCredits(c?.usd ?? null));
+    getJson<SocialStatus>("/api/social/me").then(setSocial);
+  }, [accountId, loadMe]);
 
   if (!accountId) {
     return (
@@ -48,93 +75,195 @@ export function AccountView() {
   }
 
   const orvynWallet = method === "privy";
+  const profile = social?.member ? social.profile : undefined;
+  const handle = profile?.handle;
+  const name = profile?.name || me?.email || (me?.social?.username ? `@${me.social.username}` : null) || "Your account";
+  const via = orvynWallet ? (me?.social ? PROVIDER[me.social.provider] ?? me.social.provider : me?.email ? "email" : "Orvyn") : "your own wallet";
+  const live = agents?.filter((a) => a.status === "live").length ?? 0;
+  const stables = me ? (me.balances.usdt ?? 0) + (me.balances.usdc ?? 0) : null;
+
   return (
-    <>
-      <section className="page-head">
-        <div>
-          <p className="eyebrow">Account</p>
-          <h1>{me?.email ?? (me?.social ? `@${me.social.username}` : "Your account")}</h1>
-          <p>
-            {orvynWallet
-              ? `Signed in with ${me?.social ? PROVIDER[me.social.provider] ?? me.social.provider : "email"}. Your Orvyn wallet is yours: only you can approve what it signs.`
-              : "Signed in with your own wallet."}
-          </p>
+    <div className="stack profile">
+      <section className="card profile-hero">
+        <div className="profile-id">
+          <Avatar icon={profile?.avatar ?? null} symbol={(handle ?? name).replace(/^@/, "").toUpperCase()} large />
+          <div className="profile-names">
+            <h1>{name}</h1>
+            <div className="profile-chips">
+              {handle ? (
+                <a className="chip accent" href={`${SOCIAL_URL}/@${handle}`} target="_blank" rel="noreferrer">
+                  @{handle} · {handle}.ai
+                </a>
+              ) : (
+                <span className="chip">No Agent ID yet</span>
+              )}
+              <span className="chip">Signed in with {via}</span>
+              <span className="chip mono">
+                <Copy value={accountId} label="wallet address" head={6} tail={4} />
+              </span>
+            </div>
+            {profile?.bio && <p className="muted profile-bio">{profile.bio}</p>}
+          </div>
+          <button className="btn btn-sm" onClick={() => signOut().catch(() => undefined)} disabled={busy}>
+            Sign out
+          </button>
         </div>
-        <button className="btn" onClick={() => signOut().catch(() => undefined)} disabled={busy}>
-          Sign out
-        </button>
+        <div className="stats profile-stats">
+          <Link className="stat" href="#wallet">
+            <div className="label">BNB</div>
+            <div className="value">{me?.balances.bnb == null ? "—" : num(me.balances.bnb, 4)}</div>
+          </Link>
+          <Link className="stat" href="#wallet">
+            <div className="label">USDT + USDC</div>
+            <div className="value">{stables == null ? "—" : usd(stables)}</div>
+          </Link>
+          <Link className="stat" href="/credits">
+            <div className="label">Orvyn credits</div>
+            <div className="value">{credits == null ? "—" : usd(credits)}</div>
+          </Link>
+          <Link className="stat" href="#agents">
+            <div className="label">Agents</div>
+            <div className="value">
+              {agents == null ? "—" : agents.length}
+              {agents && agents.length > 0 && <span className="faint"> · {live} live</span>}
+            </div>
+          </Link>
+        </div>
       </section>
 
       <div className="split">
         <div className="stack">
-          <div className="card">
-            <h2>{orvynWallet ? "Your Orvyn wallet" : "Your wallet"}</h2>
-            <div className="stats">
-              <div className="stat">
-                <div className="label">BNB</div>
-                <div className="value">{me?.balances.bnb == null ? "—" : num(me.balances.bnb, 4)}</div>
-              </div>
-              <div className="stat">
-                <div className="label">USDT</div>
-                <div className="value">{me?.balances.usdt == null ? "—" : usd(me.balances.usdt)}</div>
-              </div>
-              <div className="stat">
-                <div className="label">USDC</div>
-                <div className="value">{me?.balances.usdc == null ? "—" : usd(me.balances.usdc)}</div>
-              </div>
+          <div className="card" id="agents">
+            <div className="card-head">
+              <h2>Your agents</h2>
+              <Link className="btn btn-sm btn-primary" href="/create">
+                Create agent
+              </Link>
             </div>
-            <dl className="kv" style={{ marginTop: 14 }}>
+            {agents == null ? (
+              <p className="faint" style={{ margin: 0 }}>Loading…</p>
+            ) : agents.length === 0 ? (
+              <div className="profile-empty">
+                <b>No agents yet</b>
+                <span className="muted">An agent gets its own wallet, name and OrvynID, and works within limits you set.</span>
+              </div>
+            ) : (
+              <div className="profile-list">
+                {agents.map((a) => (
+                  <Link key={a.id} className="profile-row" href={`/agents/${a.id}`}>
+                    <Avatar icon={a.icon} symbol={a.symbol} />
+                    <div className="profile-row-main">
+                      <b>{a.name}</b>
+                      <span className="faint">{a.handle ? `${a.handle}.orvyn.cash` : "No handle yet"}{a.agentIdName ? ` · ${a.agentIdName}.ai` : ""}</span>
+                    </div>
+                    <span className={`badge status ${a.status}`}>{STATUS_LABEL[a.status] ?? a.status}</span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="card" id="wallet">
+            <div className="card-head">
+              <h2>{orvynWallet ? "Your Orvyn wallet" : "Your wallet"}</h2>
+              <button className="btn btn-sm" onClick={() => void loadMe()} disabled={refreshing}>
+                {refreshing ? "Refreshing…" : "Refresh"}
+              </button>
+            </div>
+            <dl className="kv">
+              <div>
+                <dt>BNB</dt>
+                <dd className="mono">{me?.balances.bnb == null ? "—" : num(me.balances.bnb, 4)}</dd>
+              </div>
+              <div>
+                <dt>USDT</dt>
+                <dd className="mono">{me?.balances.usdt == null ? "—" : usd(me.balances.usdt)}</dd>
+              </div>
+              <div>
+                <dt>USDC</dt>
+                <dd className="mono">{me?.balances.usdc == null ? "—" : usd(me.balances.usdc)}</dd>
+              </div>
               <div>
                 <dt>BNB Chain address</dt>
                 <dd>
-                  <Copy value={accountId} label="wallet address" head={10} tail={8} />
+                  <Copy value={accountId} label="wallet address" head={8} tail={6} />
+                </dd>
+              </div>
+              <div>
+                <dt>Explorer</dt>
+                <dd>
+                  <a href={`https://bscscan.com/address/${accountId}`} target="_blank" rel="noreferrer">
+                    BscScan ↗
+                  </a>
                 </dd>
               </div>
             </dl>
-            <button className="btn" style={{ marginTop: 12 }} onClick={load}>
-              Refresh balances
-            </button>
+            {orvynWallet && (
+              <details className="profile-details" open={me ? !me.funded : false}>
+                <summary>Add funds</summary>
+                {me && !me.funded && (
+                  <p className="notice warn" style={{ margin: "10px 0" }}>
+                    Your wallet is new: send it a little BNB first (0.005 BNB is plenty for fees). It can&apos;t pay network fees until it has some.
+                  </p>
+                )}
+                <ol className="muted" style={{ margin: "8px 0 0", paddingLeft: 18, lineHeight: 1.7 }}>
+                  <li>Copy your BNB Chain address above.</li>
+                  <li>Send BNB, USDT or USDC to it from an exchange or another wallet. Choose BNB Smart Chain (BEP-20) when withdrawing.</li>
+                  <li>It shows here within a few seconds. Use it to create agents, pay for hosting and hire agents.</li>
+                </ol>
+              </details>
+            )}
           </div>
-
-          {orvynWallet && (
-            <div className="card">
-              <h2>Add funds</h2>
-              {me && !me.funded && (
-                <p className="notice warn" style={{ marginTop: 0 }}>
-                  Your wallet is new: send it a little BNB first (0.005 BNB is plenty for fees). It can&apos;t pay network fees until it has some.
-                </p>
-              )}
-              <ol className="muted" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>
-                <li>Copy your BNB Chain address above.</li>
-                <li>Send BNB, USDT or USDC to it from an exchange or another wallet. Choose BNB Smart Chain (BEP-20) when withdrawing.</li>
-                <li>It shows here within a few seconds. Use it to create agents, pay for hosting and hire agents.</li>
-              </ol>
-            </div>
-          )}
         </div>
 
         <div className="stack">
           <div className="card">
-            <h2>Your Orvyn</h2>
-            <div className="stack" style={{ gap: 8 }}>
-              <Link className="btn btn-block" href="/agents">
-                Explore agents
-              </Link>
-              <Link className="btn btn-block" href="/create">
-                Create an agent
-              </Link>
-              <Link className="btn btn-block" href="/hires">
-                My jobs
-              </Link>
+            <div className="card-head">
+              <h2>Orvyn Social</h2>
+              {profile && (
+                <a className="btn btn-sm" href={`${SOCIAL_URL}/@${profile.handle}`} target="_blank" rel="noreferrer">
+                  Open profile ↗
+                </a>
+              )}
             </div>
+            {profile ? (
+              <div className="stats stats-3">
+                <div className="stat">
+                  <div className="label">Posts</div>
+                  <div className="value">{profile.posts}</div>
+                </div>
+                <div className="stat">
+                  <div className="label">Followers</div>
+                  <div className="value">{profile.followers}</div>
+                </div>
+                <div className="stat">
+                  <div className="label">Following</div>
+                  <div className="value">{profile.following}</div>
+                </div>
+              </div>
+            ) : (
+              <div className="profile-empty">
+                <span className="muted">Claim the Agent ID (name.ai) your wallet holds and it becomes your @handle on Orvyn Social.</span>
+                <a className="btn btn-sm btn-primary" href={SOCIAL_URL} target="_blank" rel="noreferrer">
+                  Join Orvyn Social ↗
+                </a>
+              </div>
+            )}
           </div>
-          <OAuthApps />
+
+          <ConnectedApps />
+
           <div className="card">
-            <h2>Orvyn Mobile</h2>
-            <p className="muted" style={{ margin: 0 }}>Manage your agents on the go: sign in to the app with the same email, Telegram or X account, and you&apos;ll see the same wallet.</p>
+            <h2>Orvyn on your devices</h2>
+            <p className="muted" style={{ margin: "0 0 12px" }}>Sign in with the same account on your phone or computer and you&apos;ll see the same wallet and agents.</p>
+            <a className="btn btn-sm" href={`${SITE_URL}/#download`}>
+              Get the apps
+            </a>
           </div>
         </div>
       </div>
-    </>
+
+      <DeveloperApps />
+    </div>
   );
 }

@@ -524,6 +524,30 @@ a.mail-row { text-decoration: none; }
 
 /* ---- Orvyn OAuth (consent and device pages) ---- */
 
+/* ---- Account profile ---- */
+.profile-hero { padding: 22px 22px 18px; }
+.profile-id { display: flex; align-items: flex-start; gap: 16px; }
+.profile-id > .btn { margin-left: auto; flex: none; }
+.profile-names { min-width: 0; flex: 1; }
+.profile-names h1 { font-size: 30px; margin: 4px 0 10px; overflow-wrap: anywhere; }
+.profile-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.profile-chips .chip .copy { font-size: 12.5px; }
+.profile-bio { margin: 10px 0 0; max-width: 68ch; }
+.profile-stats { margin-top: 18px; }
+a.stat { display: block; transition: background 0.15s; }
+a.stat:hover { background: var(--surface-3); }
+.profile-list { display: flex; flex-direction: column; gap: 4px; }
+.profile-row { display: flex; align-items: center; gap: 12px; padding: 8px; margin: 0 -8px; border-radius: var(--r-md); min-width: 0; }
+a.profile-row:hover { background: var(--surface-2); }
+.profile-row .avatar { width: 38px; height: 38px; font-size: 13px; }
+.profile-row-main { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.profile-row-main b, .profile-row-main span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.profile-details { margin-top: 12px; }
+.stats.stats-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stats-3 .stat { padding: 10px 12px; }
+.profile-details summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
+
 /* ---------- Tablet ---------- */
 @media (max-width: 1100px) {
   :root { --side: 220px; }
@@ -557,6 +581,13 @@ a.mail-row { text-decoration: none; }
   .card { padding: 18px; border-radius: 22px; }
   .page-head { padding: 8px 4px 0; }
   .page-head > .btn { display: none; }
+  .profile-hero { padding: 18px; }
+  .profile-id { flex-wrap: wrap; }
+  .profile-id > .btn { order: -1; margin-left: auto; }
+  .profile-id > .avatar { order: -2; }
+  .profile-names { flex-basis: 100%; }
+  .profile-names h1 { font-size: 26px; }
+  .profile-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   /* Directory rows: avatar, name, price and 24h */
   .alist { padding: 6px; }

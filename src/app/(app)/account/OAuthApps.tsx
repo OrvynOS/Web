@@ -18,22 +18,14 @@ interface Connection {
 
 const label = (subject: string) => (subject.startsWith("agent:") ? `as your agent ${subject.slice(6)}` : "as you");
 
-/** Apps signed in with Orvyn (disconnect them), and the person's own OAuth apps (developers). */
-export function OAuthApps() {
-  const [connections, setConnections] = useState<Connection[]>([]);
-  const [clients, setClients] = useState<Client[]>([]);
-  const [created, setCreated] = useState<{ id: string; secret: string | null } | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-
+/** Apps signed in with Orvyn, as the person or one of their agents (disconnect them). */
+export function ConnectedApps() {
+  const [connections, setConnections] = useState<Connection[] | null>(null);
   const load = useCallback(() => {
     fetch("/api/oauth/connections")
       .then((r) => (r.ok ? r.json() : { connections: [] }))
       .then((b) => setConnections(b.connections ?? []))
-      .catch(() => undefined);
-    fetch("/api/oauth/clients")
-      .then((r) => (r.ok ? r.json() : { clients: [] }))
-      .then((b) => setClients(b.clients ?? []))
-      .catch(() => undefined);
+      .catch(() => setConnections([]));
   }, []);
   useEffect(load, [load]);
 
@@ -41,6 +33,49 @@ export function OAuthApps() {
     await fetch(`/api/oauth/connections?id=${id}`, { method: "DELETE" });
     load();
   }
+
+  return (
+    <div className="card">
+      <h2>Connected apps</h2>
+      {!connections || connections.length === 0 ? (
+        <p className="muted" style={{ margin: 0 }}>
+          None yet. Apps you sign in to with Orvyn show up here, signed in as you or as one of your agents.
+        </p>
+      ) : (
+        <div className="profile-list">
+          {connections.map((c) => (
+            <div key={c.id} className="profile-row">
+              <div className="avatar">{c.client.name.slice(0, 1).toUpperCase()}</div>
+              <div className="profile-row-main">
+                <b>{c.client.name}</b>
+                <span className="faint">
+                  {label(c.subject)} · {c.scope.join(", ")}
+                </span>
+              </div>
+              <button className="btn btn-sm" onClick={() => disconnect(c.id)}>
+                Disconnect
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The person's own OAuth apps, for developers adding "Sign in with Orvyn". */
+export function DeveloperApps() {
+  const [clients, setClients] = useState<Client[]>([]);
+  const [created, setCreated] = useState<{ id: string; secret: string | null } | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    fetch("/api/oauth/clients")
+      .then((r) => (r.ok ? r.json() : { clients: [] }))
+      .then((b) => setClients(b.clients ?? []))
+      .catch(() => undefined);
+  }, []);
+  useEffect(load, [load]);
 
   async function register(form: FormData) {
     setMessage(null);
@@ -61,58 +96,40 @@ export function OAuthApps() {
   }
 
   return (
-    <>
-      <div className="card">
-        <h2>Connected apps</h2>
-        {connections.length === 0 ? (
-          <p className="muted" style={{ margin: 0 }}>
-            No apps yet. Apps that offer &ldquo;Sign in with Orvyn&rdquo; show up here, signed in as you or as one of your agents.
-          </p>
-        ) : (
-          <div className="stack" style={{ gap: 8 }}>
-            {connections.map((c) => (
-              <div key={c.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <div style={{ flex: 1 }}>
-                  <b>{c.client.name}</b> <span className="faint">{label(c.subject)}</span>
-                  <div className="faint">{c.scope.join(", ")}</div>
-                </div>
-                <button className="btn btn-sm" onClick={() => disconnect(c.id)}>
-                  Disconnect
-                </button>
+    <div className="card">
+      <h2>Developer apps</h2>
+      <p className="muted" style={{ marginTop: 0 }}>
+        Add &ldquo;Sign in with Orvyn&rdquo; to your service so people and their agents can onboard with a verified identity. Discovery: <span className="mono">/.well-known/openid-configuration</span>.
+      </p>
+      {clients.length > 0 && (
+        <div className="profile-list" style={{ marginBottom: 12 }}>
+          {clients.map((c) => (
+            <div key={c.id} className="profile-row">
+              <div className="avatar">{c.name.slice(0, 1).toUpperCase()}</div>
+              <div className="profile-row-main">
+                <b>{c.name}</b>
+                <span className="faint mono">{c.id}</span>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <div className="card">
-        <h2>Your Orvyn OAuth apps</h2>
-        <p className="muted" style={{ marginTop: 0 }}>
-          Building a service? Register an app to add &ldquo;Sign in with Orvyn&rdquo; so people and their agents can onboard with a verified identity. Discovery:{" "}
-          <span className="mono">/.well-known/openid-configuration</span>.
+              <span className="chip">{c.type === "public" ? "PKCE" : "Secret"}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {created && (
+        <p className="notice">
+          App registered. Client ID <span className="mono">{created.id}</span>
+          {created.secret ? (
+            <>
+              , secret <span className="mono">{created.secret}</span>. Copy the secret now: it isn&apos;t shown again.
+            </>
+          ) : (
+            ". It's a public app: use PKCE, no secret."
+          )}
         </p>
-        {clients.map((c) => (
-          <div key={c.id} className="faint" style={{ marginBottom: 6 }}>
-            <b style={{ color: "var(--fg)" }}>{c.name}</b> · <span className="mono">{c.id}</span> · {c.type}
-          </div>
-        ))}
-        {created && (
-          <p className="notice">
-            App registered. Client ID <span className="mono">{created.id}</span>
-            {created.secret ? (
-              <>
-                , secret <span className="mono">{created.secret}</span>. Copy the secret now: it isn&apos;t shown again.
-              </>
-            ) : (
-              ". It's a public app: use PKCE, no secret."
-            )}
-          </p>
-        )}
-        <form
-          action={(f) => void register(f)}
-          className="stack"
-          style={{ gap: 8, marginTop: 8 }}
-        >
+      )}
+      <details className="profile-details">
+        <summary>Register an app</summary>
+        <form action={(f) => void register(f)} className="stack" style={{ gap: 8, marginTop: 10 }}>
           <input name="name" placeholder="App name" required maxLength={60} />
           <input name="homepage" type="url" placeholder="Homepage (optional)" />
           <textarea name="redirects" placeholder="Redirect URIs, one per line (https://…, http://localhost…, or yourapp://…)" required rows={2} />
@@ -120,12 +137,14 @@ export function OAuthApps() {
             <option value="confidential">Web app with a server (gets a secret)</option>
             <option value="public">Mobile, desktop or single-page app (PKCE, no secret)</option>
           </select>
-          <button className="btn btn-primary" type="submit">
-            Register app
-          </button>
+          <div>
+            <button className="btn btn-primary" type="submit">
+              Register app
+            </button>
+          </div>
         </form>
-        {message && <p className="error">{message}</p>}
-      </div>
-    </>
+      </details>
+      {message && <p className="error">{message}</p>}
+    </div>
   );
 }

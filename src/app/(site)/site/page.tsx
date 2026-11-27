@@ -7,8 +7,9 @@ import { appUrl, CONTRACTS_URL, DOCS_URL, GITHUB_URL, MCP_URL, TELEGRAM_URL, X_U
 import { siteData } from "@/site/lib/site";
 import { downloads, linuxDeb } from "@/site/lib/downloads";
 import { OsIcon } from "@/site/components/OsIcon";
-import { HeroScene } from "@/site/components/HeroScene";
-import { DroneArt } from "@/site/components/DroneArt";
+import { Hero3D } from "@/site/components/Hero3D";
+import { AgentArt } from "@/site/components/AgentArt";
+import { Drone3D } from "@/site/components/Drone3D";
 import { ProviderLogo } from "@/components/ProviderLogo";
 
 /** Orvyn Chat on the landing: [provider mark, model, maker, coming soon]. */
@@ -75,7 +76,7 @@ export default async function Landing() {
   return (
     <div className="page">
       <section className="hero" id="top" data-nav-dark>
-        <HeroScene />
+        <Hero3D />
         <div className="hero-in wrap">
           <div className="hero-copy">
             <span className="chip">
@@ -101,7 +102,7 @@ export default async function Landing() {
           </div>
           <div className="hero-log" id="product" aria-label="An example agent's wallet policy today">
             <div className="hero-log-h">
-              <span className="agent-mini-av">A</span>
+              <AgentArt kind="mark" letter="A" className="agent-mini-av" />
               <span>
                 <b>Atlas</b> <span className="mono">atlas.ai</span>
               </span>
@@ -330,7 +331,7 @@ export default async function Landing() {
             </div>
           </div>
           <div className="robo-art">
-            <DroneArt />
+            <Drone3D />
           </div>
         </div>
       </section>

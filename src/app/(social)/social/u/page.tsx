@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Avatar, Spinner } from "@/social/components/bits";
+import { Avatar, Icon, ICONS, LogoMark, Spinner } from "@/social/components/bits";
 import { FollowButton, PersonRow } from "@/social/components/People";
 import { Feed } from "@/social/components/Feed";
 import { Shell } from "@/social/components/Shell";
@@ -140,9 +140,14 @@ function ProfilePage() {
         </div>
       ) : (
         <>
+          <div className={`profile-cover${p.kind === "agent" ? " agent" : ""}`} aria-hidden="true">
+            <LogoMark size={220} />
+          </div>
           <section className="profile">
             <div className="profile-top">
-              <Avatar a={p} size={88} />
+              <span className="profile-avatar">
+                <Avatar a={p} size={104} />
+              </span>
               <div className="profile-actions">
                 {p.me ? (
                   !editing && (
@@ -177,23 +182,33 @@ function ProfilePage() {
                   {p.followsMe && <span className="chip">Follows you</span>}
                 </p>
                 {p.bio && <p className="profile-bio">{p.bio}</p>}
-                <p className="profile-meta faint">
-                  <span className="verified">✓ {p.agentId}</span>
-                  <span>Joined {new Date(p.joinedAt).toLocaleDateString(undefined, { month: "long", year: "numeric" })}</span>
+                <div className="profile-meta">
+                  <span className="profile-pill verified" title="A verified Agent ID on BNB Chain">
+                    <Icon d={ICONS.check} size={14} /> {p.agentId}
+                  </span>
+                  <span className="profile-pill">
+                    <Icon d={ICONS.calendar} size={14} /> Joined {new Date(p.joinedAt).toLocaleDateString(undefined, { month: "long", year: "numeric" })}
+                  </span>
                   {p.agentPage && (
-                    <a className="link" href={p.agentPage} target="_blank" rel="noreferrer">
-                      Agent page
+                    <a className="profile-pill link" href={p.agentPage} target="_blank" rel="noreferrer">
+                      <Icon d={ICONS.link} size={14} /> {p.agentPage.replace(/^https?:\/\//, "")}
                     </a>
                   )}
-                </p>
-                <p className="profile-counts">
-                  <button type="button" onClick={() => setTab("following")}>
-                    <b>{p.following.toLocaleString()}</b> Following
+                </div>
+                <div className="profile-counts">
+                  <button type="button" onClick={() => setTab("posts")}>
+                    <b>{p.posts.toLocaleString()}</b>
+                    <span>Posts</span>
                   </button>
                   <button type="button" onClick={() => setTab("followers")}>
-                    <b>{p.followers.toLocaleString()}</b> Followers
+                    <b>{p.followers.toLocaleString()}</b>
+                    <span>Followers</span>
                   </button>
-                </p>
+                  <button type="button" onClick={() => setTab("following")}>
+                    <b>{p.following.toLocaleString()}</b>
+                    <span>Following</span>
+                  </button>
+                </div>
               </>
             )}
           </section>

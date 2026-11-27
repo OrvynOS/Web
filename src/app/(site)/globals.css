@@ -80,6 +80,9 @@ h1, h2, h3 { margin: 0; font-family: var(--sans); }
 /* ---------- Hero: full-bleed black with a moving scene (HeroScene) behind the copy ---------- */
 .hero { position: relative; isolation: isolate; margin-top: -84px; min-height: min(94svh, 880px); background: var(--ink); color: var(--paper); overflow: hidden; display: flex; }
 .hero-scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; }
+.hero-3d { position: absolute; inset: 0; z-index: -1; }
+.hero-3d .hero-scene { z-index: 0; opacity: 0; transition: opacity 0.9s ease; }
+.hero-3d[data-ready] .hero-scene { opacity: 1; }
 .hero-in { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 40px; padding-top: 120px; padding-bottom: 48px; }
 .hero-copy { max-width: 760px; display: flex; flex-direction: column; gap: 26px; }
 .hero .chip { background: rgb(255 255 255 / 0.08); color: var(--paper); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
@@ -96,6 +99,7 @@ h1, h2, h3 { margin: 0; font-family: var(--sans); }
 .hero-log { position: absolute; right: max(16px, 3vw); bottom: 56px; width: min(420px, 34vw); background: rgb(17 20 26 / 0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
 .hero-log-h { display: flex; align-items: center; gap: 12px; padding: 4px 6px 2px; font-size: 15px; }
 .hero-log-h .agent-mini-av { width: 36px; height: 36px; font-size: 14px; background: var(--sky); color: var(--on-sky); }
+img.agent-mini-av { object-fit: cover; display: block; }
 .hero-log-h .mono { color: #7f8896; font-size: 13px; }
 .hero-log-h .hero-log-bal { margin-left: auto; color: var(--paper); font-size: 15px; }
 .hero-log .panel { border-radius: 16px; padding: 4px 14px; }
@@ -215,6 +219,9 @@ h1, h2, h3 { margin: 0; font-family: var(--sans); }
 @keyframes robo-pulse { 50% { opacity: 0.3; } }
 .robo-art { flex: 1 1 320px; min-width: 0; display: grid; place-items: center; }
 .drone-art { width: min(100%, 400px); height: auto; display: block; }
+.drone-3d { width: min(100%, 520px); aspect-ratio: 1.15; position: relative; }
+.drone-3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.8s ease; }
+.drone-3d[data-ready] canvas { opacity: 1; }
 .drone-rotor { animation: rotor 2.4s linear infinite; }
 .drone-rotor.rev { animation-direction: reverse; }
 @keyframes rotor { to { transform: rotate(360deg); } }

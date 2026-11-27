@@ -37,6 +37,9 @@ export const ICONS = {
   close: "M6 6l12 12M18 6 6 18",
   quote: "M7 7h4v4H8v3M14 7h4v4h-3v3",
   out: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
+  check: "M12 3l2.4 1.8 3 .1.9 2.9 2.4 1.8-.9 2.9.9 2.9-2.4 1.8-.9 2.9-3 .1L12 21l-2.4-1.8-3-.1-.9-2.9-2.4-1.8.9-2.9-.9-2.9 2.4-1.8.9-2.9 3-.1zM8.5 12l2.5 2.5 4.5-5",
+  calendar: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
 };
 
 /** A profile's picture, or its initial on a light-blue disc. */
