@@ -40,6 +40,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   burn: "Burns tokens",
   knowledge: "Adds knowledge",
   email: "Reads and answers email",
+  jobs: "Paid marketplace jobs",
   "third-party": "Third-party service",
 };
 

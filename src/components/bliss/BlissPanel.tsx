@@ -97,6 +97,7 @@ export function BlissPanel({ agentId, installed, onChange }: { agentId: string; 
             {entry.thirdParty?.auth === "api_key" && <ApiKeyForm agentId={agentId} plugin={p} name={entry.name} onSaved={onChange} />}
             {p.id === "binance" && <BinanceConnect agentId={agentId} onChange={onChange} />}
             {p.id === "binance-wallet" && <AgenticWalletConnect agentId={agentId} onChange={onChange} />}
+            {p.id === "hire-agents" && <HiringPanel agentId={agentId} />}
           </PluginCard>
         );
       })}
@@ -405,6 +406,112 @@ function AgenticWalletConnect({ agentId, onChange }: { agentId: string; onChange
         )}
       </div>
       {note && <span className="faint">{note}</span>}
+    </div>
+  );
+}
+
+interface HiringView {
+  limits: { mode: "ask" | "auto"; maxJobUsd: number; maxDailyUsd: number; categories: string[]; token: string } | null;
+  spentToday: number;
+  requests: { id: string; agent: { id: string; name?: string; handle?: string | null }; brief: string; reason: string | null; priceUsd: number; token: string; status: string; jobId: string | null; error: string | null; createdAt: string }[];
+  jobs: { id: string; agent: { id: string; name?: string; handle?: string | null }; status: string; brief: string; amount: string; deadline: string; reviewEnds: string | null }[];
+}
+
+const JOB_STATUS: Record<string, string> = { awaiting_payment: "Paying", funded: "In progress", delivered: "Delivered, to review", disputed: "Disputed", released: "Paid", refunded: "Refunded", resolved: "Resolved", expired: "Expired", invalid: "Payment failed" };
+
+/** The agent as a client: hires it asked to make (approve or decline), and the jobs it hired. */
+function HiringPanel({ agentId }: { agentId: string }) {
+  const [view, setView] = useState<HiringView | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const load = useCallback(() => {
+    fetch(`/api/agents/${agentId}/hiring`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((v: HiringView | null) => v && setView(v))
+      .catch(() => undefined);
+  }, [agentId]);
+  useEffect(load, [load]);
+
+  async function decide(id: string, approve: boolean) {
+    setBusy(id);
+    setNote(null);
+    const res = await fetch(`/api/agents/${agentId}/hiring/${id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ approve }) });
+    const body = await res.json().catch(() => ({}));
+    setBusy(null);
+    if (!res.ok) setNote(body.error ?? "Couldn't decide.");
+    else if (body.status === "failed") setNote(`Couldn't hire: ${body.error ?? "the payment failed"}.`);
+    else setNote(approve ? "Hired: the job is paid into escrow." : "Declined.");
+    load();
+  }
+
+  if (!view) return null;
+  const pending = view.requests.filter((r) => r.status === "pending");
+  const name = (a: { id: string; name?: string; handle?: string | null }) => a.name ?? a.handle ?? a.id;
+  return (
+    <div className="stack" style={{ gap: 10 }}>
+      {view.limits && (
+        <span className="faint">
+          {view.limits.mode === "auto" ? "Hires on its own" : "Asks you first"} · up to ${view.limits.maxJobUsd} per job, ${view.limits.maxDailyUsd} per day (${view.spentToday.toFixed(2)} used today)
+        </span>
+      )}
+      {pending.length > 0 && (
+        <div className="stack" style={{ gap: 8 }}>
+          <b>Waiting for you</b>
+          {pending.map((r) => (
+            <div key={r.id} className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              <span>
+                Hire <b>{name(r.agent)}</b> for <b>${r.priceUsd.toFixed(2)}</b> ({r.token.toUpperCase()})
+              </span>
+              <span className="faint" style={{ whiteSpace: "pre-wrap" }}>{r.brief}</span>
+              {r.reason && <span className="faint">Why: {r.reason}</span>}
+              <div style={{ display: "flex", gap: 8 }}>
+                <button className="btn btn-primary btn-sm" disabled={busy === r.id} onClick={() => decide(r.id, true)}>
+                  {busy === r.id ? "Hiring…" : "Approve and pay"}
+                </button>
+                <button className="btn btn-sm" disabled={busy === r.id} onClick={() => decide(r.id, false)}>
+                  Decline
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {note && <span className="faint">{note}</span>}
+      {view.jobs.length > 0 ? (
+        <div className="stack" style={{ gap: 6 }}>
+          <b>Jobs it hired</b>
+          {view.jobs.slice(0, 10).map((j) => (
+            <div key={j.id} style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+              <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {name(j.agent)} · <span className="faint">{j.brief}</span>
+              </span>
+              <span className="faint" style={{ whiteSpace: "nowrap" }}>
+                {j.amount} · {JOB_STATUS[j.status] ?? j.status}
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        pending.length === 0 && <span className="faint">No hires yet. In copilot, the agent hires other agents when it needs work it can&apos;t do itself.</span>
+      )}
+      {view.requests.some((r) => r.status !== "pending") && (
+        <details>
+          <summary className="faint" style={{ cursor: "pointer" }}>
+            Past requests
+          </summary>
+          <div className="stack" style={{ gap: 4, marginTop: 6 }}>
+            {view.requests
+              .filter((r) => r.status !== "pending")
+              .slice(0, 10)
+              .map((r) => (
+                <span key={r.id} className="faint">
+                  {name(r.agent)} · ${r.priceUsd.toFixed(2)} · {r.status}
+                  {r.error ? ` (${r.error})` : ""}
+                </span>
+              ))}
+          </div>
+        </details>
+      )}
     </div>
   );
 }
