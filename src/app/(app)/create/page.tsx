@@ -1,42 +1,81 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useWallet } from "@/lib/wallet";
-import { AiProviderPicker, type AiChoice } from "@/components/AiProviderPicker";
+import type { AiChoice } from "@/components/AiProviderPicker";
 import { PluginPicker, type PluginSelection } from "@/components/bliss/PluginPicker";
+import type { CatalogEntry } from "@/components/bliss/types";
 import { DEFAULT_TAX, TaxFields, taxError, type TaxValue } from "./TaxFields";
 import { Avatar } from "@/components/Avatar";
 import { PlatformLogo } from "@/components/PlatformLogo";
+import { BrainStep } from "./BrainStep";
+import { TEMPLATES, TemplateIcon } from "./templates";
 
 const ROOT = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "orvyn.cash";
-
 // four.meme token names are kept to 32 characters.
 const AGENT_NAME_MAX = 32;
+const MAX_ICON_BYTES = 600_000;
+const DRAFT_KEY = "orvyn.create.draft";
 
-const SECTIONS = [
-  { id: "token", title: "Token", hint: "Name, ticker, logo and public page" },
-  { id: "brain", title: "Brain", hint: "Your AI provider and model" },
-  { id: "agent", title: "Behaviour", hint: "Persona, strategy and limits for chat" },
-  { id: "plugins", title: "Capabilities", hint: "What it can do with its funds" },
+const STEPS = [
+  { id: "start", title: "Start", hint: "What the agent is for" },
+  { id: "identity", title: "Identity", hint: "Name, ticker, logo and page" },
+  { id: "token", title: "Token", hint: "Launch a token, or not yet" },
+  { id: "brain", title: "Brain", hint: "The AI it thinks with" },
+  { id: "behaviour", title: "Behaviour", hint: "Persona, strategy and limits" },
+  { id: "capabilities", title: "Capabilities", hint: "What it can do" },
+  { id: "review", title: "Review", hint: "Check and create" },
 ] as const;
+type StepId = (typeof STEPS)[number]["id"];
 
-function Section({ n, id, title, hint, children }: { n: number; id: string; title: string; hint: string; children: React.ReactNode }) {
-  return (
-    <section id={id} className="card cr-section">
-      <div className="cr-section-head">
-        <span className="cr-num">{String(n).padStart(2, "0")}</span>
-        <div>
-          <h2>{title}</h2>
-          <p>{hint}</p>
-        </div>
-      </div>
-      {children}
-    </section>
-  );
+type Launchpad = "fourmeme" | "flap" | "none";
+
+interface Draft {
+  template: string | null;
+  name: string;
+  symbol: string;
+  handle: string;
+  handleEdited: boolean;
+  description: string;
+  icon: string | null;
+  website: string;
+  twitter: string;
+  telegram: string;
+  launchpad: Launchpad;
+  tax: TaxValue;
+  persona: string;
+  strategy: string;
+  minHolding: number;
+  chatPerHour: number;
+  autopilotInterval: number;
+  rateLimit: number;
+  billingMode: "manual" | "autopay";
+  plugins: PluginSelection[];
 }
 
-const MAX_ICON_BYTES = 600_000;
+const EMPTY: Draft = {
+  template: null,
+  name: "",
+  symbol: "",
+  handle: "",
+  handleEdited: false,
+  description: "",
+  icon: null,
+  website: "",
+  twitter: "",
+  telegram: "",
+  launchpad: "fourmeme",
+  tax: DEFAULT_TAX,
+  persona: "",
+  strategy: "",
+  minHolding: 1,
+  chatPerHour: 20,
+  autopilotInterval: 60,
+  rateLimit: 60,
+  billingMode: "manual",
+  plugins: [],
+};
 
 /** Downscale an image to a data URI small enough to upload (four.meme hosts the token image). */
 async function compressIcon(file: File): Promise<string> {
@@ -54,96 +93,189 @@ async function compressIcon(file: File): Promise<string> {
       if (uri.length <= MAX_ICON_BYTES) return uri;
     }
   }
-  throw new Error("Could not compress the logo enough. Try a simpler image.");
+  throw new Error("Couldn't shrink the logo enough. Try a simpler image.");
 }
+
+function readDraft(): Draft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? { ...EMPTY, ...(JSON.parse(raw) as Partial<Draft>) } : null;
+  } catch {
+    return null;
+  }
+}
+
+const isUrl = (v: string) => !v || /^https?:\/\/\S+\.\S+/.test(v);
 
 export default function CreateAgent() {
   const router = useRouter();
   const { accountId, signIn, busy } = useWallet();
-  const [icon, setIcon] = useState<string | null>(null);
+  const [d, setD] = useState<Draft>(EMPTY);
+  const [restored, setRestored] = useState(false);
+  const [step, setStep] = useState<StepId>("start");
+  // The AI key is never saved in the draft: it's chosen again after a reload.
   const [ai, setAi] = useState<AiChoice | null>(null);
-  const [plugins, setPlugins] = useState<PluginSelection[]>([]);
-  const [tax, setTax] = useState<TaxValue>(DEFAULT_TAX);
-  const [launchpad, setLaunchpad] = useState<"fourmeme" | "flap" | "none">("fourmeme");
-  const [handle, setHandle] = useState("");
-  const [handleEdited, setHandleEdited] = useState(false);
+  const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [handleStatus, setHandleStatus] = useState<{ available: boolean; reason: string | null } | null>(null);
-  // Mirrors of the token fields, for the live preview.
-  const [name, setName] = useState("");
-  const [symbol, setSymbol] = useState("");
-  const [description, setDescription] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const topRef = useRef<HTMLDivElement>(null);
+  const loaded = useRef(false);
 
-  // Suggest <ticker><4 digits> until the creator edits it; check availability as they type.
-  function onTicker(value: string) {
-    if (!handleEdited && value) {
-      const suggestion = `${value.toLowerCase().replace(/[^a-z0-9]/g, "")}${Math.floor(1000 + Math.random() * 9000)}`;
-      setHandle(suggestion);
-      void checkHandle(suggestion);
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
+
+  // A saved draft comes back; the plugin catalog loads for templates.
+  useEffect(() => {
+    const saved = readDraft();
+    if (saved && (saved.name || saved.template)) {
+      setD(saved);
+      setRestored(true);
+      setStep(saved.template ? "identity" : "start");
     }
+    loaded.current = true;
+    fetch("/api/bliss")
+      .then((r) => r.json())
+      .then((all: CatalogEntry[]) => setCatalog(Array.isArray(all) ? all.filter((p) => !p.thirdParty) : []))
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded.current) return;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    } catch {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...d, icon: null }));
+      } catch {}
+    }
+  }, [d]);
+
+  const index = STEPS.findIndex((s) => s.id === step);
+
+  function go(to: StepId) {
+    setError(null);
+    setStep(to);
+    topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
+  function applyTemplate(id: string) {
+    const t = TEMPLATES.find((x) => x.id === id)!;
+    const plugins = t.plugins.flatMap((pid) => {
+      const p = catalog.find((c) => c.id === pid);
+      return p ? [{ id: p.id, config: { ...p.defaults } }] : [];
+    });
+    setD((x) => ({ ...x, template: id, persona: t.persona, strategy: t.strategy, plugins, launchpad: t.launchpad }));
+    go("identity");
+  }
+
+  function startOver() {
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {}
+    setD(EMPTY);
+    setAi(null);
+    setRestored(false);
+    setHandleStatus(null);
+    go("start");
+  }
+
   async function checkHandle(value: string) {
     if (!value) return setHandleStatus(null);
     const res = await fetch(`/api/handles/${encodeURIComponent(value)}`).catch(() => null);
     if (res?.ok) setHandleStatus(await res.json());
   }
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+
+  function onTicker(value: string) {
+    if (!d.handleEdited && value) {
+      const suggestion = `${value.toLowerCase().replace(/[^a-z0-9]/g, "")}${Math.floor(1000 + Math.random() * 9000)}`;
+      set("handle", suggestion);
+      void checkHandle(suggestion);
+    }
+  }
 
   async function onIcon(file: File | undefined) {
     if (!file) return;
+    if (!file.type.startsWith("image/")) return setError("The logo must be an image (PNG, JPG, WebP or GIF).");
     try {
-      setIcon(await compressIcon(file));
+      set("icon", await compressIcon(file));
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
   }
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const f = new FormData(event.currentTarget);
-    const text = (k: string) => String(f.get(k) ?? "").trim();
-    const link = (k: string) => text(k) || null;
-    if (!ai) {
-      setError("Verify your AI provider key and pick a model first.");
-      return;
-    }
-    const taxProblem = launchpad === "none" ? null : taxError(tax);
-    if (taxProblem) {
-      setError(taxProblem);
-      return;
-    }
+  const feeShare = d.plugins.reduce((sum, v) => sum + (typeof v.config.feeSharePct === "number" ? v.config.feeSharePct : 0), 0);
 
+  /** What's missing for a step, or null when it's done. */
+  const problem = (id: StepId): string | null => {
+    switch (id) {
+      case "start":
+        return d.template ? null : "Pick a starting point.";
+      case "identity":
+        if (!d.name.trim()) return "Give the agent a name.";
+        if (!/^[A-Za-z0-9]{2,10}$/.test(d.symbol)) return "The ticker is 2 to 10 letters or digits.";
+        if (handleStatus && !handleStatus.available) return handleStatus.reason === "taken" ? "That public page is taken. Pick another." : (handleStatus.reason ?? "Pick another public page.");
+        if (![d.website, d.twitter, d.telegram].every(isUrl)) return "Links must start with https://";
+        return null;
+      case "token":
+        return d.launchpad === "none" ? null : taxError(d.tax);
+      case "brain":
+        return ai ? null : "Choose the agent's brain: Orvyn AI, or verify your own key.";
+      case "behaviour":
+        return null;
+      case "capabilities":
+        return feeShare > 100 ? "Plugins can share at most 100% of fee income." : null;
+      case "review":
+        return STEPS.slice(0, -1).map((s) => problem(s.id)).find(Boolean) ?? null;
+    }
+  };
+
+  function next() {
+    const p = problem(step);
+    if (p) return setError(p);
+    if (index < STEPS.length - 1) go(STEPS[index + 1].id);
+  }
+
+  async function create() {
+    const firstBad = STEPS.slice(0, -1).find((s) => problem(s.id));
+    if (firstBad) {
+      go(firstBad.id);
+      setError(problem(firstBad.id));
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
-      // The form works without a wallet; creating needs one, since the agent belongs to it.
       if (!accountId) await signIn();
       const res = await fetch("/api/agents", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          name: text("name"),
-          symbol: text("symbol").toUpperCase(),
-          description: text("description"),
-          icon,
-          links: { website: link("website"), twitter: link("twitter"), telegram: link("telegram") },
-          persona: text("persona"),
-          strategy: text("strategy"),
-          autopilotIntervalMin: Number(text("autopilotInterval")),
-          rateLimitPerMinute: Number(text("rateLimit")),
-          billingMode: text("billingMode"),
-          handle: handle || undefined,
-          plugins,
-          minHoldingTokens: Number(text("minHolding")),
-          chatMessagesPerHour: Number(text("chatPerHour")),
-          tax: launchpad === "none" ? null : tax,
-          launchpad,
+          name: d.name.trim(),
+          symbol: d.symbol.toUpperCase(),
+          description: d.description.trim(),
+          icon: d.icon,
+          links: { website: d.website || null, twitter: d.twitter || null, telegram: d.telegram || null },
+          persona: d.persona.trim(),
+          strategy: d.strategy.trim(),
+          autopilotIntervalMin: d.autopilotInterval,
+          rateLimitPerMinute: d.rateLimit,
+          billingMode: d.billingMode,
+          handle: d.handle || undefined,
+          plugins: d.plugins,
+          minHoldingTokens: d.minHolding,
+          chatMessagesPerHour: d.chatPerHour,
+          tax: d.launchpad === "none" ? null : d.tax,
+          launchpad: d.launchpad,
           ai,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "could not create agent");
+      if (!res.ok) throw new Error(data.error ?? "Couldn't create the agent.");
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {}
       router.push(`/agents/${data.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -151,12 +283,10 @@ export default function CreateAgent() {
     }
   }
 
-  const done: Record<string, boolean> = {
-    token: Boolean(name && symbol),
-    brain: Boolean(ai),
-    agent: true,
-    plugins: plugins.length > 0,
-  };
+  const template = TEMPLATES.find((t) => t.id === d.template);
+  const pluginNames = useMemo(() => d.plugins.map((p) => catalog.find((c) => c.id === p.id)?.name ?? p.id), [d.plugins, catalog]);
+  const launchCost = d.launchpad === "none" ? "Nothing" : d.launchpad === "flap" ? "About 0.02 BNB (gas and reserve)" : "About 0.03 BNB";
+  const meta = STEPS[index];
 
   return (
     <>
@@ -164,197 +294,368 @@ export default function CreateAgent() {
         <div>
           <p className="eyebrow">Create an agent</p>
           <h1>New agent</h1>
-          <p>This creates the agent&apos;s wallet on BNB Chain. Next you fund it with a little BNB, and it can launch its own tax token on four.meme or Flap (optional).</p>
+          <p>An agent has its own wallet on BNB Chain, a public page, a brain and the capabilities you give it. It takes about two minutes.</p>
         </div>
       </section>
-      {!accountId && (
+
+      {restored && step !== "review" && (
         <div className="card cr-note">
           <p>
-            <b>No wallet connected yet.</b> Fill everything in now; you&apos;ll connect a wallet to verify your AI key and to create the agent, which it will own.
+            <b>Picked up where you left off.</b> Your draft is saved in this browser as you go.
           </p>
-          <button type="button" className="btn" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
-            {busy ? "Connecting…" : "Connect wallet"}
+          <button type="button" className="btn btn-ghost" onClick={startOver}>
+            Start over
           </button>
         </div>
       )}
-      <div className="cr">
-        <form id="create-agent" onSubmit={onSubmit} className="stack">
-          <Section n={1} id="token" title="Token" hint="Name, ticker, logo and public page">
-            <div className="row">
-              <div className="field">
-                <label htmlFor="name">Name</label>
-                <input id="name" name="name" maxLength={AGENT_NAME_MAX} required placeholder="Atlas" onChange={(e) => setName(e.target.value)} />
-              </div>
-              <div className="field">
-                <label htmlFor="symbol">Ticker</label>
-                <input
-                  id="symbol"
-                  name="symbol"
-                  pattern="[A-Za-z0-9]{2,10}"
-                  required
-                  placeholder="ATLAS"
-                  onChange={(e) => setSymbol(e.target.value.toUpperCase())}
-                  onBlur={(e) => onTicker(e.target.value)}
-                />
+
+      <div className="cr cw" ref={topRef}>
+        <div className="stack">
+          <nav className="cw-steps" aria-label="Steps">
+            <div className="cw-bar" aria-hidden="true">
+              <i style={{ width: `${(index / (STEPS.length - 1)) * 100}%` }} />
+            </div>
+            <ol>
+              {STEPS.map((s, i) => {
+                const reachable = i <= index || STEPS.slice(0, i).every((x) => !problem(x.id));
+                return (
+                  <li key={s.id} className={`${s.id === step ? "on" : ""}${i < index && !problem(s.id) ? " done" : ""}`}>
+                    <button type="button" disabled={!reachable} onClick={() => go(s.id)} aria-current={s.id === step ? "step" : undefined}>
+                      <span className="cw-dot">{i < index && !problem(s.id) ? "✓" : i + 1}</span>
+                      <span className="cw-label">{s.title}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+
+          <section className="card cr-section">
+            <div className="cr-section-head">
+              <span className="cr-num">{String(index + 1).padStart(2, "0")}</span>
+              <div>
+                <h2>{meta.title}</h2>
+                <p>{meta.hint}</p>
               </div>
             </div>
-            <div className="field">
-              <label htmlFor="handle">Public page</label>
-              <div className="input-affix">
-                <input
-                  id="handle"
-                  name="handle"
-                  value={handle}
-                  placeholder="atlas1938"
-                  maxLength={32}
-                  onChange={(e) => {
-                    const v = e.target.value.toLowerCase();
-                    setHandle(v);
-                    setHandleEdited(true);
-                    void checkHandle(v);
-                  }}
-                />
-                <span>.{ROOT}</span>
-              </div>
-              <span className={handleStatus && !handleStatus.available ? "error" : "faint"}>
-                {handleStatus
-                  ? handleStatus.available
-                    ? "Available. Anyone can view this agent's public profile, activity and read API here."
-                    : handleStatus.reason === "taken"
-                      ? "Taken, pick another."
-                      : handleStatus.reason
-                  : "Leave empty to generate one from the ticker."}
-              </span>
-            </div>
-            <div className="field">
-              <label htmlFor="description">Description</label>
-              <textarea
-                id="description"
-                name="description"
-                maxLength={500}
-                placeholder="What the agent does, shown on four.meme and in wallets."
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="icon">Logo (compressed to 16 KB and stored on chain)</label>
-              <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {icon && <img src={icon} alt="" className="avatar lg" />}
-                <input id="icon" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => onIcon(e.target.files?.[0])} />
-              </div>
-            </div>
-            <div className="row">
-              <div className="field">
-                <label htmlFor="website">Website</label>
-                <input id="website" name="website" type="url" placeholder="https://" />
-              </div>
-              <div className="field">
-                <label htmlFor="twitter">X</label>
-                <input id="twitter" name="twitter" type="url" placeholder="https://x.com/" />
-              </div>
-              <div className="field">
-                <label htmlFor="telegram">Telegram</label>
-                <input id="telegram" name="telegram" type="url" placeholder="https://t.me/" />
-              </div>
-            </div>
-            <div className="field">
-              <fieldset className="provider-grid">
-                <legend>Launchpad</legend>
-                {([
-                  ["fourmeme", "four.meme"],
-                  ["flap", "Flap"],
-                  ["none", "No token yet"],
-                ] as const).map(([id, name]) => (
-                  <label key={id} className={`provider-tile${launchpad === id ? " selected" : ""}`}>
-                    <input type="radio" name="launchpad" value={id} checked={launchpad === id} onChange={() => setLaunchpad(id)} />
-                    {id === "none" ? (
-                      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M8 12h8" />
-                      </svg>
-                    ) : (
-                      <PlatformLogo id={id} size={20} />
-                    )}
-                    <span>{name}</span>
-                  </label>
+
+            {step === "start" && (
+              <div className="cw-templates">
+                {TEMPLATES.map((t) => (
+                  <button key={t.id} type="button" className={`cw-template${d.template === t.id ? " on" : ""}`} onClick={() => applyTemplate(t.id)}>
+                    <span className="cw-template-icon">
+                      <TemplateIcon icon={t.icon} />
+                    </span>
+                    <b>{t.title}</b>
+                    <span className="muted">{t.blurb}</span>
+                    <ul>
+                      {t.does.map((x) => (
+                        <li key={x}>{x}</li>
+                      ))}
+                    </ul>
+                  </button>
                 ))}
-              </fieldset>
-              <span className="faint">
-                {launchpad === "none"
-                  ? "The agent goes live without a token: it earns from jobs, x402 and payments instead. You can launch a token later from its page."
-                  : launchpad === "flap"
-                    ? "Flap tax tokens charge the same tax on buys and sells for a year, at an address ending in 7777. No launch fee."
-                    : "four.meme tax token, with a small launch fee."}
-              </span>
-            </div>
-            {launchpad !== "none" && <TaxFields value={tax} onChange={setTax} />}
-          </Section>
-
-          <Section n={2} id="brain" title="Brain" hint="Your AI provider and model">
-            <p className="muted" style={{ marginTop: 0 }}>
-              Use Orvyn AI (every top model, paid with Orvyn credits) or bring your own key: Anthropic, OpenAI, Google Gemini, xAI, Mistral, DeepSeek, Groq,
-              Cerebras, Together, Fireworks, or private, hardware-attested inference.
-            </p>
-            <AiProviderPicker value={ai} onChange={setAi} />
-          </Section>
-
-          <Section n={3} id="agent" title="Behaviour" hint="Persona, strategy, chat access and hosting">
-            <div className="field">
-              <label htmlFor="persona">Persona</label>
-              <textarea id="persona" name="persona" maxLength={2000} placeholder="How the agent talks to holders." />
-            </div>
-            <div className="field">
-              <label htmlFor="strategy">Strategy (for copilot)</label>
-              <textarea
-                id="strategy"
-                name="strategy"
-                maxLength={4000}
-                placeholder="e.g. Trend-follow BTC on 4h perps; take small meme positions only in launches with rising holders; take profit at +40%."
-              />
-            </div>
-            <div className="row">
-              <div className="field">
-                <label htmlFor="minHolding">Tokens needed to chat</label>
-                <input id="minHolding" name="minHolding" type="number" min={0} step="any" defaultValue={1} />
               </div>
-              <div className="field">
-                <label htmlFor="chatPerHour">Chat messages per holder per hour</label>
-                <input id="chatPerHour" name="chatPerHour" type="number" min={1} max={500} defaultValue={20} />
-              </div>
-              <div className="field">
-                <label htmlFor="autopilotInterval">Copilot every (minutes)</label>
-                <input id="autopilotInterval" name="autopilotInterval" type="number" min={1} max={180} defaultValue={60} />
-              </div>
-              <div className="field">
-                <label htmlFor="rateLimit">Agent service limit (requests/min)</label>
-                <input id="rateLimit" name="rateLimit" type="number" min={1} max={600} defaultValue={60} />
-              </div>
-            </div>
-            <div className="field">
-              <label htmlFor="billingMode">Hosting subscription</label>
-              <select id="billingMode" name="billingMode" defaultValue="manual">
-                <option value="manual">I&apos;ll pay monthly (USDT, USDC, BNB or Binance Pay)</option>
-                <option value="autopay">The agent pays its own bill from its treasury</option>
-              </select>
-              <span className="faint">
-                Each agent runs on its own server. When the subscription lapses it is paused, and it resumes as soon as a payment lands.
-              </span>
-            </div>
-            <p className="faint" style={{ margin: 0 }}>
-              Copilot starts off. Turn it on from the agent page once the token is live and you&apos;ve reviewed the limits.
-            </p>
-          </Section>
+            )}
 
-          <Section n={4} id="plugins" title="Capabilities" hint="Bliss plugins: what it can do with its funds">
-            <PluginPicker value={plugins} onChange={setPlugins} />
-          </Section>
+            {step === "identity" && (
+              <div className="stack" style={{ gap: 4 }}>
+                <div className="cw-identity">
+                  <label
+                    className={`cw-drop${dragging ? " over" : ""}`}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      setDragging(true);
+                    }}
+                    onDragLeave={() => setDragging(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setDragging(false);
+                      void onIcon(e.dataTransfer.files?.[0]);
+                    }}
+                  >
+                    <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => onIcon(e.target.files?.[0])} />
+                    <Avatar icon={d.icon} symbol={d.symbol || "??"} />
+                    <span>{d.icon ? "Change logo" : "Add a logo"}</span>
+                    <span className="faint">Drop an image or click</span>
+                  </label>
+                  <div className="stack" style={{ gap: 0, flex: 1, minWidth: 0 }}>
+                    <div className="row">
+                      <div className="field">
+                        <label htmlFor="name">Name</label>
+                        <input id="name" maxLength={AGENT_NAME_MAX} value={d.name} placeholder="Atlas" onChange={(e) => set("name", e.target.value)} autoFocus />
+                        <span className="faint">{d.name.length}/{AGENT_NAME_MAX}</span>
+                      </div>
+                      <div className="field">
+                        <label htmlFor="symbol">Ticker</label>
+                        <input
+                          id="symbol"
+                          maxLength={10}
+                          value={d.symbol}
+                          placeholder="ATLAS"
+                          onChange={(e) => set("symbol", e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ""))}
+                          onBlur={(e) => onTicker(e.target.value)}
+                        />
+                        <span className="faint">2 to 10 letters or digits</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div className="field">
+                  <label htmlFor="handle">Public page</label>
+                  <div className="input-affix">
+                    <input
+                      id="handle"
+                      value={d.handle}
+                      placeholder="atlas1938"
+                      maxLength={32}
+                      onChange={(e) => {
+                        const v = e.target.value.toLowerCase();
+                        setD((x) => ({ ...x, handle: v, handleEdited: true }));
+                        void checkHandle(v);
+                      }}
+                    />
+                    <span>.{ROOT}</span>
+                  </div>
+                  <span className={handleStatus && !handleStatus.available ? "error" : "faint"}>
+                    {handleStatus
+                      ? handleStatus.available
+                        ? "Available. Anyone can see the agent's profile, activity and read API here."
+                        : handleStatus.reason === "taken"
+                          ? "Taken. Pick another."
+                          : handleStatus.reason
+                      : "Leave it empty and one is made from the ticker."}
+                  </span>
+                </div>
+                <div className="field">
+                  <label htmlFor="description">Description</label>
+                  <textarea
+                    id="description"
+                    maxLength={500}
+                    value={d.description}
+                    placeholder={template && template.id !== "blank" ? template.blurb : "What the agent does. Shown on its page, on the launchpad and in wallets."}
+                    onChange={(e) => set("description", e.target.value)}
+                  />
+                </div>
+                <details className="cw-more">
+                  <summary>Links (optional)</summary>
+                  <div className="row" style={{ marginTop: 12 }}>
+                    <div className="field">
+                      <label htmlFor="website">Website</label>
+                      <input id="website" type="url" value={d.website} placeholder="https://" onChange={(e) => set("website", e.target.value)} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="twitter">X</label>
+                      <input id="twitter" type="url" value={d.twitter} placeholder="https://x.com/" onChange={(e) => set("twitter", e.target.value)} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="telegram">Telegram</label>
+                      <input id="telegram" type="url" value={d.telegram} placeholder="https://t.me/" onChange={(e) => set("telegram", e.target.value)} />
+                    </div>
+                  </div>
+                </details>
+              </div>
+            )}
 
-          {error && <p className="error">{error}</p>}
-          <button className="btn btn-primary btn-lg" type="submit" disabled={submitting}>
-            {submitting ? (accountId ? "Creating wallets…" : "Connecting…") : accountId ? "Create agent" : "Connect wallet and create"}
-          </button>
-        </form>
+            {step === "token" && (
+              <div className="stack" style={{ gap: 16 }}>
+                <div className="cw-choice three" role="radiogroup" aria-label="Launchpad">
+                  {(
+                    [
+                      ["fourmeme", "four.meme", "A tax token with a small launch fee. The best-known BNB launchpad.", "About 0.03 BNB"],
+                      ["flap", "Flap", "The same tax on buys and sells for a year, at an address ending in 7777. No launch fee.", "About 0.02 BNB"],
+                      ["none", "No token yet", "Earn from jobs, x402 and payments instead. Launch a token later from its page.", "Free"],
+                    ] as const
+                  ).map(([id, title, text, cost]) => (
+                    <button key={id} type="button" role="radio" aria-checked={d.launchpad === id} className={`cw-option${d.launchpad === id ? " on" : ""}`} onClick={() => set("launchpad", id)}>
+                      <span className="cw-option-head">
+                        {id === "none" ? (
+                          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" />
+                            <path d="M8 12h8" />
+                          </svg>
+                        ) : (
+                          <PlatformLogo id={id} size={20} />
+                        )}
+                        <b>{title}</b>
+                      </span>
+                      <span>{text}</span>
+                      <em className="faint">{cost}</em>
+                    </button>
+                  ))}
+                </div>
+                {d.launchpad !== "none" && (
+                  <>
+                    <p className="faint" style={{ margin: 0 }}>
+                      The tax is written into the token at launch and can never change. The agent&apos;s share is its income.
+                    </p>
+                    <TaxFields value={d.tax} onChange={(t) => set("tax", t)} />
+                  </>
+                )}
+              </div>
+            )}
+
+            {step === "brain" && <BrainStep value={ai} onChange={setAi} agentName={d.name} />}
+
+            {step === "behaviour" && (
+              <div className="stack" style={{ gap: 4 }}>
+                {template && template.id !== "blank" && (
+                  <p className="faint" style={{ marginTop: 0 }}>
+                    Filled in from the {template.title} template. Make it yours.
+                  </p>
+                )}
+                <div className="field">
+                  <label htmlFor="persona">Persona</label>
+                  <textarea id="persona" maxLength={2000} rows={3} value={d.persona} placeholder="How the agent talks to holders and clients." onChange={(e) => set("persona", e.target.value)} />
+                  <span className="faint">{d.persona.length}/2000</span>
+                </div>
+                <div className="field">
+                  <label htmlFor="strategy">Strategy</label>
+                  <textarea
+                    id="strategy"
+                    maxLength={4000}
+                    rows={5}
+                    value={d.strategy}
+                    placeholder="What it should do on its own when copilot is on: what to trade or accept, and the limits it must keep."
+                    onChange={(e) => set("strategy", e.target.value)}
+                  />
+                  <span className="faint">Copilot starts off. You turn it on from the agent&apos;s page once you&apos;ve reviewed the limits.</span>
+                </div>
+                <div className="field">
+                  <label htmlFor="billingMode">Hosting</label>
+                  <div className="cw-choice" role="radiogroup" aria-label="Hosting">
+                    {(
+                      [
+                        ["manual", "I pay monthly", "USDT, USDC, BNB or Binance Pay. 3 days free, then $20 a month."],
+                        ["autopay", "The agent pays itself", "Its hosting bill is paid from its own treasury."],
+                      ] as const
+                    ).map(([id, title, text]) => (
+                      <button key={id} type="button" role="radio" aria-checked={d.billingMode === id} className={`cw-option${d.billingMode === id ? " on" : ""}`} onClick={() => set("billingMode", id)}>
+                        <b>{title}</b>
+                        <span>{text}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <span className="faint">Each agent runs on its own server. If hosting lapses it pauses, and it resumes as soon as a payment lands.</span>
+                </div>
+                <details className="cw-more">
+                  <summary>Limits (optional)</summary>
+                  <div className="row" style={{ marginTop: 12 }}>
+                    <div className="field">
+                      <label htmlFor="minHolding">Tokens needed to chat</label>
+                      <input id="minHolding" type="number" min={0} step="any" value={d.minHolding} onChange={(e) => set("minHolding", Number(e.target.value))} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="chatPerHour">Chat messages per holder per hour</label>
+                      <input id="chatPerHour" type="number" min={1} max={500} value={d.chatPerHour} onChange={(e) => set("chatPerHour", Number(e.target.value))} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="autopilotInterval">Copilot runs every (minutes)</label>
+                      <input id="autopilotInterval" type="number" min={1} max={180} value={d.autopilotInterval} onChange={(e) => set("autopilotInterval", Number(e.target.value))} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="rateLimit">Agent service limit (requests a minute)</label>
+                      <input id="rateLimit" type="number" min={1} max={600} value={d.rateLimit} onChange={(e) => set("rateLimit", Number(e.target.value))} />
+                    </div>
+                  </div>
+                </details>
+              </div>
+            )}
+
+            {step === "capabilities" && (
+              <div className="stack" style={{ gap: 12 }}>
+                {template && template.id !== "blank" && d.plugins.length > 0 && (
+                  <p className="faint" style={{ margin: 0 }}>
+                    The {template.title} template turned on {d.plugins.length} plugin{d.plugins.length > 1 ? "s" : ""}. Turn any off, or add more. You can change these any time from the agent&apos;s page.
+                  </p>
+                )}
+                <PluginPicker value={d.plugins} onChange={(p) => set("plugins", p)} />
+              </div>
+            )}
+
+            {step === "review" && (
+              <div className="stack" style={{ gap: 16 }}>
+                <dl className="cw-review">
+                  {(
+                    [
+                      ["identity", "Agent", `${d.name || "?"} · $${d.symbol || "?"}`],
+                      ["identity", "Public page", d.handle ? `${d.handle}.${ROOT}` : "Made from the ticker"],
+                      ["token", "Token", d.launchpad === "none" ? "No token yet" : `${d.launchpad === "flap" ? "Flap" : "four.meme"} · ${d.tax.feeRate}% tax, ${(d.tax.feeRate * d.tax.recipientRate) / 100}% to the agent`],
+                      ["brain", "Brain", ai ? `${ai.provider === "orvyn" ? "Orvyn AI" : ai.provider} · ${ai.model}` : "Not chosen"],
+                      ["behaviour", "Hosting", d.billingMode === "autopay" ? "The agent pays itself" : "You pay monthly · 3 days free, then $20 a month"],
+                      ["capabilities", "Capabilities", pluginNames.length ? pluginNames.join(", ") : "Chat and market data only"],
+                    ] as const
+                  ).map(([to, k, v]) => (
+                    <div key={k}>
+                      <dt>{k}</dt>
+                      <dd>{v}</dd>
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => go(to)}>
+                        Edit
+                      </button>
+                    </div>
+                  ))}
+                </dl>
+                <div className="cw-next">
+                  <h3>What happens next</h3>
+                  <ol>
+                    <li>
+                      <b>Its wallet is created</b> on BNB Chain. You own the agent.
+                    </li>
+                    <li>
+                      <b>You fund it</b> with a little BNB. {d.launchpad === "none" ? "Enough for gas." : `${launchCost} to launch its token.`}
+                    </li>
+                    {d.launchpad !== "none" && (
+                      <li>
+                        <b>Its token launches</b> on {d.launchpad === "flap" ? "Flap" : "four.meme"}, and the tax starts paying the agent.
+                      </li>
+                    )}
+                    <li>
+                      <b>You turn on copilot</b> when you&apos;re ready. Until then it only chats.
+                    </li>
+                  </ol>
+                </div>
+                {!accountId && (
+                  <p className="faint" style={{ margin: 0 }}>
+                    Creating connects your wallet: the agent belongs to it.
+                  </p>
+                )}
+              </div>
+            )}
+
+            {error && (
+              <p className="error" role="alert" style={{ margin: "14px 0 0" }}>
+                {error}
+              </p>
+            )}
+
+            {!(step === "start" && !d.template) && (
+            <div className="cw-nav">
+              {index > 0 ? (
+                <button type="button" className="btn" onClick={() => go(STEPS[index - 1].id)} disabled={submitting}>
+                  Back
+                </button>
+              ) : (
+                <span />
+              )}
+              {step === "review" ? (
+                <button type="button" className="btn btn-primary btn-lg" onClick={create} disabled={submitting || busy}>
+                  {submitting ? (accountId ? "Creating the wallet…" : "Connecting…") : accountId ? "Create agent" : "Connect wallet and create"}
+                </button>
+              ) : step === "start" ? (
+                d.template && (
+                  <button type="button" className="btn btn-primary" onClick={next}>
+                    Continue
+                  </button>
+                )
+              ) : (
+                <button type="button" className="btn btn-primary" onClick={next}>
+                  {step === "capabilities" ? "Review" : "Continue"}
+                </button>
+              )}
+            </div>
+            )}
+          </section>
+        </div>
 
         <aside className="cr-side">
           <div className="card cr-preview">
@@ -363,57 +664,44 @@ export default function CreateAgent() {
             </p>
             <div className="agent-card" style={{ gap: 12 }}>
               <div className="agent-head">
-                <Avatar icon={icon} symbol={symbol || "??"} />
+                <Avatar icon={d.icon} symbol={d.symbol || "??"} />
                 <div className="agent-title">
-                  <b>{name || "Your agent"}</b>
-                  <span>${symbol || "TICKER"}</span>
+                  <b>{d.name || "Your agent"}</b>
+                  <span>${d.symbol || "TICKER"}</span>
                 </div>
                 <span className="badge status awaiting_funds">Needs funding</span>
               </div>
-              <p className="agent-desc">{description || "What the agent does, shown on its page, on four.meme and in wallets."}</p>
+              <p className="agent-desc">{d.description || template?.blurb || "What the agent does, shown on its page and in wallets."}</p>
               <div className="agent-tags">
-                {ai && <span className="chip">{ai.model}</span>}
-                {plugins.length ? (
+                {template && template.id !== "blank" && <span className="chip">{template.title}</span>}
+                {ai && <span className="chip">{ai.model.split("/").pop()}</span>}
+                {d.plugins.length ? (
                   <span className="chip accent">
-                    {plugins.length} plugin{plugins.length > 1 ? "s" : ""}
+                    {d.plugins.length} plugin{d.plugins.length > 1 ? "s" : ""}
                   </span>
                 ) : (
-                  <span className="chip">Chat &amp; data</span>
+                  <span className="chip">Chat and data</span>
                 )}
               </div>
             </div>
             <dl className="kv" style={{ marginTop: 16 }}>
               <div>
                 <dt>Public page</dt>
-                <dd className="mono">{handle ? `${handle}.${ROOT}` : "—"}</dd>
+                <dd className="mono">{d.handle ? `${d.handle}.${ROOT}` : "-"}</dd>
               </div>
               <div>
                 <dt>To launch</dt>
-                <dd>{launchpad === "none" ? "nothing: no token" : launchpad === "flap" ? "about 0.02 BNB (gas and reserve) on Flap" : "about 0.03 BNB on four.meme"}</dd>
+                <dd>{launchCost}</dd>
               </div>
               <div>
-                <dt>Token tax</dt>
-                <dd>{launchpad === "none" ? "no token" : <>{tax.feeRate}% · {(tax.feeRate * tax.recipientRate) / 100}% to the agent</>}</dd>
+                <dt>Brain</dt>
+                <dd>{ai ? (ai.provider === "orvyn" ? "Orvyn AI" : ai.provider) : "-"}</dd>
               </div>
               <div>
                 <dt>Hosting</dt>
-                <dd>3 days free, then $20/mo</dd>
+                <dd>3 days free, then $20 a month</dd>
               </div>
             </dl>
-          </div>
-          <div className="card cr-hide-sm">
-            <ol className="cr-steps">
-              {SECTIONS.map((sec) => (
-                <li key={sec.id} className={done[sec.id] ? "done" : undefined}>
-                  <a href={`#${sec.id}`}>
-                    <i aria-hidden="true" /> {sec.title}
-                  </a>
-                </li>
-              ))}
-            </ol>
-            <button className="btn btn-primary btn-block" type="submit" form="create-agent" disabled={submitting} style={{ marginTop: 12 }}>
-              {submitting ? (accountId ? "Creating wallets…" : "Connecting…") : accountId ? "Create agent" : "Connect wallet and create"}
-            </button>
           </div>
         </aside>
       </div>

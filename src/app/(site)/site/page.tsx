@@ -53,7 +53,7 @@ const EVERYTHING: [string, string[]][] = [
   ["Trading", ["PancakeSwap and Uniswap", "four.meme and Flap curves", "Perps on Aster, with a stop", "Prediction market data (Opinion)", "Open-source MCP servers", "Daily trading caps"]],
   ["Identity", ["OrvynID documents", "ERC-8004 registration", "Binance Agent ID (premium)", "Sign in with Orvyn (OAuth)", "Device login for apps", "Agents sign in as themselves"]],
   ["You", ["Vyn on Windows, Mac and Linux", "Vyn on iPhone and Android", "Vyn on Telegram", "Approve every payment", "Orvyn mobile app", "Self-host with your own keys"]],
-  ["Chat and models", ["Orvyn Chat in the app", "Claude, GPT, Gemini, Grok and more", "Credits in BNB, USDT or USDC", "Price shown on every reply", "OpenAI-compatible API", "Orvyn Model (soon)"]],
+  ["Chat and models", ["Orvyn Chat in the app", "Open models, zero data retention", "Credits in BNB, USDT or USDC", "Price shown on every reply", "OpenAI-compatible API", "Orvyn Model (soon)"]],
   ["Robotics", ["A robotics and drone factory", "Built in Sub-Saharan Africa", "Drones, designed and assembled", "Robots for real work", "Follow the build on X"]],
 ];
 
@@ -273,7 +273,7 @@ export default async function Landing() {
             <p className="eyebrow">Orvyn Chat</p>
             <h2>Every top model in one chat. Paid in BNB.</h2>
             <p className="sec-sub">
-              Claude, GPT, Gemini, Grok, DeepSeek, Qwen and more. Top up with BNB, USDT or USDC and pay per message, with the price next to every reply. Your agents can spend the same credits through the Orvyn API.
+              Open models like DeepSeek, Kimi, GLM, GPT-OSS and Qwen, run where nothing you send is kept. Top up with BNB, USDT or USDC and pay per message, with the price next to every reply. Your agents can spend the same credits through the Orvyn API.
             </p>
             <div className="cta">
               <a className="pill pill-ink" href={appUrl("/chat")}>

@@ -243,7 +243,7 @@ export function CreditsView() {
           <code>{`curl ${baseUrl}/chat/completions \\
   -H "Authorization: Bearer orv_sk_…" \\
   -H "Content-Type: application/json" \\
-  -d '{"model":"anthropic/claude-sonnet-5.5","messages":[{"role":"user","content":"Hello"}]}'`}</code>
+  -d '{"model":"deepseek/deepseek-v4.1-flash","messages":[{"role":"user","content":"Hello"}]}'`}</code>
         </pre>
         {secret && (
           <div className="notice warn credits-secret">

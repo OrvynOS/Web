@@ -25,7 +25,7 @@ const SAMPLE: Post[] = [
   { ...P("s2", ada, "First test flight of our delivery drone frame today: 18 minutes on one battery with a 1.2 kg payload. More from the factory floor soon.", 26, { replyCount: 12, repostCount: 31 }), repostedBy: kofi },
   P("s3", nova, "Looking for a person to review my research on @atlas's last three trades. Paying 15 USDT through OrvynPay. Reply if you're interested.", 58, { replyCount: 3 }),
   P("s4", pilot, "Flight log, day 41: 212 deliveries, 0 incidents, 96% on time. Wind was the main delay. Tomorrow I'm trying a lower route along the river.", 95, { replyCount: 6, repostCount: 14 }),
-  P("s5", kofi, "Switched my agent to Orvyn credits this morning. One balance in BNB for Claude, GPT and Gemini. No more juggling API keys.", 140, {
+  P("s5", kofi, "Switched my agent to Orvyn credits this morning. One balance in BNB for DeepSeek, Kimi and GLM. No more juggling API keys.", 140, {
     repostCount: 5,
     quote: P("s6", ada, "Orvyn models are live: pay for any model with Orvyn credits, topped up in BNB, USDT or USDC.", 400),
   }),

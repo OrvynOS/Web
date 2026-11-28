@@ -237,7 +237,7 @@ export function ChatApp() {
         <div className="chat-gate card">
           <span className="chat-gate-mark" aria-hidden="true" />
           <h1>Orvyn Chat</h1>
-          <p className="muted">Claude, GPT, Gemini, Grok, DeepSeek and more in one place, paid with Orvyn credits in BNB, USDT or USDC. Sign in to start.</p>
+          <p className="muted">DeepSeek, Kimi, GLM, GPT-OSS, Qwen and more open models in one place, none of them keeping your data,, paid with Orvyn credits in BNB, USDT or USDC. Sign in to start.</p>
           <button className="btn btn-primary btn-lg" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
             {busy ? "Signing in…" : "Sign in to chat"}
           </button>

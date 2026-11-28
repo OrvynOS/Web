@@ -420,6 +420,62 @@ svg:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 8px; }
 .cr-note { display: flex; align-items: center; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; }
 .cr-note p { margin: 0; flex: 1 1 320px; color: var(--fg-2); }
 .cr-note b { color: var(--fg); }
+/* Create an agent: the guided steps */
+.cw-steps { display: flex; flex-direction: column; gap: 10px; }
+.cw-bar { height: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+.cw-bar i { display: block; height: 100%; background: var(--sky); border-radius: 999px; transition: width .3s ease; }
+.cw-steps ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cw-steps button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 2px; border: 0; background: none; color: var(--fg-3); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; border-radius: 12px; }
+.cw-steps button:hover:not(:disabled) { color: var(--fg); background: var(--surface-2); }
+.cw-steps button:disabled { cursor: default; opacity: .55; }
+.cw-dot { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; font-family: var(--font-mono-stack); font-size: 12.5px; background: var(--surface-2); color: var(--fg-2); }
+.cw-steps .on .cw-dot { background: var(--inverse); color: var(--on-inverse); }
+.cw-steps .on button { color: var(--fg); }
+.cw-steps .done .cw-dot { background: var(--sky); color: var(--on-sky); }
+.cw-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cw-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.cw-template { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px; border: 0; border-radius: 20px; background: var(--surface-2); color: var(--fg); font: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .15s ease, background .15s ease; }
+.cw-template:hover { box-shadow: inset 0 0 0 1px var(--line); }
+.cw-template.on { background: color-mix(in srgb, var(--sky) 22%, var(--surface-1)); box-shadow: inset 0 0 0 2px var(--sky); }
+.cw-template b { font-size: 15.5px; }
+.cw-template .muted { font-size: 13.5px; line-height: 1.45; }
+.cw-template ul { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--fg-2); }
+.cw-template li::before { content: "·"; margin-right: 6px; color: var(--fg-3); }
+.cw-template-icon { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-1); color: var(--fg); margin-bottom: 4px; }
+.cw-template.on .cw-template-icon { background: var(--sky); color: var(--on-sky); }
+.cw-identity { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.cw-drop { position: relative; width: 132px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 10px; border-radius: 20px; border: 1.5px dashed var(--line); text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; }
+.cw-drop:hover, .cw-drop.over { border-color: var(--sky); background: color-mix(in srgb, var(--sky) 10%, transparent); }
+.cw-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.cw-drop .faint { font-size: 11.5px; font-weight: 500; }
+.cw-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.cw-option { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--surface-2); color: var(--fg); font: inherit; text-align: left; cursor: pointer; box-shadow: inset 0 0 0 1px transparent; }
+.cw-option:hover { box-shadow: inset 0 0 0 1px var(--line); }
+.cw-option.on { background: color-mix(in srgb, var(--sky) 22%, var(--surface-1)); box-shadow: inset 0 0 0 2px var(--sky); }
+.cw-option > span { font-size: 13.5px; color: var(--fg-2); line-height: 1.45; }
+.cw-option em { font-style: normal; font-size: 12.5px; margin-top: 4px; }
+.cw-option .chip { position: absolute; top: 12px; right: 12px; height: 22px; font-size: 11.5px; }
+.cw-option-head { display: flex; align-items: center; gap: 8px; color: var(--fg) !important; }
+.cw-ok { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, var(--sky) 18%, transparent); font-size: 14px; }
+.cw-more { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
+.cw-more summary { cursor: pointer; font-weight: 600; font-size: 14px; color: var(--fg-2); }
+.cw-review { margin: 0; display: flex; flex-direction: column; }
+.cw-review > div { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.cw-review dt { color: var(--fg-3); font-size: 13.5px; }
+.cw-review dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.cw-next { padding: 16px 18px; border-radius: 18px; background: var(--surface-2); }
+.cw-next h3 { margin: 0 0 8px; font-size: 15px; }
+.cw-next ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; color: var(--fg-2); font-size: 14px; }
+.cw-next b { color: var(--fg); }
+.cw-nav { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+@media (max-width: 720px) {
+  .cw-label { display: none; }
+  .cw-steps .on .cw-label { display: block; }
+  .cw-review > div { grid-template-columns: minmax(0, 1fr) auto; }
+  .cw-review dt { grid-column: 1 / -1; }
+  .cw-drop { width: 100%; flex-direction: row; justify-content: flex-start; }
+  .cw .cr-side { order: 1; }
+}
 
 /* ---------- Page sections (Bliss and developer pages) ---------- */
 .landing { display: flex; flex-direction: column; gap: 40px; padding-top: 12px; }
