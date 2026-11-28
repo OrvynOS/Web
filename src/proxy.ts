@@ -54,6 +54,11 @@ export function proxy(request: NextRequest) {
   if (host.kind === "site") {
     if (path === "/") return rewriteTo(url, "/site");
     if (path === "/brand") return rewriteTo(url, "/site/brand");
+    if (path === "/policy") return rewriteTo(url, "/site/policy");
+    if (path === "/tos") return rewriteTo(url, "/site/tos");
+    // The usual names for the legal pages.
+    if (path === "/privacy" || path === "/privacy-policy") return NextResponse.redirect(new URL("/policy", url), 308);
+    if (path === "/terms" || path === "/terms-of-service") return NextResponse.redirect(new URL("/tos", url), 308);
     // Orvyn's attestation key (identity documents point verifiers here); the API serves it.
     if (path === "/.well-known/orvyn-attestation.json") return toApi(path, request);
     if (asset || path === "/robots.txt" || path === "/sitemap.xml" || path.startsWith("/partners/") || path.startsWith("/platforms/") || path.startsWith("/vyn/")) return NextResponse.next();

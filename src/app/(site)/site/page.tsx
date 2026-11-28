@@ -554,6 +554,8 @@ export default async function Landing() {
             <div>
               <b>Orvyn</b>
               <a href="/brand">Brand</a>
+              <a href="/policy">Privacy</a>
+              <a href="/tos">Terms</a>
               <a href={`${DOCS_URL}/developers/self-host`}>Self-host</a>
               <a href={GITHUB_URL}>GitHub</a>
             </div>
