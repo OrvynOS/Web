@@ -184,11 +184,11 @@ function Credentials({ app, secret, onSecret }: { app: OAuthApp; secret: string 
             </div>
             <div className="stat">
               <div className="label">Last used</div>
-              <div className="value" style={{ fontSize: 15 }}>{When(app.lastUsedAt)}</div>
+              <div className="value" style={{ fontSize: 14 }}>{When(app.lastUsedAt)}</div>
             </div>
             <div className="stat">
               <div className="label">Status</div>
-              <div className="value" style={{ fontSize: 15 }}>{app.status === "active" ? "Active" : app.status}</div>
+              <div className="value" style={{ fontSize: 14 }}>{app.status === "active" ? "Active" : app.status}</div>
             </div>
           </div>
         </div>

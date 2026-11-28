@@ -7,7 +7,7 @@
 export default function PageError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <div className="card" style={{ maxWidth: 560, margin: "48px auto" }}>
-      <h1 style={{ fontSize: 22, marginTop: 0 }}>Orvyn is temporarily unavailable</h1>
+      <h1 style={{ fontSize: 16, marginTop: 0 }}>Orvyn is temporarily unavailable</h1>
       <p className="muted">This page couldn&apos;t load its data. Try again in a moment.</p>
       <button type="button" className="btn btn-primary" onClick={reset}>
         Try again

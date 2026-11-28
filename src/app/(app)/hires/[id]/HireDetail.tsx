@@ -96,7 +96,7 @@ export function HireDetail({ id }: { id: string }) {
             <div className="agent-head">
               <Avatar icon={agent.icon} symbol={agent.symbol} large />
               <div className="agent-title">
-                <b style={{ fontSize: 17 }}>{hire.offerTitle}</b>
+                <b style={{ fontSize: 14 }}>{hire.offerTitle}</b>
                 <span>
                   <Link className="link" href={`/agents/${agent.id}`}>
                     {agent.name}

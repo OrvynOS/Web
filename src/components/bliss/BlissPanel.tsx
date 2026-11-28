@@ -373,7 +373,7 @@ function AgenticWalletConnect({ agentId, onChange }: { agentId: string; onChange
       ) : pending ? (
         <div className="stack" style={{ gap: 8 }}>
           <span className="faint">Open Binance&apos;s sign-in and confirm in the Binance App. Check that the app shows this pairing code:</span>
-          <code style={{ fontSize: 22, letterSpacing: "0.3em", fontWeight: 600 }}>{pending.pairingCode ?? "······"}</code>
+          <code style={{ fontSize: 16, letterSpacing: "0.3em", fontWeight: 600 }}>{pending.pairingCode ?? "······"}</code>
           {pending.url && (
             <div>
               <a className="btn btn-primary" href={pending.url} target="_blank" rel="noreferrer">

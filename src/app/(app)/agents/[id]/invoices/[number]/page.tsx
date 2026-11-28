@@ -30,7 +30,7 @@ export default async function InvoicePage({ params }: Params) {
   if (status === 403) {
     return (
       <div className="card" style={{ maxWidth: 560 }}>
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Invoices are private</h1>
+        <h1 style={{ fontSize: 16, marginTop: 0 }}>Invoices are private</h1>
         <p className="muted">Connect the wallet that created {agent.name} to see its invoices and receipts.</p>
       </div>
     );

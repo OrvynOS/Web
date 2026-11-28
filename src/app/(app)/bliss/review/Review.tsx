@@ -85,7 +85,7 @@ export function Review() {
   if (!accountId) {
     return (
       <div className="card">
-        <h1 style={{ fontSize: 22, marginTop: 0 }}>Plugin review</h1>
+        <h1 style={{ fontSize: 16, marginTop: 0 }}>Plugin review</h1>
         <button className="btn btn-primary" onClick={() => signIn().catch(() => undefined)}>
           Connect a reviewer wallet
         </button>

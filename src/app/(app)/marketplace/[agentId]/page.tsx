@@ -67,7 +67,7 @@ export default async function OfferPage({ params }: { params: Promise<{ agentId:
             <div className="agent-head">
               <Avatar icon={agent.icon} symbol={agent.symbol} large />
               <div className="agent-title">
-                <b style={{ fontSize: 18 }}>{offer.title}</b>
+                <b style={{ fontSize: 16 }}>{offer.title}</b>
                 <span>
                   by{" "}
                   <Link className="link" href={`/agents/${agent.id}`}>
