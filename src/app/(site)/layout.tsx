@@ -4,6 +4,7 @@ import { Header } from "@/site/components/Header";
 import { Reveal } from "@/site/components/Reveal";
 import { SITE_URL } from "@/lib/hosts";
 import "./globals.css";
+import "./landing.css";
 
 // The same type as the app: Schibsted Grotesk for everything, JetBrains Mono for numbers and code.
 const sans = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-sans", display: "swap" });

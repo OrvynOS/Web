@@ -15,9 +15,12 @@ export function Header() {
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 12);
-      // Light text while the bar sits over a dark section (the landing hero).
-      const hero = document.querySelector("[data-nav-dark]");
-      setDark(!!hero && hero.getBoundingClientRect().bottom > 60);
+      // Light text while the bar sits over any dark section (the hero and the black chapters).
+      const line = 36;
+      setDark([...document.querySelectorAll("[data-nav-dark]")].some((s) => {
+        const r = s.getBoundingClientRect();
+        return r.top <= line && r.bottom > line;
+      }));
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
