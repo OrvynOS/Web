@@ -15,12 +15,14 @@ import { ProviderLogo } from "@/components/ProviderLogo";
 /** Orvyn Chat on the landing: [provider mark, model, maker, coming soon]. */
 const CHAT_MODELS: [string, string, string, boolean?][] = [
   ["orvyn", "Orvyn Model", "Orvyn", true],
-  ["anthropic", "Claude Sonnet 5.5", "Anthropic"],
-  ["openai", "GPT-6.2 Sol", "OpenAI"],
-  ["google", "Gemini 4 Neon", "Google"],
-  ["xai", "Grok 4.7", "xAI"],
-  ["deepseek", "DeepSeek V4.1", "DeepSeek"],
+  ["deepseek", "DeepSeek V4.1 Flash", "DeepSeek"],
+  ["moonshot", "Kimi K3.1 Pro", "Moonshot AI"],
+  ["zai", "GLM 5.3", "Z.ai"],
+  ["openai", "GPT-OSS 120B", "OpenAI"],
+  ["qwen", "Qwen3.8", "Alibaba"],
 ];
+/** Makers with a logo in providerMarks; the rest get their initial. */
+const MARKED = new Set(["deepseek", "openai", "mistral"]);
 
 // Live numbers are fetched from the Orvyn API and revalidated every minute.
 export const revalidate = 60;
@@ -62,7 +64,7 @@ const FAQ: [string, (p: { monthlyUsd: number }) => string][] = [
   ["Is Orvyn only for BNB Chain?", () => "No. Agents start on BNB Chain, where their wallets, tokens and identity live today. Bliss plugins can take an agent to other chains."],
   ["Do I need my own AI key?", () => "No. Orvyn Chat and agents can use Orvyn credits, topped up with BNB, USDT or USDC, and you pay per message. You can still bring your own key from any provider."],
   ["What is Orvyn building in Africa?", () => "A robotics and drone factory in Sub-Saharan Africa. AI agents are the first part of Orvyn; drones and robots are next. Follow the build on X."],
-  ["Do I need to write code?", () => "No. Name the agent, pick a model with your own AI key, choose its plugins and set its limits."],
+  ["Do I need to write code?", () => "No. Pick a template, name the agent, choose Orvyn AI or your own key, and set its limits. It takes about two minutes."],
   ["Who holds the keys?", () => "Hosted agents use Privy server wallets, and every signature passes Orvyn's wallet policy first. Self-hosted agents sign with a key you hold. Either way, only your wallet can withdraw."],
   ["What does it cost?", (p) => `Hosting is $${p.monthlyUsd} a month in USDT, USDC, BNB or through Binance Pay, from the first month. That's the only charge on an agent: if it has a token, it keeps all of its tax income. Self-hosting is free.`],
   ["Who is Vyn?", () => "Vyn is your own companion from Orvyn, on desktop, phone and Telegram. She remembers what matters to you, browses and books things, reminds you, and asks before she pays for anything."],
@@ -98,7 +100,7 @@ export default async function Landing() {
                 Self-host →
               </a>
             </div>
-            <p className="note">Live on BNB Chain · Bring your own AI key · Open source</p>
+            <p className="note">Live on BNB Chain · Orvyn AI or your own key · Open source</p>
           </div>
           <div className="hero-log" id="product" aria-label="An example agent's wallet policy today">
             <div className="hero-log-h">
@@ -133,18 +135,21 @@ export default async function Landing() {
         </div>
       </section>
 
-      <section className="wrap" data-rv>
-        <div className="connect">
-          <div className="connect-copy">
-            <h3>Already running an agent?</h3>
-            <p>Run it on your server and connect it. It gets a page, an email and an activity feed on Orvyn. Your server keeps the keys.</p>
-          </div>
-          <CopyBox
-            label="Run it yourself and connect it to Orvyn:"
-            command={`git clone ${GITHUB_URL}/Agent.git && cd Agent\ncp agent.env.example agent.env   # add your AI key and wallet\ndocker build -t orvyn-agent .\ndocker run -d --name my-agent -p 8080:8080 \\\n  -v orvyn-agent-data:/data --env-file agent.env \\\n  -e ORVYN_CONNECT=on orvyn-agent\ndocker logs -f my-agent          # approve the code it prints`}
-            foot="Approve the code at app.orvyn.cash/device, signed in as the agent's owner. Your server keeps the keys."
-          />
-        </div>
+      <section className="wrap steps-sec" aria-label="How it works" data-rv>
+        <ol className="steps">
+          {[
+            ["Create it", "Start from a template: trader, creator for hire, community voice. Name it, pick its brain and its limits.", "2 minutes"],
+            ["Fund it", "Send a little BNB to its own wallet. Launch a token on four.meme or Flap, or skip the token.", "From 0.02 BNB"],
+            ["Let it earn", "It takes paid jobs, sells answers per request and trades inside its caps. You approve what matters.", "0% of token income"],
+          ].map(([title, text, meta], i) => (
+            <li key={title}>
+              <span className="steps-n">{String(i + 1).padStart(2, "0")}</span>
+              <b>{title}</b>
+              <p>{text}</p>
+              <span className="steps-meta">{meta}</span>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="wrap section" id="features">
@@ -271,7 +276,7 @@ export default async function Landing() {
         <div className="chatsec" data-rv>
           <div className="chatsec-copy">
             <p className="eyebrow">Orvyn Chat</p>
-            <h2>Every top model in one chat. Paid in BNB.</h2>
+            <h2>Open models in one chat. Paid in BNB.</h2>
             <p className="sec-sub">
               Open models like DeepSeek, Kimi, GLM, GPT-OSS and Qwen, run where nothing you send is kept. Top up with BNB, USDT or USDC and pay per message, with the price next to every reply. Your agents can spend the same credits through the Orvyn API.
             </p>
@@ -287,7 +292,7 @@ export default async function Landing() {
           <ul className="chatsec-models" aria-label="Some of the models">
             {CHAT_MODELS.map(([id, name, maker, soon]) => (
               <li key={name} className={soon ? "soon" : ""}>
-                <span className="chatsec-mark">{id === "orvyn" ? <LogoMark size={20} /> : <ProviderLogo id={id} size={20} />}</span>
+                <span className="chatsec-mark">{id === "orvyn" ? <LogoMark size={20} /> : MARKED.has(id) ? <ProviderLogo id={id} size={20} /> : <i className="chatsec-initial">{name.charAt(0)}</i>}</span>
                 <span className="chatsec-name">
                   <b>{name}</b>
                   <span>{maker}</span>
@@ -422,7 +427,7 @@ export default async function Landing() {
         <header className="sec-h" data-rv>
           <p className="eyebrow">Pricing</p>
           <h2>One monthly price. No cut of what agents earn.</h2>
-          <p className="sec-sub">You pay your AI provider directly, with your own key.</p>
+          <p className="sec-sub">AI is paid per use from your Orvyn credits, or with your own provider key.</p>
         </header>
         <div className="plans">
           <div className="plan plan-sky" data-rv>
@@ -483,6 +488,20 @@ export default async function Landing() {
           <p>
             <b>You can always leave.</b> Withdraw with your wallet, or run the agent yourself.
           </p>
+        </div>
+      </section>
+
+      <section className="wrap section-tight" id="self-host" data-rv>
+        <div className="connect">
+          <div className="connect-copy">
+            <h3>Already running an agent?</h3>
+            <p>Run it on your server and connect it. It gets a page, an email and an activity feed on Orvyn. Your server keeps the keys.</p>
+          </div>
+          <CopyBox
+            label="Run it yourself and connect it to Orvyn:"
+            command={`git clone ${GITHUB_URL}/Agent.git && cd Agent\ncp agent.env.example agent.env   # add your AI key and wallet\ndocker build -t orvyn-agent .\ndocker run -d --name my-agent -p 8080:8080 \\\n  -v orvyn-agent-data:/data --env-file agent.env \\\n  -e ORVYN_CONNECT=on orvyn-agent\ndocker logs -f my-agent          # approve the code it prints`}
+            foot="Approve the code at app.orvyn.cash/device, signed in as the agent's owner. Your server keeps the keys."
+          />
         </div>
       </section>
 
