@@ -73,6 +73,10 @@ export function makerMark(maker: string): string | null {
   if (m.includes("xai") || m.includes("x-ai") || m.includes("spacexsi")) return "xai";
   if (m.includes("deepseek")) return "deepseek";
   if (m.includes("mistral")) return "mistral";
+  if (m.includes("moonshot") || m.includes("kimi")) return "moonshot";
+  if (m.includes("z.ai") || m.includes("zhipu") || m === "z-ai") return "zai";
+  if (m.includes("qwen") || m.includes("alibaba")) return "qwen";
+  if (m.includes("meta") || m.includes("llama")) return "meta";
   return null;
 }
 

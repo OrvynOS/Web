@@ -152,3 +152,36 @@
   .ap-fact { min-height: 0; padding: 26px 24px; }
   .ap-dl-item { width: calc(50% - 6px); }
 }
+
+/* ---------- Devices: the real app, framed ---------- */
+.dv-laptop { margin: 0; width: min(1080px, 100%); display: flex; flex-direction: column; align-items: center; }
+.dv-screen { position: relative; width: 100%; padding: 1.6% 1.6% 2.2%; background: #0b0d10; border-radius: 22px 22px 6px 6px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 40px 80px -40px rgb(0 0 0 / 0.55); }
+.dv-screen::before { content: ""; position: absolute; top: 0.7%; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 999px; background: #1f242c; }
+.dv-screen img { display: block; width: 100%; height: auto; border-radius: 6px; }
+.dv-base { width: 112%; max-width: calc(100% + 120px); height: 16px; margin-top: -1px; background: #c9cfd6; border-radius: 2px 2px 14px 14px; position: relative; box-shadow: inset 0 -3px 0 #aeb5bd; }
+.dv-base::before { content: ""; position: absolute; top: 0; left: 50%; width: 15%; height: 6px; transform: translateX(-50%); background: #b3bac2; border-radius: 0 0 8px 8px; }
+.dv-laptop.dark .dv-base { background: #2a2f37; box-shadow: inset 0 -3px 0 #1c2026; }
+.dv-laptop.dark .dv-base::before { background: #1f242b; }
+
+.dv-hero { margin-top: 72px; }
+.ap-hero .dv-base { background: #2a2f37; box-shadow: inset 0 -3px 0 #1c2026; }
+.ap-hero .dv-base::before { background: #1f242b; }
+.ap-hero { padding-bottom: 96px; }
+
+.dv-chat { margin-top: 64px; }
+
+.dv-phone { margin: 0; width: 100%; padding: 3.2%; background: #0b0d10; border-radius: 14% / 6.6%; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 40px 70px -30px rgb(0 0 0 / 0.5); position: relative; }
+.dv-phone::before { content: ""; position: absolute; top: 2.6%; left: 50%; width: 28%; height: 2.2%; transform: translateX(-50%); border-radius: 999px; background: #000; z-index: 1; }
+.dv-phone img { display: block; width: 100%; height: auto; border-radius: 11% / 5.2%; }
+
+.dv-pair { position: relative; width: min(1080px, 100%); margin-top: 64px; padding-right: 7%; }
+.dv-pair .dv-laptop { width: 100%; }
+.dv-pair .dv-phone { position: absolute; right: 0; bottom: -4%; width: 21%; }
+
+@media (max-width: 900px) {
+  .dv-hero, .dv-chat, .dv-pair { margin-top: 44px; }
+  .dv-screen { border-radius: 12px 12px 4px 4px; }
+  .dv-base { height: 9px; }
+  .dv-pair { padding-right: 10%; }
+  .dv-pair .dv-phone { width: 28%; bottom: -8%; }
+}

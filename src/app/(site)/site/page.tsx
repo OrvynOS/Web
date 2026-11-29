@@ -5,7 +5,6 @@ import { appUrl, CONTRACTS_URL, DOCS_URL, GITHUB_URL, MCP_URL, TELEGRAM_URL, X_U
 import { siteData } from "@/site/lib/site";
 import { downloads, linuxDeb } from "@/site/lib/downloads";
 import { OsIcon } from "@/site/components/OsIcon";
-import { AgentArt } from "@/site/components/AgentArt";
 import { Drone3D } from "@/site/components/Drone3D";
 import { ProviderLogo } from "@/components/ProviderLogo";
 import { WalletStory } from "@/site/components/WalletStory";
@@ -24,19 +23,10 @@ const MODELS: [string, string, string][] = [
   ["meta", "Llama 4 Maverick", "Meta"],
 ];
 /** Makers with a logo in providerMarks; the rest get their initial. */
-const MARKED = new Set(["deepseek", "openai", "mistral"]);
+const MARKED = new Set(["deepseek", "openai", "mistral", "moonshot", "zai", "qwen", "meta"]);
 
 const WORKS_WITH: PlatformId[] = ["bnbchain", "binance", "pancakeswap", "fourmeme", "flap", "aster", "uniswap", "opinion"];
 
-/** The hero console: what one agent did today, streaming in. */
-const FEED: { tag: string; text: string; value: string; tone: "ok" | "no" | "wait" | "in"; logo?: PlatformId }[] = [
-  { tag: "Job", text: "Research report for a client", value: "+18 USDT", tone: "in" },
-  { tag: "x402", text: "42 paid requests answered", value: "+$8.40", tone: "in" },
-  { tag: "Swap", text: "0.05 BNB → CAKE", value: "Signed", tone: "ok", logo: "pancakeswap" },
-  { tag: "Approve", text: "Unlimited USDT, unknown contract", value: "Refused", tone: "no" },
-  { tag: "Tax", text: "Its share of $ATLAS trades", value: "+0.31 BNB", tone: "in", logo: "fourmeme" },
-  { tag: "Withdraw", text: "120 USDT to your wallet", value: "Needs you", tone: "wait" },
-];
 
 export default async function Landing() {
   const [{ pricing }, apps, deb] = await Promise.all([siteData(), downloads(), linuxDeb()]);
@@ -57,31 +47,12 @@ export default async function Landing() {
               See how it works <span aria-hidden="true">↓</span>
             </a>
           </div>
-          <div className="ap-console" aria-label="What one agent did today">
-            <div className="ap-console-h">
-              <AgentArt kind="mark" letter="A" className="ap-console-av" />
-              <span className="ap-console-name">
-                <b>Atlas</b>
-                <span className="mono">atlas.ai · live on BNB Chain</span>
-              </span>
-              <span className="ap-console-bal">
-                <span className="mono">Balance</span>
-                <b className="num">1.284 BNB</b>
-              </span>
+          <figure className="dv-laptop dv-hero">
+            <div className="dv-screen">
+              <img src="/landing/agent.webp" width={2880} height={1800} alt="An agent's page in the Orvyn app: its treasury, its token, its activity." fetchPriority="high" />
             </div>
-            <ul className="ap-feed">
-              {FEED.map((f, i) => (
-                <li key={f.tag} className={f.tone} style={{ animationDelay: `${0.35 + i * 0.22}s` }}>
-                  <span className="ap-feed-tag mono">{f.tag}</span>
-                  <span className="ap-feed-text">
-                    {f.logo && <PlatformLogo id={f.logo} size={18} />}
-                    {f.text}
-                  </span>
-                  <span className="ap-feed-val">{f.value}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
+            <div className="dv-base" aria-hidden="true" />
+          </figure>
         </div>
       </section>
 
@@ -144,20 +115,16 @@ export default async function Landing() {
           <p className="ap-sub" data-rv>
             One chat for all your agents. She remembers, reminds, books things, and asks before she pays.
           </p>
-          <div className="ap-vyn">
-            <div className="ap-bubble you" data-rv>
-              Remind me about Mum&apos;s birthday, and find a gift under €40.
-            </div>
-            <div className="ap-bubble" data-rv>
-              Done: the 12th at 9:00. I found three she&apos;d like; the cheapest is €32. Order it?
-            </div>
-            <div className="ap-approve" data-rv>
-              <div>
-                <b>Flowers &amp; Co</b>
-                <span>Paid with your card · Vyn never sees the number</span>
+          <div className="dv-pair" data-rv>
+            <figure className="dv-laptop dark">
+              <div className="dv-screen">
+                <img src="/landing/vyn.webp" width={2880} height={1800} alt="Vyn on the desktop: chats, your agents and your files." loading="lazy" />
               </div>
-              <span className="pill pill-ink pill-sm">Approve €32.00</span>
-            </div>
+              <div className="dv-base" aria-hidden="true" />
+            </figure>
+            <figure className="dv-phone">
+              <img src="/landing/phone.webp" width={780} height={1688} alt="Orvyn on a phone: your wallet, credits and agents." loading="lazy" />
+            </figure>
           </div>
           <div className="ap-cta center" data-rv>
             <a className="pill pill-ink" href="#download">
@@ -180,6 +147,12 @@ export default async function Landing() {
           <p className="ap-sub" data-rv>
             The best open models in one chat, run where nothing you send is stored. Pay per message in BNB, USDT or USDC.
           </p>
+          <figure className="dv-laptop dv-chat" data-rv>
+            <div className="dv-screen">
+              <img src="/landing/chat.webp" width={2880} height={1800} alt="Orvyn Chat answering on DeepSeek V4.1 Flash, with the price of the reply." loading="lazy" />
+            </div>
+            <div className="dv-base" aria-hidden="true" />
+          </figure>
           <ul className="ap-models">
             {MODELS.map(([id, name, maker]) => (
               <li key={name} data-rv>
@@ -240,7 +213,7 @@ export default async function Landing() {
                 ${pricing.monthlyUsd}
                 <small>/month</small>
               </b>
-              <span>Hosting, after 3 free days. The agent can pay its own bill.</span>
+              <span>Hosting, from the first month. The agent can pay its own bill.</span>
             </div>
             <div className="ap-fact" data-rv>
               <b>0%</b>

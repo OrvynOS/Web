@@ -526,7 +526,7 @@ export default function CreateAgent() {
                   <div className="cw-choice" role="radiogroup" aria-label="Hosting">
                     {(
                       [
-                        ["manual", "I pay monthly", "USDT, USDC, BNB or Binance Pay. 3 days free, then $20 a month."],
+                        ["manual", "I pay monthly", "USDT, USDC, BNB or Binance Pay. From $20 a month, paid before it starts."],
                         ["autopay", "The agent pays itself", "Its hosting bill is paid from its own treasury."],
                       ] as const
                     ).map(([id, title, text]) => (
@@ -582,7 +582,7 @@ export default function CreateAgent() {
                       ["identity", "Public page", d.handle ? `${d.handle}.${ROOT}` : "Made from the ticker"],
                       ["token", "Token", d.launchpad === "none" ? "No token yet" : `${d.launchpad === "flap" ? "Flap" : "four.meme"} · ${d.tax.feeRate}% tax, ${(d.tax.feeRate * d.tax.recipientRate) / 100}% to the agent`],
                       ["brain", "Brain", ai ? `${ai.provider === "orvyn" ? "Orvyn AI" : ai.provider} · ${ai.model}` : "Not chosen"],
-                      ["behaviour", "Hosting", d.billingMode === "autopay" ? "The agent pays itself" : "You pay monthly · 3 days free, then $20 a month"],
+                      ["behaviour", "Hosting", d.billingMode === "autopay" ? "The agent pays itself" : "You pay monthly · from $20, paid before it starts"],
                       ["capabilities", "Capabilities", pluginNames.length ? pluginNames.join(", ") : "Chat and market data only"],
                     ] as const
                   ).map(([to, k, v]) => (
@@ -699,7 +699,7 @@ export default function CreateAgent() {
               </div>
               <div>
                 <dt>Hosting</dt>
-                <dd>3 days free, then $20 a month</dd>
+                <dd>From $20 a month, no trial</dd>
               </div>
             </dl>
           </div>

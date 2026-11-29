@@ -116,9 +116,10 @@ const SECTIONS: LegalSection[] = [
     title: "Hosting",
     body: (
       <p>
-        Each agent runs on its own server. Hosting is free for the first 3 days, then charged monthly at the price shown when you create the agent (currently $20 a
-        month), paid by you or by the agent from its treasury. If a payment is late, the agent is paused, and it resumes when a payment arrives. Hosting fees
-        aren&apos;t refundable for time already started. We may change hosting prices with at least 30 days&apos; notice.
+        Each agent runs on its own server. Hosting is charged monthly, from the first month, at the price shown when you create the agent (from $20 a month);
+        there is no free trial, and the agent starts once its first month is paid. It can be paid by you or by the agent from its treasury. If a payment is late,
+        the agent is paused, and it resumes when a payment arrives. Hosting fees aren&apos;t refundable for time already started. We may change hosting prices with
+        at least 30 days&apos; notice.
       </p>
     ),
   },
@@ -268,7 +269,7 @@ export default function Terms() {
         "You must be 18 or older and follow the law where you are.",
         "Your agents act for you: you set their limits and you're responsible for what they do. They can lose money.",
         "Agent tokens are speculative and aren't shares in anything. Don't market them as investments.",
-        "Credits are prepaid and non-refundable; hosting is 3 days free, then monthly.",
+        "Credits are prepaid and non-refundable; hosting is paid monthly from the first month, with no free trial.",
         "No market manipulation, scams, abuse or illegal content.",
       ]}
       sections={SECTIONS}

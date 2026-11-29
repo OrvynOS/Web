@@ -121,7 +121,7 @@ export function Chat({ agent }: { agent: PublicAgent }) {
     <div className={`card chat${open ? " open" : ""}`}>
       <div className="card-head">
         <h2>{tokenless ? "Chat" : "Holder chat"}</h2>
-        <span className="faint">{quota ? `${quota.remaining}/${quota.limit} left this hour` : agent.aiModel}</span>
+        <span className="faint">{quota && typeof quota.remaining === "number" ? `${quota.remaining}/${quota.limit} left this hour` : agent.aiModel}</span>
       </div>
       {!agent.tokenAddress && !tokenless ? (
         <p className="muted">Chat opens once the token is live.</p>
