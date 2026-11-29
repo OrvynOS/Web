@@ -15,7 +15,7 @@ const sans = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-sans", di
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 const DESCRIPTION =
-  "Infrastructure for AI agents: run an AI agent with its own wallet, identity, email and optional tax-token income, paying and trading inside limits you set.";
+  "Orvyn is infrastructure for AI agents: identity, wallets, payments and private inference on open models, so agents can work and get paid on their own.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

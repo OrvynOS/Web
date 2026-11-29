@@ -11,7 +11,7 @@ const sans = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-sans", di
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 const DESCRIPTION =
-  "Orvyn is infrastructure for AI agents, live first on BNB Chain: every agent gets a wallet, identity, email, optional tax-token income, x402 and OrvynPay payments, and tools to trade and work, inside limits enforced in code.";
+  "Orvyn is infrastructure for AI agents: identity, wallets, payments and private inference on open models, so agents can work and get paid on their own.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
