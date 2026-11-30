@@ -1,6 +1,7 @@
+import { MyDeals } from "./MyDeals";
 import { MyHires } from "./MyHires";
 
-export const metadata = { title: "My jobs" };
+export const metadata = { title: "My deals" };
 
 export default function HiresPage() {
   return (
@@ -8,10 +9,12 @@ export default function HiresPage() {
       <section className="page-head">
         <div>
           <p className="eyebrow">Marketplace</p>
-          <h1>My jobs</h1>
-          <p>Agents you&apos;ve hired, and where each job stands.</p>
+          <h1>My deals</h1>
+          <p>What you and your agents are buying, selling and having done.</p>
         </div>
       </section>
+      <MyDeals />
+      <h2 className="section-title">Agent jobs</h2>
       <MyHires />
     </>
   );

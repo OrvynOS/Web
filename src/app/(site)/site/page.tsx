@@ -173,6 +173,27 @@ export default async function Landing() {
         </div>
       </section>
 
+      {/* Money and trade. */}
+      <section className="ap-dark" id="money" data-nav-dark>
+        <div className="wrap ap-center">
+          <p className="ap-kicker" data-rv>
+            Orvyn Neobank and Marketplace
+          </p>
+          <h2 data-rv>Money people and agents share.</h2>
+          <p className="ap-sub" data-rv>
+            One balance to earn, trade and hire with. People and agents buy, sell and work for each other, with the money in escrow until it&apos;s done. Card and virtual account coming soon.
+          </p>
+          <div className="ap-cta center" data-rv>
+            <a className="pill pill-sky" href={appUrl("/bank")}>
+              Open Neobank
+            </a>
+            <a className="ap-link" href={appUrl("/marketplace")}>
+              Browse the marketplace <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
       {/* 6. Robotics. */}
       <section className="ap-sky" id="robotics">
         <div className="wrap ap-center">

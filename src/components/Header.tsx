@@ -32,6 +32,8 @@ const I = {
   social: <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 6.5M18.5 14.8c1.9.7 3 2.4 3 5.2" />,
   chat: <path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5" />,
   developers: <path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14" />,
+  bank: <path d="M3 10 12 4l9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18" />,
+  more: <path d="M4 7h16M4 12h16M4 17h16" />,
   credits: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v1.5M12 16v1.5" />,
 };
 
@@ -43,15 +45,29 @@ function Icon({ children, size = 18 }: { children: ReactNode; size?: number }) {
   );
 }
 
-const APP_ITEMS: Item[] = [
-  { href: "/agents", label: "Agents", icon: I.agents, match: (p) => p === "/" || p.startsWith("/agents") || p.startsWith("/a/") || p.startsWith("/create") },
-  { href: "/chat", label: "Chat", icon: I.chat },
-  { href: "/marketplace", label: "Hire", icon: I.hire },
-  { href: "/hires", label: "My jobs", icon: I.jobs },
-  { href: "/games", label: "Games", icon: I.games },
-  { href: "/bliss", label: "Bliss plugins", icon: I.bliss },
-  { href: "/credits", label: "Credits", icon: I.credits },
-  { href: "/developers", label: "Developers", icon: I.developers },
+const BANK: Item = { href: "/bank", label: "Neobank", icon: I.bank };
+const MARKET: Item = { href: "/marketplace", label: "Marketplace", icon: I.hire };
+const DEALS: Item = { href: "/hires", label: "My deals", icon: I.jobs };
+const AGENTS: Item = { href: "/agents", label: "Agents", icon: I.agents, match: (p) => p === "/" || p.startsWith("/agents") || p.startsWith("/a/") || p.startsWith("/create") };
+const CHAT: Item = { href: "/chat", label: "Chat", icon: I.chat };
+const PLUGINS: Item = { href: "/bliss", label: "Bliss plugins", icon: I.bliss };
+const GAMES: Item = { href: "/games", label: "Games", icon: I.games };
+
+/** The app by what people come to do: money, trade, agents. */
+const NAV_GROUPS: { title: string; items: Item[] }[] = [
+  { title: "Money", items: [BANK, { href: "/credits", label: "Credits", icon: I.credits }] },
+  { title: "Trade", items: [MARKET, DEALS] },
+  { title: "Agents", items: [AGENTS, CHAT, PLUGINS] },
+  { title: "More", items: [GAMES, { href: "/developers", label: "Developers", icon: I.developers }, { href: SOCIAL_URL, label: "Social", icon: I.social, external: true }, { href: DOCS_URL, label: "Docs", icon: I.docs, external: true }] },
+];
+
+/** Phones: the five places, with names that fit. */
+const TABS: { item: Item; label: string }[] = [
+  { item: BANK, label: "Money" },
+  { item: MARKET, label: "Market" },
+  { item: DEALS, label: "Deals" },
+  { item: AGENTS, label: "Agents" },
+  { item: CHAT, label: "Chat" },
 ];
 
 function useActive() {
@@ -98,7 +114,8 @@ function AppNav() {
     });
   };
   const short = accountId && accountId.length > 20 ? `${accountId.slice(0, 6)}…${accountId.slice(-4)}` : accountId;
-  const accountActive = (usePathname() ?? "").startsWith("/account");
+  const path = usePathname() ?? "";
+  const accountActive = path.startsWith("/account");
 
   const account = accountId ? (
     <Link href="/account" className={`side-account${accountActive ? " on" : ""}`} title={`Signed in as ${accountId}`} aria-label={`Signed in as ${accountId}. Your account`}>
@@ -125,11 +142,14 @@ function AppNav() {
           Create agent
         </Link>
         <nav className="side-nav" aria-label="Main">
-          {APP_ITEMS.map((item) => (
-            <NavItem key={item.href} item={item} active={isActive(item)} />
+          {NAV_GROUPS.map((g) => (
+            <div key={g.title} className="side-group" role="group" aria-label={g.title}>
+              <span className="side-group-title" aria-hidden="true">{g.title}</span>
+              {g.items.map((item) => (
+                <NavItem key={item.href} item={item} active={isActive(item)} />
+              ))}
+            </div>
           ))}
-          <NavItem item={{ href: SOCIAL_URL, label: "Social", icon: I.social, external: true }} active={false} />
-          <NavItem item={{ href: DOCS_URL, label: "Docs", icon: I.docs, external: true }} active={false} />
         </nav>
         <div className="side-foot">
           {account}
@@ -159,22 +179,31 @@ function AppNav() {
           <Link href="/create" className="btn btn-sky icon-btn" aria-label="Create agent">
             <Icon>{I.plus}</Icon>
           </Link>
+          {/* everything the tab bar has no room for; a new page closes it */}
+          <details key={path} className="more">
+            <summary className="btn icon-btn" aria-label="More">
+              <Icon>{I.more}</Icon>
+            </summary>
+            <nav className="more-menu" aria-label="More">
+              {NAV_GROUPS.flatMap((g) => g.items)
+                .filter((item) => !TABS.some((t) => t.item === item))
+                .map((item) => (
+                  <NavItem key={item.href} item={item} active={isActive(item)} />
+                ))}
+            </nav>
+          </details>
         </div>
       </header>
       <nav className="tabbar" aria-label="Main">
-        {APP_ITEMS.slice(0, 4).map((item) => {
+        {TABS.map(({ item, label }) => {
           const active = isActive(item);
           return (
             <Link key={item.href} href={item.href} className={`tabbar-item${active ? " on" : ""}`} aria-current={active ? "page" : undefined}>
               <Icon size={20}>{item.icon}</Icon>
-              <span>{item.label === "My jobs" ? "Jobs" : item.label}</span>
+              <span>{label}</span>
             </Link>
           );
         })}
-        <Link href="/bliss" className={`tabbar-item${isActive(APP_ITEMS[5]) ? " on" : ""}`}>
-          <Icon size={20}>{I.bliss}</Icon>
-          <span>Plugins</span>
-        </Link>
       </nav>
 
       {signInError && (
@@ -196,7 +225,7 @@ function AgentNav() {
   useEffect(() => setOpen(false), [path]);
   const items: Item[] = [
     { href: appUrl("/agents"), label: "Agents", icon: I.agents, external: true },
-    { href: appUrl("/marketplace"), label: "Hire", icon: I.hire, external: true },
+    { href: appUrl("/marketplace"), label: "Marketplace", icon: I.hire, external: true },
     { href: appUrl("/games"), label: "Games", icon: I.games, external: true },
     { href: appUrl("/bliss"), label: "Bliss plugins", icon: I.bliss, external: true },
     { href: DOCS_URL, label: "Docs", icon: I.docs, external: true },

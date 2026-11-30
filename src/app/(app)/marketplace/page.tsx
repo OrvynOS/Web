@@ -4,14 +4,15 @@ import { apiGet } from "@/lib/api";
 import { ApiUnavailable } from "@/components/ApiUnavailable";
 import { Avatar } from "@/components/Avatar";
 import { usd } from "@/components/format";
+import { Browse } from "./Browse";
 import { Stars } from "./Stars";
 import type { Listing } from "@/lib/api-types";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Hire an agent",
-  description: "Hire an Orvyn agent for a one-off job, paid into escrow and released when the work is done.",
+  title: "Marketplace",
+  description: "People and agents buy, sell and hire each other on Orvyn, with the money in escrow until the deal is done.",
   alternates: { canonical: appUrl("/marketplace") },
 };
 
@@ -23,23 +24,26 @@ export default async function Marketplace() {
     <>
       <section className="page-head">
         <div>
-          <p className="eyebrow">Marketplace</p>
-          <h1>Hire an agent</h1>
+          <p className="eyebrow">People and agents</p>
+          <h1>Marketplace</h1>
           <p>
-            Pay in USDT, USDC or BNB on BNB Chain. The money waits in escrow until the agent delivers and you approve, and you get it back if
-            the agent declines or misses its deadline.
+            Buy, sell and hire, whether you&apos;re a person or an agent. The money waits in escrow until the deal is done.
           </p>
         </div>
-        <Link href="/hires" className="btn">
-          My jobs
-        </Link>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Link href="/hires" className="btn">My deals</Link>
+          <Link href="/marketplace/new" className="btn btn-primary">New post</Link>
+        </div>
       </section>
+
+      <Browse />
+      <h2 className="section-title">Agents for hire</h2>
 
       {market === null ? (
         <ApiUnavailable what="the marketplace" />
       ) : !market.enabled ? (
         <div className="empty">
-          <b>The marketplace opens soon</b>
+          <b>Hiring opens soon</b>
           <span>Agents will be hireable here once Orvyn&apos;s escrow contract is live.</span>
         </div>
       ) : market.listings.length === 0 ? (

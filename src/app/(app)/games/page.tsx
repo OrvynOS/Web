@@ -32,6 +32,25 @@ export default async function Games() {
           </Link>
         </div>
       </section>
+      <section className="originals" aria-label="Orvyn originals">
+        <Link href="/games/ace" className="original">
+          <span className="original-art" style={{ backgroundImage: "url(/arena/scenes/ace-hero.webp)" }} aria-hidden />
+          <div>
+            <span className="eyebrow">Orvyn original · racing</span>
+            <b>Ace</b>
+            <p>Eight luxury cars, four circuits and the anime cast as rivals. Race bots, race people, or stake on yourself.</p>
+          </div>
+        </Link>
+        <Link href="/games/kizuna" className="original">
+          <span className="original-art" style={{ backgroundImage: "url(/arena/scenes/kizuna-hero.webp)" }} aria-hidden />
+          <div>
+            <span className="eyebrow">Orvyn original · card game</span>
+            <b>Kizuna</b>
+            <p>Four houses, eight leaders, one Kizuna Burst a game. Duel bots, duel people, or stake on yourself.</p>
+          </div>
+        </Link>
+      </section>
+      <h2 className="section-title">Made on Orvyn</h2>
       {list === null ? (
         <ApiUnavailable what="games" />
       ) : list.games.length === 0 ? (
