@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Sound for the games: the cast's voice lines and the music are generated files under
- * /arena/voice and /arena/music (missing files are skipped quietly); effects and the engine note
- * are synthesized with Web Audio, so they need no files. Volumes are remembered per browser.
+ * Sound for the games. The music and the cast's voices are synthesized by art/sound.mjs into
+ * /arena/music and /arena/voice (a missing file is skipped quietly); effects and the engine note
+ * are made here with Web Audio. Volumes are remembered per browser.
  */
 
 type Channel = "voice" | "music" | "sfx";
@@ -30,7 +30,7 @@ export function setVolume(c: Channel, v: number) {
   try {
     localStorage.setItem(KEY, JSON.stringify(volumes));
   } catch {}
-  if (c === "music" && music) music.volume = volumes.music;
+  if (c === "music" && music) music.gain.gain.value = volumes.music;
 }
 
 let ctx: AudioContext | null = null;
@@ -48,8 +48,15 @@ function audio(): AudioContext | null {
 const missing = new Set<string>();
 let speaking: HTMLAudioElement | null = null;
 
-/** A character says their line for a moment (select, start, overtake, win, lose, burst). */
+/** Sent when a character speaks, so their words can be shown. */
+export const LINE = "arena:line";
+
+/**
+ * A character says their line for a moment (select, start, overtake, win, lose, burst), in the
+ * cast's own tongue. The words are captioned, even with the voices turned down.
+ */
 export function say(character: string, moment: string) {
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(LINE, { detail: { character, moment } }));
   const v = volume("voice");
   if (!v || typeof Audio === "undefined") return;
   const src = `/arena/voice/${character}/${moment}.mp3`;
@@ -62,20 +69,43 @@ export function say(character: string, moment: string) {
   void a.play().catch(() => undefined);
 }
 
-let music: HTMLAudioElement | null = null;
+let music: { gain: GainNode; source: AudioBufferSourceNode | null } | null = null;
+let playing: string | null = null;
+
+/** Loop a track with no gap at the seam, fading from the one before. null: silence. */
 export function playMusic(track: string | null) {
-  if (typeof Audio === "undefined") return;
-  const src = track ? `/arena/music/${track}.mp3` : null;
-  if (music && src && music.src.endsWith(src)) return;
-  music?.pause();
-  music = null;
-  if (!src || missing.has(src) || !volume("music")) return;
-  const a = new Audio(src);
-  a.loop = true;
-  a.volume = volume("music");
-  a.onerror = () => missing.add(src);
-  music = a;
-  void a.play().catch(() => undefined);
+  if (track === playing) return;
+  playing = track;
+  const c = audio();
+  if (!c) return;
+  if (music) {
+    const old = music;
+    music = null;
+    old.gain.gain.setTargetAtTime(0, c.currentTime, 0.25);
+    old.source?.stop(c.currentTime + 1.5);
+  }
+  if (!track || missing.has(track)) return;
+  const gain = c.createGain();
+  gain.gain.value = volume("music");
+  gain.connect(c.destination);
+  const mine = { gain, source: null as AudioBufferSourceNode | null };
+  music = mine;
+  void fetch(`/arena/music/${track}.mp3`)
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+    .then((b) => c.decodeAudioData(b))
+    .then((buffer) => {
+      // another track may have started while this one loaded
+      if (music !== mine) return;
+      mine.source = c.createBufferSource();
+      mine.source.buffer = buffer;
+      mine.source.loop = true;
+      mine.source.connect(gain);
+      mine.source.start();
+    })
+    .catch(() => {
+      missing.add(track);
+      if (music === mine) music = playing = null;
+    });
 }
 
 function tone(freq: number, dur: number, type: OscillatorType = "sine", gain = 0.2, slide?: number) {

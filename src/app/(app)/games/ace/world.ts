@@ -3,8 +3,8 @@
 /**
  * A race in 3D: the track built from its centre line (tarmac, kerbs, run-off, walls and the
  * embankment down to the ground), the scene around it, the cars, a chase camera and effects.
- * The sky is the track's generated panorama when there is one (/arena/scenes/<scene>.webp),
- * otherwise a painted gradient.
+ * The sky is the track's drawn panorama (/arena/scenes/<scene>.webp) once it has loaded,
+ * and a plain sky until then.
  */
 import * as THREE from "three";
 import { buildCar, type CarModel } from "./cars3d";
@@ -183,7 +183,7 @@ export class World {
     const L = this.look;
     this.scene.background = gradientSky(L.sky);
     this.scene.fog = new THREE.Fog(L.fog, L.fogNear, L.fogNear * 6);
-    // generated panorama, when there is one
+    // the drawn panorama, once it has loaded
     new THREE.TextureLoader().load(`/arena/scenes/${track.scene}.webp`, (t) => {
       if (this.disposed) return;
       t.mapping = THREE.EquirectangularReflectionMapping;

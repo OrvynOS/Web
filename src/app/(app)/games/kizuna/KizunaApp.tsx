@@ -123,7 +123,7 @@ function Kizuna() {
       {screen.s === "home" && (
         <div className="ace-home">
           <section className="ace-hero kz-hero">
-            <Art src="/arena/scenes/kizuna-hero.webp" alt="" label="Kizuna" className="ace-hero-art" />
+            <div className="ace-hero-img"><Art src="/arena/scenes/kizuna-hero.webp" alt="" label="Kizuna" className="ace-hero-art" /></div>
             <div className="ace-hero-copy">
               <p className="ar-eyebrow">Kizuna · the card game of bonds</p>
               <h1>Lead your house. Bond your units. Unleash your Burst.</h1>

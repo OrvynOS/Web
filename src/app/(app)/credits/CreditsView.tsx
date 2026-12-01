@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { useWallet } from "@/lib/wallet";
+import { useWallet, type UnsignedCall } from "@/lib/wallet";
 import { api, credit, type CreditEntry, type CreditsSummary } from "@/lib/inference";
 
 interface Key {
@@ -13,15 +13,8 @@ interface Key {
   lastUsedAt: string | null;
 }
 
-type Token = "BNB" | "USDT" | "USDC" | "ORVYN";
-const PRESETS: Record<Token, string[]> = { BNB: ["0.01", "0.05", "0.1"], USDT: ["5", "20", "50"], USDC: ["5", "20", "50"], ORVYN: ["1000", "5000", "20000"] };
-
-/** A decimal amount to its smallest unit (18 decimals), without floating point. */
-function toWei(amount: string): bigint {
-  const [whole, frac = ""] = amount.trim().split(".");
-  if (!/^\d*$/.test(whole) || !/^\d*$/.test(frac)) throw new Error("Enter an amount like 0.05");
-  return BigInt(whole || "0") * 10n ** 18n + BigInt((frac + "0".repeat(18)).slice(0, 18) || "0");
-}
+type Token = "BNB" | "ETH" | "USDT" | "USDC" | "ORVYN";
+const PRESETS: Record<Token, string[]> = { BNB: ["0.01", "0.05", "0.1"], ETH: ["0.002", "0.005", "0.02"], USDT: ["5", "20", "50"], USDC: ["5", "20", "50"], ORVYN: ["1000", "5000", "20000"] };
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -33,11 +26,13 @@ function describe(e: CreditEntry, names: Record<string, string>) {
 }
 
 export function CreditsView() {
-  const { accountId, method, signIn, busy, sendBnb, sendCalls } = useWallet();
+  const { accountId, method, signIn, busy, sendCalls } = useWallet();
   const [data, setData] = useState<CreditsSummary | null>(null);
   const [names, setNames] = useState<Record<string, string>>({});
   const [token, setToken] = useState<Token>("USDT");
   const [amount, setAmount] = useState("20");
+  const [chainKey, setChainKey] = useState("bsc");
+  const chain = data?.deposit.chains?.find((c) => c.key === chainKey) ?? data?.deposit.chains?.[0];
   const [hash, setHash] = useState("");
   const [status, setStatus] = useState<{ kind: "busy" | "ok" | "error"; text: string } | null>(null);
   const [keys, setKeys] = useState<Key[]>([]);
@@ -64,30 +59,33 @@ export function CreditsView() {
 
   /** Hand a sent transaction to the API; it may need a few seconds to land on chain. */
   async function claim(txHash: string) {
-    for (let attempt = 0; attempt < 12; attempt++) {
+    // Ethereum and Base wait for a few blocks
+    const tries = chain?.key === "bsc" ? 12 : 60;
+    for (let attempt = 0; attempt < tries; attempt++) {
       try {
-        const r = await api<{ usd: number; entry: CreditEntry }>("/api/credits/deposits", { method: "POST", body: JSON.stringify({ txHash }) });
+        const r = await api<{ usd: number; entry: CreditEntry }>("/api/credits/deposits", { method: "POST", body: JSON.stringify({ txHash, chain: chain?.key }) });
         setStatus({ kind: "ok", text: `Added ${credit(r.entry.usd)}. Your balance is ${credit(r.usd)}.` });
         await load();
         return;
       } catch (e) {
-        if ((e as { status?: number }).status !== 409 || attempt === 11) throw e;
-        setStatus({ kind: "busy", text: "Waiting for BNB Chain to confirm…" });
+        if ((e as { status?: number }).status !== 409 || attempt === tries - 1) throw e;
+        setStatus({ kind: "busy", text: `Waiting for ${chain?.label ?? "the network"} to confirm…` });
         await new Promise((r) => setTimeout(r, 3000));
       }
     }
   }
 
   async function topUp() {
-    if (!data?.deposit.address) return;
+    if (!data?.deposit.address || !chain) return;
     setStatus({ kind: "busy", text: "Confirm in your wallet…" });
     try {
       let tx: string;
-      if (token === "BNB") {
-        tx = await sendBnb(data.deposit.address, toWei(amount).toString());
-      } else {
-        const { call } = await api<{ call: { to: string; data: string; value: string } }>("/api/credits/deposit-call", { method: "POST", body: JSON.stringify({ token, amount: Number(amount) }) });
+      if (token === "ORVYN") {
+        const { call } = await api<{ call: UnsignedCall }>("/api/credits/deposit-call", { method: "POST", body: JSON.stringify({ token, amount: Number(amount) }) });
         [tx] = await sendCalls([call]);
+      } else {
+        const r = await api<{ chainId: number; calls: UnsignedCall[] }>("/api/credits/deposit-call", { method: "POST", body: JSON.stringify({ chain: chain.key, token, amount }) });
+        [tx] = await sendCalls(r.calls, r.chainId);
       }
       setStatus({ kind: "busy", text: "Sent. Adding your credits…" });
       await claim(tx);
@@ -130,7 +128,7 @@ export function CreditsView() {
         <div className="chat-gate card">
           <span className="chat-gate-mark" aria-hidden="true" />
           <h1>Orvyn credits</h1>
-          <p className="muted">Credits pay for Orvyn Chat and for agents running on Orvyn models. Top up with BNB, USDT or USDC on BNB Chain.</p>
+          <p className="muted">Credits pay for Orvyn Chat and for agents running on Orvyn models. Top up from BNB Chain, Ethereum or Base.</p>
           <button className="btn btn-primary btn-lg" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
             {busy ? "Signing in…" : "Sign in"}
           </button>
@@ -142,14 +140,14 @@ export function CreditsView() {
   const open = Boolean(data?.deposit.address);
   const orvyn = data?.orvyn;
   const usdNote =
-    token === "BNB" ? "Credited at the BNB price when it lands." : token === "ORVYN" ? "Credited at the $ORVYN price when it lands, plus 2.5% (paying with $ORVYN costs 2.5% less)." : `${Number(amount || 0).toLocaleString("en-US")} of credit.`;
+    token === "BNB" || token === "ETH" ? `Credited at the ${token} price when it lands.` : token === "ORVYN" ? "Credited at the $ORVYN price when it lands, plus 2.5% (paying with $ORVYN costs 2.5% less)." : `${Number(amount || 0).toLocaleString("en-US", { style: "currency", currency: "USD" })} of credit.`;
 
   return (
     <div className="container">
       <div className="page-head">
         <div>
           <h1>Credits</h1>
-          <p>Pay for Orvyn Chat and for your agents&apos; AI with one balance, topped up in BNB, USDT or USDC.</p>
+          <p>Pay for Orvyn Chat and for your agents&apos; AI with one balance, topped up in dollars, BNB or ETH.</p>
         </div>
         <Link href="/chat" className="btn btn-primary">
           Open chat
@@ -166,7 +164,7 @@ export function CreditsView() {
         <section className="card credits-topup">
           <div className="card-head">
             <h2>Top up</h2>
-            <span className="faint">BNB Chain</span>
+            <span className="faint">{chain?.label}</span>
           </div>
           {!data ? (
             <p className="faint">Loading…</p>
@@ -174,8 +172,31 @@ export function CreditsView() {
             <div className="notice">Top-ups open soon.</div>
           ) : (
             <>
+              {(data.deposit.chains?.length ?? 0) > 1 && (
+                <div className="segmented" role="tablist" aria-label="Network">
+                  {data.deposit.chains!.map((c) => (
+                    <button
+                      key={c.key}
+                      type="button"
+                      role="tab"
+                      aria-selected={chain?.key === c.key}
+                      className={chain?.key === c.key ? "on" : ""}
+                      disabled={status?.kind === "busy"}
+                      onClick={() => {
+                        setChainKey(c.key);
+                        if (!c.tokens.some((t) => t.symbol === token)) {
+                          setToken("USDC");
+                          setAmount(PRESETS.USDC[1]);
+                        }
+                      }}
+                    >
+                      {c.label}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="segmented" role="tablist" aria-label="Pay with">
-                {((orvyn?.live ? ["USDT", "USDC", "BNB", "ORVYN"] : ["USDT", "USDC", "BNB"]) as Token[]).map((t) => (
+                {((chain?.tokens ?? []).map((t) => t.symbol) as Token[]).map((t) => (
                   <button
                     key={t}
                     type="button"
@@ -199,15 +220,15 @@ export function CreditsView() {
               <div className="credits-presets">
                 {PRESETS[token].map((p) => (
                   <button key={p} type="button" className={`btn btn-sm${amount === p ? " btn-active" : ""}`} onClick={() => setAmount(p)}>
-                    {token === "BNB" ? `${p} BNB` : token === "ORVYN" ? `${Number(p).toLocaleString("en-US")} $ORVYN` : `${p}`}
+                    {token === "BNB" || token === "ETH" ? `${p} ${token}` : token === "ORVYN" ? `${Number(p).toLocaleString("en-US")} $ORVYN` : `${p}`}
                   </button>
                 ))}
               </div>
               <button type="button" className="btn btn-primary btn-block btn-lg" onClick={topUp} disabled={status?.kind === "busy" || !Number(amount)}>
-                Top up {token === "BNB" ? `${amount} BNB` : token === "ORVYN" ? `${Number(amount || 0).toLocaleString("en-US")} $ORVYN` : `${amount}`}
+                Top up {token === "ORVYN" ? `${Number(amount || 0).toLocaleString("en-US")} $ORVYN` : `${amount} ${token}`}
               </button>
               <p className="faint" style={{ margin: "10px 0 0" }}>
-                {usdNote} Sent from your {method === "privy" ? "Orvyn wallet" : "connected wallet"} ({accountId.slice(0, 6)}…{accountId.slice(-4)}), which needs a little BNB for gas. Minimum ${data.deposit.minUsd}.
+                {usdNote} Sent from your {method === "privy" ? "Orvyn wallet" : "connected wallet"} ({accountId.slice(0, 6)}…{accountId.slice(-4)}), which needs a little {chain?.key === "bsc" ? "BNB" : "ETH"} on {chain?.label} for the network fee. Minimum ${data.deposit.minUsd}.
               </p>
               <details className="credits-manual">
                 <summary>Already sent from this wallet?</summary>
@@ -218,7 +239,7 @@ export function CreditsView() {
                   </button>
                 </div>
                 <p className="faint">
-                  Send to <span className="mono">{data.deposit.address}</span> on BNB Chain, from {accountId.slice(0, 6)}…{accountId.slice(-4)} only.
+                  Send to <span className="mono">{data.deposit.address}</span> on {chain?.label}, from {accountId.slice(0, 6)}…{accountId.slice(-4)} only.
                 </p>
               </details>
             </>
@@ -323,7 +344,7 @@ export function CreditsView() {
                       {e.txHash && (
                         <>
                           {" "}
-                          <a className="link" href={`https://bscscan.com/tx/${e.txHash}`} target="_blank" rel="noreferrer">
+                          <a className="link" href={`${e.token?.endsWith(" on Ethereum") ? "https://etherscan.io" : e.token?.endsWith(" on Base") ? "https://basescan.org" : "https://bscscan.com"}/tx/${e.txHash}`} target="_blank" rel="noreferrer">
                             View
                           </a>
                         </>

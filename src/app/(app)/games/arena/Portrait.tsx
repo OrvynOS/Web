@@ -3,8 +3,8 @@
 import { useState } from "react";
 
 /**
- * Generated art for the cast, cards and scenes, from /arena. Until a picture exists, a clean
- * monochrome stand-in shows the name, so nothing looks broken.
+ * Art for the cast, cards and scenes, from /arena (drawn by apps/web/art). If a picture can't
+ * load, a clean monochrome stand-in shows the name, so nothing looks broken.
  */
 export function Art({ src, alt, label, className, style }: { src: string; alt: string; label?: string; className?: string; style?: React.CSSProperties }) {
   const [failed, setFailed] = useState(false);
@@ -19,7 +19,17 @@ export function Art({ src, alt, label, className, style }: { src: string; alt: s
   return <img className={className} style={style} src={src} alt={alt} loading="lazy" draggable={false} onError={() => setFailed(true)} />;
 }
 
-export function Portrait({ id, name, className, style }: { id: string; name: string; className?: string; style?: React.CSSProperties }) {
+/** Someone from the cast. `live`: they blink (for large portraits). */
+export function Portrait({ id, name, className, style, live }: { id: string; name: string; className?: string; style?: React.CSSProperties; live?: boolean }) {
+  if (live) {
+    return (
+      <span className={`ar-live ${className ?? ""}`} style={style}>
+        <Portrait id={id} name={name} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img key={id} className="ar-portrait ar-blink" src={`/arena/cast/${id}-blink.webp`} alt="" draggable={false} onError={(e) => (e.currentTarget.hidden = true)} />
+      </span>
+    );
+  }
   return <Art src={`/arena/cast/${id}.webp`} alt={name} label={name} className={`ar-portrait ${className ?? ""}`} style={style} />;
 }
 

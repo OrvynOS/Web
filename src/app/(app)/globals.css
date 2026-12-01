@@ -879,7 +879,7 @@ table.stack .lead .muted { display: none; }
 .credits-balance .label { font-weight: 600; font-size: 13px; }
 .credits-big { font-size: 40px; line-height: 1.1; letter-spacing: -0.03em; margin: 2px 0 12px; font-weight: 700; }
 .credits-balance p { margin: auto 0 0; max-width: 40ch; color: color-mix(in srgb, var(--on-sky) 80%, transparent); }
-.credits-topup .segmented { margin-bottom: 14px; }
+.credits-topup .segmented { display: flex; margin-bottom: 14px; }
 .segmented button.on, .segmented button[aria-selected="true"] { background: var(--inverse); color: var(--on-inverse); }
 .credits-presets { display: flex; gap: 6px; flex-wrap: wrap; margin: -4px 0 14px; }
 .credits-manual { margin-top: 14px; }
@@ -993,10 +993,10 @@ table.stack .lead .muted { display: none; }
 
 /* Orvyn originals on the games page: Ace and Kizuna */
 .originals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--gap); }
-.original { position: relative; display: flex; align-items: flex-end; min-height: 220px; border-radius: 20px; overflow: hidden; background: #07090c; color: #fff; text-decoration: none; }
-.original-art { position: absolute; inset: 0; background-size: cover; background-position: center; transition: transform 0.4s; }
+.original { display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: #07090c; color: #fff; text-decoration: none; }
+.original-art { aspect-ratio: 16 / 9; background-size: cover; background-position: center; transition: transform 0.4s; }
 .original:hover .original-art { transform: scale(1.03); }
-.original > div { position: relative; margin: 12px; padding: 14px 16px; border-radius: 14px; background: rgba(5, 6, 8, 0.72); display: grid; gap: 4px; max-width: 460px; }
+.original > div { position: relative; flex: 1; padding: 16px 18px 20px; background: #07090c; display: grid; align-content: start; gap: 4px; }
 .original .eyebrow { color: var(--sky); margin: 0; }
 .original b { font-size: 26px; font-weight: 850; letter-spacing: 0.04em; }
 .original p { margin: 0; color: rgba(255, 255, 255, 0.75); font-size: 14px; }
@@ -1040,7 +1040,23 @@ table.stack .lead .muted { display: none; }
 .nb-balance b { color: #fff; font-size: clamp(38px, 7vw, 56px); line-height: 1.05; letter-spacing: -0.03em; font-weight: 750; }
 .nb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .nb-ghost, .nb-ghost:hover { background: rgba(255, 255, 255, 0.14) !important; color: #fff; }
-.nb-receive { margin: 0; color: rgba(255, 255, 255, 0.8); overflow-wrap: anywhere; }
+.nb-panel { display: grid; gap: 14px; }
+.nb-panel h2, .nb-panel h3, .nb-panel p { margin: 0; }
+.nb-address { font-size: 17px; overflow-wrap: anywhere; }
+.nb-networks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.nb-networks li { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.nb-networks b { min-width: 104px; }
+.nb-chains { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.nb-chains h3 { font-size: 15px; }
+.nb-chains dl, .nb-review { margin: 8px 0 0; display: grid; gap: 8px; }
+.nb-chains dl div, .nb-review div { display: flex; justify-content: space-between; gap: 16px; }
+.nb-chains dt, .nb-review dt { color: var(--fg-2); }
+.nb-chains dd, .nb-review dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
+.nb-form { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
+.nb-form .field { margin: 0; }
+.nb-wide { grid-column: 1 / -1; }
+.nb-form button { justify-self: start; grid-column: 1 / -1; }
+@media (max-width: 700px) { .nb-form { grid-template-columns: minmax(0, 1fr); } }
 .nb-retry { justify-self: start; background: none; border: 0; padding: 0; color: var(--sky); font: inherit; cursor: pointer; text-decoration: underline; }
 .nb-grid { display: grid; gap: var(--gap); grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
 .nb-product { display: grid; gap: 12px; align-content: start; grid-template-rows: auto auto 1fr auto; }

@@ -38,6 +38,8 @@ export interface CreditsSummary {
     chainId: number;
     minUsd: number;
     tokens: { symbol: "BNB" | "USDT" | "USDC" | "ORVYN"; address: string | null; decimals: number; discountBps?: number }[];
+    /** Every network deposits are taken on. */
+    chains?: { key: string; label: string; chainId: number; tokens: { symbol: string; decimals: number }[] }[];
   };
   entries: CreditEntry[];
 }

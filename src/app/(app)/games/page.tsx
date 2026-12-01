@@ -49,6 +49,14 @@ export default async function Games() {
             <p>Four houses, eight leaders, one Kizuna Burst a game. Duel bots, duel people, or stake on yourself.</p>
           </div>
         </Link>
+        <Link href="/games/tcg" className="original">
+          <span className="original-art" style={{ backgroundImage: "url(/arena/scenes/tcg-hero.webp)" }} aria-hidden />
+          <div>
+            <span className="eyebrow">Orvyn original · card game</span>
+            <b>Orvyn TCG</b>
+            <p>Send agents, drones and protocols to take the Grid. Battle players, duel friends and build your collection.</p>
+          </div>
+        </Link>
       </section>
       <h2 className="section-title">Made on Orvyn</h2>
       {list === null ? (

@@ -16,7 +16,7 @@ interface Me {
   email: string | null;
   social: { provider: string; username: string | null } | null;
   wallet: { bsc: string };
-  balances: { bnb: number | null; usdt: number | null; usdc: number | null };
+  balances: { bnb: number | null; usdt: number | null; usdc: number | null; dollars: number | null };
   funded: boolean;
 }
 
@@ -80,7 +80,7 @@ export function AccountView() {
   const name = profile?.name || me?.email || (me?.social?.username ? `@${me.social.username}` : null) || "Your account";
   const via = orvynWallet ? (me?.social ? PROVIDER[me.social.provider] ?? me.social.provider : me?.email ? "email" : "Orvyn") : "your own wallet";
   const live = agents?.filter((a) => a.status === "live").length ?? 0;
-  const stables = me ? (me.balances.usdt ?? 0) + (me.balances.usdc ?? 0) : null;
+  const stables = me?.balances.dollars ?? null;
 
   return (
     <div className="stack profile">

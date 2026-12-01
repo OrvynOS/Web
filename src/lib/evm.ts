@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Plain EIP-1193 helpers for BNB Chain: wallet discovery (EIP-6963), switching to BSC, signing
+ * Plain EIP-1193 helpers: wallet discovery (EIP-6963), switching network, signing
  * (personal_sign) and sending calls one after another (each confirmed before the next, so an
  * approval lands before the call that uses it).
  */
@@ -25,16 +25,15 @@ export interface UnsignedCall {
 }
 
 export const BSC_CHAIN_ID = 56;
-const BSC_HEX = "0x38";
 
 export const connectorNames = "MetaMask, Binance Wallet, Trust Wallet or OKX Wallet";
 
-const BSC_PARAMS = {
-  chainId: BSC_HEX,
-  chainName: "BNB Smart Chain",
-  nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 },
-  rpcUrls: ["https://bsc-dataseed.binance.org"],
-  blockExplorerUrls: ["https://bscscan.com"],
+const ETH = { name: "Ether", symbol: "ETH", decimals: 18 };
+/** The networks Orvyn uses, as a wallet adds them. */
+const NETWORKS: Record<number, { chainName: string; nativeCurrency: typeof ETH; rpcUrls: string[]; blockExplorerUrls: string[] }> = {
+  56: { chainName: "BNB Smart Chain", nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 }, rpcUrls: ["https://bsc-dataseed.binance.org"], blockExplorerUrls: ["https://bscscan.com"] },
+  1: { chainName: "Ethereum", nativeCurrency: ETH, rpcUrls: ["https://ethereum-rpc.publicnode.com"], blockExplorerUrls: ["https://etherscan.io"] },
+  8453: { chainName: "Base", nativeCurrency: ETH, rpcUrls: ["https://base-rpc.publicnode.com"], blockExplorerUrls: ["https://basescan.org"] },
 };
 
 /** EIP-6963 wallets as they announce themselves (plus window.ethereum as a fallback). */
@@ -64,18 +63,35 @@ export function discoverWallets(onChange: (wallets: InjectedWallet[]) => void) {
   };
 }
 
-/** Make sure the wallet is on BNB Chain, adding the network if it doesn't know it. */
-export async function ensureBsc(provider: Eip1193) {
-  const current = String(await provider.request({ method: "eth_chainId" }).catch(() => ""));
-  if (current.toLowerCase() === BSC_HEX) return;
+/**
+ * Put the wallet on a network (adding it if the wallet doesn't know it), then make sure it's really
+ * there: the same call on another network would be a different payment.
+ */
+export async function ensureChain(provider: Eip1193, chainId = BSC_CHAIN_ID) {
+  const network = NETWORKS[chainId];
+  if (!network) throw new Error(`Orvyn doesn't use network ${chainId}.`);
+  const hex = `0x${chainId.toString(16)}`;
+  const on = async () => Number(await provider.request({ method: "eth_chainId" }).catch(() => 0)) === chainId;
+  if (await on()) return;
   try {
-    await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: BSC_HEX }] });
+    await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] });
   } catch (error) {
     if ((error as { code?: number }).code !== 4902) throw friendly(error);
-    await provider.request({ method: "wallet_addEthereumChain", params: [BSC_PARAMS] }).catch((e) => {
+    await provider.request({ method: "wallet_addEthereumChain", params: [{ chainId: hex, ...network }] }).catch((e) => {
       throw friendly(e);
     });
+    if (!(await on())) {
+      await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: hex }] }).catch((e) => {
+        throw friendly(e);
+      });
+    }
   }
+  // some wallets answer before they've finished switching
+  for (let i = 0; i < 10; i++) {
+    if (await on()) return;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  throw new Error(`Your wallet didn't switch to ${network.chainName}. Switch it there, then try again.`);
 }
 
 const toHexUtf8 = (text: string) => `0x${Array.from(new TextEncoder().encode(text), (b) => b.toString(16).padStart(2, "0")).join("")}`;
@@ -91,7 +107,7 @@ export async function signWith(provider: Eip1193, address: string, message: stri
 
 const toHexWei = (wei: string) => `0x${BigInt(wei || "0").toString(16)}`;
 
-async function waitForReceipt(provider: Eip1193, hash: string, timeoutMs = 120_000) {
+async function waitForReceipt(provider: Eip1193, hash: string, timeoutMs: number) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     const receipt = (await provider.request({ method: "eth_getTransactionReceipt", params: [hash] }).catch(() => null)) as { status?: string } | null;
@@ -104,20 +120,21 @@ async function waitForReceipt(provider: Eip1193, hash: string, timeoutMs = 120_0
   throw new Error(`Still waiting for ${hash} to confirm. Check your wallet's activity.`);
 }
 
-/** Send calls in order from `from`, waiting for each to confirm. Resolves to their hashes. */
-export async function sendCallsWith(provider: Eip1193, from: string, calls: UnsignedCall[]) {
+/** Send calls in order from `from` on one network, waiting for each to confirm. Resolves to their hashes. */
+export async function sendCallsWith(provider: Eip1193, from: string, calls: UnsignedCall[], chainId = BSC_CHAIN_ID) {
+  await ensureChain(provider, chainId);
   const hashes: string[] = [];
   for (const call of calls) {
     let hash: string;
     try {
       hash = (await provider.request({
         method: "eth_sendTransaction",
-        params: [{ from, to: call.to, data: call.data && call.data !== "0x" ? call.data : undefined, value: toHexWei(call.value) }],
+        params: [{ from, chainId: `0x${chainId.toString(16)}`, to: call.to, data: call.data && call.data !== "0x" ? call.data : undefined, value: toHexWei(call.value) }],
       })) as string;
     } catch (error) {
       throw friendly(error);
     }
-    await waitForReceipt(provider, hash);
+    await waitForReceipt(provider, hash, chainId === 1 ? 300_000 : 120_000);
     hashes.push(hash);
   }
   return hashes;

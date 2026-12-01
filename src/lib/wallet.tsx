@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Who's signed in, and their wallet, on BNB Chain. Two ways in:
+ * Who's signed in, and their wallet (BNB Chain, unless a call says otherwise). Two ways in:
  *  - Email, X or Telegram (Privy): the person gets an embedded EVM wallet they hold. Privy's
  *    identity token signs them in to Orvyn (/api/auth/privy).
  *  - An EVM wallet they already have (MetaMask, Binance Wallet, Trust, OKX…), found through
@@ -11,8 +11,8 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PrivyProvider, useIdentityToken, usePrivy, useWallets } from "@privy-io/react-auth";
-import { base, baseSepolia, bsc } from "viem/chains";
-import { connectorNames, discoverWallets, ensureBsc, sendCallsWith, signWith, type Eip1193, type InjectedWallet, type UnsignedCall } from "./evm";
+import { base, baseSepolia, bsc, mainnet } from "viem/chains";
+import { connectorNames, discoverWallets, ensureChain, sendCallsWith, signWith, type Eip1193, type InjectedWallet, type UnsignedCall } from "./evm";
 
 const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
 /** Whether Privy (email/social sign-in, embedded wallets, virtual cards) is configured. */
@@ -38,8 +38,8 @@ interface WalletState {
   signOut: () => Promise<void>;
   /** Send BNB (wei, decimal string) from the connected wallet. Resolves to the transaction hash. */
   sendBnb: (to: string, wei: string) => Promise<string>;
-  /** Send contract calls in order (each confirmed before the next). Resolves to their hashes. */
-  sendCalls: (calls: UnsignedCall[]) => Promise<string[]>;
+  /** Send calls in order (each confirmed before the next), on BNB Chain unless `chainId` says another. Resolves to their hashes. */
+  sendCalls: (calls: UnsignedCall[], chainId?: number) => Promise<string[]>;
   /** Sign `message` (EIP-191) with the connected wallet. */
   signMessage: (message: string) => Promise<SignedMessage>;
 }
@@ -98,9 +98,10 @@ export function WalletProvider({ children, enabled = true }: { children: ReactNo
         loginMethods: ["email", "twitter", "telegram", "google"],
         embeddedWallets: { ethereum: { createOnLogin: "users-without-wallets" } },
         defaultChain: bsc,
-        // Base for Orvyn Virtual Cards (Privy cards spend USDC there; not on BNB Chain).
-        supportedChains: [bsc, base, baseSepolia],
-        appearance: { theme: "dark", accentColor: "#F0B90B", landingHeader: "Sign in to Orvyn" },
+        // Ethereum and Base to hold, receive and send money. Base is also where Orvyn Virtual Cards
+        // spend USDC (Privy cards).
+        supportedChains: [bsc, mainnet, base, baseSepolia],
+        appearance: { theme: "dark", accentColor: "#8BC8FF", landingHeader: "Sign in to Orvyn" },
       }}
     >
       <PrivySide enabled={enabled}>{children}</PrivySide>
@@ -176,7 +177,7 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
   const signInWith = useCallback(
     (provider: Eip1193) =>
       run(async () => {
-        await ensureBsc(provider);
+        await ensureChain(provider);
         const [address] = (await provider.request({ method: "eth_requestAccounts" })) as string[];
         if (!address) throw new Error("The wallet didn't share an account.");
         const { data: info } = await authRequest<{ siwe: { nonce: string; statement: string; chainId: number } }>("/api/auth");
@@ -249,12 +250,8 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
   );
 
   const sendCalls = useCallback(
-    (calls: UnsignedCall[]) =>
-      run(async () => {
-        const p = await provider();
-        await ensureBsc(p);
-        return sendCallsWith(p, accountId!, calls);
-      }),
+    (calls: UnsignedCall[], chainId?: number) =>
+      run(async () => sendCallsWith(await provider(), accountId!, calls, chainId)),
     [run, provider, accountId],
   );
 

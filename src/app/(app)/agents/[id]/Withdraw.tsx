@@ -29,7 +29,8 @@ interface Past {
 const trim = (v: string) => (v.includes(".") ? v.replace(/\.?0+$/, "") : v);
 const shorten = (v: string) => (Number(v) >= 1000 ? Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 }) : Number(v).toPrecision(6).replace(/\.?0+$/, ""));
 
-const explorer = (_asset: string, tx: string) => `https://bscscan.com/tx/${tx}`;
+const EXPLORERS: Record<string, string> = { bsc: "https://bscscan.com", ethereum: "https://etherscan.io", base: "https://basescan.org" };
+const explorer = (asset: string, tx: string) => `${EXPLORERS[asset.split(":")[0]] ?? EXPLORERS.bsc}/tx/${tx}`;
 
 /** Owner-only: move funds out of the agent's wallets. Each withdrawal is signed by the creator's wallet. */
 export function Withdraw({ agent }: { agent: PublicAgent }) {
@@ -89,7 +90,7 @@ export function Withdraw({ agent }: { agent: PublicAgent }) {
     <div className="card stack" style={{ gap: 12 }}>
       <h2 style={{ margin: 0 }}>Withdraw</h2>
       <p className="muted" style={{ margin: 0 }}>
-        Move funds out of {agent.name}&apos;s wallets. Your wallet signs each withdrawal, and it&apos;s shown in the agent&apos;s public activity.
+        Move funds out of {agent.name}&apos;s wallet, on BNB Chain, Ethereum or Base. Your wallet signs each withdrawal, and it&apos;s shown in the agent&apos;s public activity.
       </p>
       {assets === null ? (
         <p className="faint" style={{ margin: 0 }}>Checking balances…</p>

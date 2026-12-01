@@ -125,7 +125,7 @@ function Ace() {
       {screen.s === "home" && (
         <div className="ace-home">
           <section className="ace-hero">
-            <Art src="/arena/scenes/ace-hero.webp" alt="" label="Ace" className="ace-hero-art" />
+            <div className="ace-hero-img"><Art src="/arena/scenes/ace-hero.webp" alt="" label="Ace" className="ace-hero-art" /></div>
             <div className="ace-hero-copy">
               <p className="ar-eyebrow">Ace · street racing</p>
               <h1>Eight cars. Four circuits. One line to the flag.</h1>
@@ -296,9 +296,10 @@ function Garage(props: { cars: CarSpec[]; car: string; paint: string; onCar: (c:
           ))}
         </div>
         {driver && (
-          <p className="ar-dim ace-driver" onMouseEnter={() => say(driver.id, "select")}>
-            {driver.name}&apos;s car of choice.
-          </p>
+          <button type="button" className="ace-driver" onClick={() => say(driver.id, "select")}>
+            <Portrait id={driver.id} name={driver.name} />
+            <span>{driver.name}&apos;s car of choice</span>
+          </button>
         )}
         <div className="ar-row">
           <button className="ar-btn ar-btn-primary ar-btn-lg" onClick={props.onNext}>{props.next}</button>

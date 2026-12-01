@@ -4,7 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { useWallet } from "@/lib/wallet";
 import { arena, ArenaError, loadCatalog, type Catalog, type Character, type Me } from "./api";
 import { Portrait } from "./Portrait";
-import { say, sfx } from "./audio";
+import { Captions } from "./Captions";
+import { playMusic, say, sfx } from "./audio";
 
 interface ArenaState {
   catalog: Catalog | null;
@@ -25,7 +26,7 @@ export function useArena() {
  * Loads the catalog and the player's Orvyn ID. Children render once both are in; until someone
  * has claimed their Orvyn ID they see the claim screen instead.
  */
-export function ArenaProvider({ game, children }: { game: "ace" | "kizuna"; children: ReactNode }) {
+export function ArenaProvider({ game, children }: { game: "ace" | "kizuna" | "tcg"; children: ReactNode }) {
   const { accountId, signIn, busy } = useWallet();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [me, setMe] = useState<Me | null>(null);
@@ -42,6 +43,7 @@ export function ArenaProvider({ game, children }: { game: "ace" | "kizuna"; chil
     }
   }, []);
 
+  useEffect(() => () => playMusic(null), []);
   useEffect(() => {
     loadCatalog().then(setCatalog, (e) => setError((e as Error).message));
   }, []);
@@ -57,7 +59,7 @@ export function ArenaProvider({ game, children }: { game: "ace" | "kizuna"; chil
     return (
       <div className="ar-shell ar-center">
         <div className="ar-panel ar-gate">
-          <p className="ar-eyebrow">{game === "ace" ? "Ace" : "Kizuna"}</p>
+          <p className="ar-eyebrow">{game === "ace" ? "Ace" : game === "kizuna" ? "Kizuna" : "Orvyn TCG"}</p>
           <h1>Sign in to play</h1>
           <p className="ar-dim">Your games, ranks and winnings live on your Orvyn ID.</p>
           <button className="ar-btn ar-btn-primary" disabled={busy} onClick={() => signIn()}>Sign in</button>
@@ -66,8 +68,8 @@ export function ArenaProvider({ game, children }: { game: "ace" | "kizuna"; chil
     );
   }
   if (!me) return <div className="ar-shell ar-center"><div className="ar-spinner" aria-label="Loading" /></div>;
-  if (!me.player) return <Claim catalog={catalog} suggestion={me.suggestion} onDone={refresh} game={game} />;
-  return <Ctx.Provider value={{ catalog, me, refresh, character }}>{children}</Ctx.Provider>;
+  if (!me.player) return <><Claim catalog={catalog} suggestion={me.suggestion} onDone={refresh} game={game} /><Captions cast={catalog.cast} /></>;
+  return <Ctx.Provider value={{ catalog, me, refresh, character }}>{children}<Captions cast={catalog.cast} /></Ctx.Provider>;
 }
 
 function Claim({ catalog, suggestion, onDone, game }: { catalog: Catalog; suggestion: string | null; onDone: () => Promise<void>; game: string }) {
@@ -96,7 +98,7 @@ function Claim({ catalog, suggestion, onDone, game }: { catalog: Catalog; sugges
     <div className="ar-shell">
       <div className="ar-claim">
         <div className="ar-claim-hero">
-          <Portrait id={chosen.id} name={chosen.name} className="ar-claim-portrait" />
+          <Portrait id={chosen.id} name={chosen.name} className="ar-claim-portrait" live />
           <div className="ar-claim-caption">
             <span className="ar-eyebrow">{chosen.title}</span>
             <b>{chosen.name}</b>
@@ -106,7 +108,7 @@ function Claim({ catalog, suggestion, onDone, game }: { catalog: Catalog; sugges
         <form className="ar-panel ar-claim-form" onSubmit={claim}>
           <p className="ar-eyebrow">Orvyn ID</p>
           <h1>Claim your Orvyn ID</h1>
-          <p className="ar-dim">One name for every Orvyn game: your rank in Ace and Kizuna, your decks and your record. It&apos;s tied to your Orvyn account.</p>
+          <p className="ar-dim">One name for every Orvyn game: your ranks, your decks and your record. It&apos;s tied to your Orvyn account.</p>
           <label className="ar-field">
             <span>Orvyn ID</span>
             <div className="ar-handle">

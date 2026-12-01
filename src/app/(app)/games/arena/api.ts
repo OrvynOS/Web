@@ -60,7 +60,27 @@ export interface LeaderDef {
   deck: string[];
 }
 
+export interface TcgCardDef {
+  id: string;
+  name: string;
+  kind: "agent" | "drone" | "protocol";
+  rarity: "common" | "rare" | "epic" | "legendary";
+  cost: number;
+  power: number;
+  text: string;
+  max: number;
+}
+
 export interface Catalog {
+  tcg: {
+    cards: TcgCardDef[];
+    nodes: number[];
+    perNode: number;
+    target: number;
+    rounds: number;
+    deckSize: number;
+    capsule: { cost: number; cards: number; pity: number; starting: number; odds: { rarity: string; perThousand: number }[] };
+  };
   cars: CarSpec[];
   tracks: TrackInfo[];
   cast: Character[];
@@ -111,7 +131,7 @@ export interface UnsignedCallView {
 
 export interface MatchView {
   id: string;
-  game: "ace" | "kizuna";
+  game: "ace" | "kizuna" | "tcg";
   mode: "bot" | "pvp";
   status: "waiting" | "funding" | "live" | "done" | "cancelled";
   seats: number;
