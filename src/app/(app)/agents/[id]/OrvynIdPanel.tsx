@@ -29,7 +29,7 @@ export function OrvynIdPanel({ agent, onChange }: { agent: PublicAgent; onChange
       <LinkAgentId agentId={agent.id} linked={agent.premium && agent.agentIdName ? { name: `${agent.agentIdName}.ai` } : null} onChange={() => onChange?.()}>
         <p className="faint">
           Link a Binance Agent ID (name.ai) by signing in to the Agentic Wallet that holds it. If this agent is already signed in to it, there&apos;s nothing to scan. It becomes the agent&apos;s address ({"name"}@orvyn.cash) and unlocks
-          premium services like OrvynPay. Each one can be linked to one person or one agent at a time.
+          premium features. If another of your agents still has this name, unlink it there first. It then gets a new name and email address. Each one can be linked to one person or one agent at a time.
         </p>
       </LinkAgentId>
       <p className="faint" style={{ margin: 0 }}>
