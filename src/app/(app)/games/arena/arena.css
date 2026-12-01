@@ -373,5 +373,4 @@
 .ar-me .ar-aid { color: var(--ar-on-sky); }
 .ar-shell .aid .btn-primary { background: var(--ar-sky); color: var(--ar-on-sky); }
 .ar-shell .aid .btn:not(.btn-primary) { background: var(--ar-3); color: var(--ar-fg); }
-.ar-shell .aid input { background: var(--ar-2); color: var(--ar-fg); border: 1px solid var(--ar-line-2); }
 .ar-shell .aid .muted, .ar-shell .aid .faint { color: var(--ar-fg-2); }

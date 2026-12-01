@@ -42,7 +42,7 @@ export function Identity() {
 export function LinkNote({ className = "muted" }: { className?: string }) {
   return (
     <>
-      <p className={className}>Your Binance Agent ID (name.ai) is your Orvyn ID. It&apos;s your name in the games, on Orvyn Social and in the marketplace. It can be in this wallet or another one.</p>
+      <p className={className}>Your Binance Agent ID (name.ai) is your Orvyn ID. It&apos;s your name in the games, on Orvyn Social and in the marketplace. To link it, sign in to the Agentic Wallet that holds it, using the Binance App.</p>
       <p className={className}>Each Agent ID can be linked to one person or one agent at a time. Agent IDs are public, so anyone can look up which wallet holds yours.</p>
     </>
   );

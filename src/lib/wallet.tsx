@@ -13,7 +13,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PrivyProvider, useConnectWallet, useIdentityToken, useModalStatus, usePrivy, useWallets } from "@privy-io/react-auth";
 import { base, baseSepolia, bsc, mainnet } from "viem/chains";
-import { PlatformLogo } from "@/components/PlatformLogo";
 import { connectorNames, discoverWallets, ensureChain, sendCallsWith, signWith, type Eip1193, type InjectedWallet, type UnsignedCall } from "./evm";
 
 const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
@@ -44,8 +43,6 @@ interface WalletState {
   sendCalls: (calls: UnsignedCall[], chainId?: number) => Promise<string[]>;
   /** Sign `message` (EIP-191) with the connected wallet. */
   signMessage: (message: string) => Promise<SignedMessage>;
-  /** Connect a wallet on a phone through WalletConnect (a QR code). It never changes who's signed in. Null when it isn't available. */
-  connectPhone: (() => Promise<InjectedWallet>) | null;
 }
 
 /** What the Privy side provides (null when Privy isn't configured). */
@@ -180,7 +177,7 @@ function PrivySide({ children, enabled }: { children: ReactNode; enabled: boolea
           waiting.current = { done, fail };
           // on a phone, the full list is how another wallet app gets opened: there is nothing to scan
           const phone = window.matchMedia("(pointer: coarse)").matches;
-          connectWallet({ walletList: phone ? ["binance", "wallet_connect"] : ["binance", "wallet_connect_qr"], walletChainType: "ethereum-only", description: phone ? "Choose your wallet." : "Choose Binance Wallet, or WalletConnect for any other, then scan the code." });
+          connectWallet({ walletList: [phone ? "wallet_connect" : "wallet_connect_qr"], walletChainType: "ethereum-only", description: phone ? "Choose your wallet." : "Choose WalletConnect, then scan the code with your wallet." });
         }),
       own: async (address) => {
         const wallet = walletsRef.current.find((w) => w.walletClientType !== "privy" && w.address.toLowerCase() === address.toLowerCase());
@@ -320,8 +317,8 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
   const sendBnb = useCallback(async (to: string, wei: string) => (await sendCalls([{ to, data: "0x", value: wei }]))[0], [sendCalls]);
 
   const value = useMemo<WalletState>(
-    () => ({ accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, connectPhone: privy?.connectPhone ?? null }),
-    [accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, privy?.connectPhone],
+    () => ({ accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage }),
+    [accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage],
   );
 
   return (
@@ -410,8 +407,7 @@ function SignInChooser(props: {
         )}
         {props.onPhone && (
           <button type="button" className="btn btn-block wallet-option" style={{ marginBottom: 8 }} onClick={props.onPhone} disabled={props.busy}>
-            <PlatformLogo id="binance" size={20} />
-            <span>Binance Wallet or another phone wallet (QR code)</span>
+            <span>WalletConnect (scan with a wallet on your phone)</span>
           </button>
         )}
         {props.wallets.length > 0 ? (

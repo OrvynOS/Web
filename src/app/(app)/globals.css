@@ -996,11 +996,16 @@ table.stack .lead .muted { display: none; }
 /* Orvyn ID: the linked Binance Agent ID */
 .aid-card, .aid { display: grid; gap: 12px; }
 .aid-card h2, .aid p { margin: 0; }
+.aid h3 { margin: 0; font-size: 18px; }
 .aid-link { justify-self: start; gap: 8px; }
+.aw { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.aw .qr { flex: none; }
+.aw-steps { flex: 1 1 240px; display: grid; gap: 10px; justify-items: start; min-width: 0; }
+.aw-steps ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.aw-steps p { margin: 0; }
+.aw-pair { font-size: 26px; font-weight: 600; letter-spacing: 0.18em; line-height: 1.2; }
 .aid-name { font-size: 18px; overflow-wrap: anywhere; }
-.aid-wallet { overflow-wrap: anywhere; }
 .aid-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.aid-row input { flex: 1 1 200px; min-width: 0; width: auto; }
 .aid .btn-sm, .aid-card .btn-sm { justify-self: start; }
 
 /* Orvyn originals on the games page: Ace and Kizuna */

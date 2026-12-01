@@ -5,8 +5,8 @@ import type { PublicAgent } from "@/lib/api-types";
 import { LinkAgentId } from "@/components/LinkAgentId";
 
 /**
- * Owner view: the agent's identity. Linking a Binance Agent ID (name.ai) held by the agent's or
- * the creator's wallet makes it the agent's address (name.orvyn.cash, name@orvyn.cash) and
+ * Owner view: the agent's identity. Linking a Binance Agent ID (name.ai), by signing in to the
+ * Agentic Wallet that holds it, makes it the agent's address (name.orvyn.cash, name@orvyn.cash) and
  * unlocks Orvyn's premium services. Also signs OrvynID proofs for other apps.
  */
 export function OrvynIdPanel({ agent, onChange }: { agent: PublicAgent; onChange?: () => void }) {
@@ -28,7 +28,7 @@ export function OrvynIdPanel({ agent, onChange }: { agent: PublicAgent; onChange
       <h2 style={{ margin: 0 }}>Identity</h2>
       <LinkAgentId agentId={agent.id} linked={agent.premium && agent.agentIdName ? { name: `${agent.agentIdName}.ai` } : null} onChange={() => onChange?.()}>
         <p className="faint">
-          Link a Binance Agent ID (name.ai) that&apos;s in the agent&apos;s wallet or yours. It becomes the agent&apos;s address ({"name"}@orvyn.cash) and unlocks
+          Link a Binance Agent ID (name.ai) by signing in to the Agentic Wallet that holds it. If this agent is already signed in to it, there&apos;s nothing to scan. It becomes the agent&apos;s address ({"name"}@orvyn.cash) and unlocks
           premium services like OrvynPay. Each one can be linked to one person or one agent at a time.
         </p>
       </LinkAgentId>

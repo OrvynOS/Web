@@ -1,7 +1,7 @@
 "use client";
 
-import { QrCode } from "@/components/QrCode";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { AgenticWalletCode } from "@/components/AgenticWalletCode";
 import { PluginCard } from "./PluginCard";
 import { SettingsForm } from "./SettingsForm";
 import { CATEGORY_LABELS, type CatalogEntry, type SettingsValues } from "./types";
@@ -372,26 +372,12 @@ function AgenticWalletConnect({ agentId, onChange }: { agentId: string; onChange
           )}
         </>
       ) : pending ? (
-        <div className="stack" style={{ gap: 8 }}>
-          {pending.url && (
-            <>
-              <span className="faint">Scan this with your phone&apos;s camera. It opens the Binance App, where you confirm. Don&apos;t share the code: it signs the agent in to a wallet.</span>
-              <div><QrCode value={pending.url} label="Binance sign-in QR code" /></div>
-            </>
-          )}
-          <span className="faint">Before you confirm, check that the Binance App shows this pairing code:</span>
-          <code style={{ fontSize: 16, letterSpacing: "0.3em", fontWeight: 600 }}>{pending.pairingCode ?? "······"}</code>
-          {pending.url && (
-            <div>
-              <a className="btn" href={pending.url} target="_blank" rel="noreferrer">
-                On your phone? Open the Binance App
-              </a>
-            </div>
-          )}
-          <span className="faint" style={{ fontSize: 12 }}>
-            Waiting for your confirmation{pending.expiresAt ? ` · the code expires at ${new Date(pending.expiresAt).toLocaleTimeString()}` : ""}.
-          </span>
-        </div>
+        pending.url ? (
+          <>
+            <AgenticWalletCode url={pending.url} pairingCode={pending.pairingCode} expiresAt={pending.expiresAt} />
+            <span className="faint">Don&apos;t share this code: it signs the agent in to your wallet. To let the agent trade, agree to Secure Auto Sign in the app.</span>
+          </>
+        ) : null
       ) : view.status === "creating" ? (
         <span className="faint">Signed in. Binance is setting up the wallet…</span>
       ) : (
@@ -403,7 +389,7 @@ function AgenticWalletConnect({ agentId, onChange }: { agentId: string; onChange
       <div style={{ display: "flex", gap: 8 }}>
         {!view.connected && (
           <button className={pending ? "btn" : "btn btn-primary"} onClick={connect} disabled={busy}>
-            {pending ? "New code" : "Sign in with Binance"}
+            {pending ? "New code" : "Sign in to Agentic Wallet"}
           </button>
         )}
         {(view.connected || pending) && (
