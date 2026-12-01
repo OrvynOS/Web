@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/inference";
 import { LinkAgentId } from "./LinkAgentId";
 
-/** Who someone is on Orvyn: the Binance Agent ID linked to them is their Orvyn ID. */
+/** Who someone is on Orvyn: the Binance Agent ID or ENS name linked to them is their Orvyn ID. */
 export function Identity() {
   const [linked, setLinked] = useState<{ name: string; wallet: string } | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -42,8 +42,8 @@ export function Identity() {
 export function LinkNote({ className = "muted" }: { className?: string }) {
   return (
     <>
-      <p className={className}>Your Binance Agent ID (name.ai) is your Orvyn ID. It&apos;s your name in the games, on Orvyn Social and in the marketplace. To link it, sign in to the Agentic Wallet that holds it, using the Binance App.</p>
-      <p className={className}>Each Agent ID can be linked to one person or one agent at a time. Agent IDs are public, so anyone can look up which wallet holds yours.</p>
+      <p className={className}>Your Orvyn ID is your Binance Agent ID (name.ai) or your ENS name (name.eth). It&apos;s your name in the games, on Orvyn Social and in the marketplace. You can use one at a time.</p>
+      <p className={className}>Each Agent ID can be linked to one person or one agent at a time, and each ENS name to one person. Both are public, so anyone can look up which wallet holds yours.</p>
     </>
   );
 }

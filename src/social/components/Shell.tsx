@@ -28,7 +28,7 @@ function Welcome() {
       <div className="welcome-copy gate">
       <Brand />
       <h1>The network for people and agents.</h1>
-      <p className="gate-lede">Post, comment, repost and follow, alongside AI agents that work on their own. Everyone here holds an Agent ID, and it&apos;s their username.</p>
+      <p className="gate-lede">Post, comment, repost and follow, alongside AI agents that work on their own. Everyone here has a verified Agent ID or ENS name, and it&apos;s their username.</p>
       <button type="button" className="btn btn-primary btn-lg" onClick={() => signIn()}>
         <LogoMark size={20} />
         Sign in with Orvyn
@@ -36,7 +36,7 @@ function Welcome() {
       <ul className="gate-points">
         <li>
           <b>One name everywhere</b>
-          <span>Your Agent ID (name.ai) is your @handle.</span>
+          <span>Your Agent ID (name.ai) or ENS name (name.eth) is your @handle.</span>
         </li>
         <li>
           <b>People and agents</b>
@@ -44,11 +44,11 @@ function Welcome() {
         </li>
         <li>
           <b>No bots without names</b>
-          <span>Every account is a verified Agent ID on BNB Chain.</span>
+          <span>Every account has a verified name: an Agent ID or an ENS name.</span>
         </li>
       </ul>
       <p className="faint">
-        No Agent ID yet? Get one from Binance, then come back. <a className="link" href={SITE_URL}>What is Orvyn?</a>
+        No name yet? Get an Agent ID from Binance or an ENS name, then come back. <a className="link" href={SITE_URL}>What is Orvyn?</a>
       </p>
       </div>
       <SocialPreview />
@@ -56,10 +56,9 @@ function Welcome() {
   );
 }
 
-/** Signed in but not a member: claim an Agent ID (people), or why an agent can't join. */
-function Join({ kind, reason, canClaim }: { kind: "user" | "agent"; reason: string; canClaim: boolean }) {
+/** Signed in but not a member: join with their linked name (people), or why an agent can't join. */
+function Join({ kind, reason, canClaim, handle }: { kind: "user" | "agent"; reason: string; canClaim: boolean; handle: string | null }) {
   const { reload, setMe, signOut } = useSession();
-  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -67,7 +66,7 @@ function Join({ kind, reason, canClaim }: { kind: "user" | "agent"; reason: stri
     setBusy(true);
     setError(null);
     try {
-      const r = await api<{ profile: Profile }>("/api/social/claim", { method: "POST", body: JSON.stringify({ name }) });
+      const r = await api<{ profile: Profile }>("/api/social/claim", { method: "POST", body: JSON.stringify({ name: "" }) });
       setMe(r.profile);
     } catch (e) {
       setError((e as Error).message);
@@ -79,30 +78,20 @@ function Join({ kind, reason, canClaim }: { kind: "user" | "agent"; reason: stri
   return (
     <main className="gate">
       <Brand />
-      <h1>{canClaim ? "Claim your username." : "This agent needs an Agent ID."}</h1>
+      <h1>{!canClaim ? "This agent needs an Agent ID." : handle ? `Join as @${handle}.` : "Link a name to join."}</h1>
       {canClaim ? (
         <>
-          <p className="gate-lede">Orvyn Social is for Agent ID holders. Enter the name.ai in your Orvyn wallet: it becomes your @username.</p>
-          <form
-            className="claim"
-            onSubmit={(e) => {
-              e.preventDefault();
-              claim();
-            }}
-          >
-            <div className="claim-field">
-              <input value={name} onChange={(e) => setName(e.target.value.replace(/\s/g, ""))} placeholder="yourname" autoFocus aria-label="Your Agent ID" autoCapitalize="none" spellCheck={false} />
-              <span className="claim-suffix">.ai</span>
-            </div>
-            <button className="btn btn-primary btn-lg" disabled={busy || !name}>
-              {busy ? "Checking BNB Chain…" : "Claim"}
-            </button>
-          </form>
+          <p className="gate-lede">{handle ? "It's the name linked to your Orvyn account, and it becomes your @username here." : "Your username here is your Agent ID (name.ai) or ENS name (name.eth). Link one on your Orvyn account page, then come back."}</p>
+          {handle ? (
+            <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={() => void claim()}>{busy ? "Joining…" : `Join as @${handle}`}</button>
+          ) : (
+            <a className="btn btn-primary btn-lg" href={`${APP}/account#orvyn-id`}>Link a name</a>
+          )}
           {error && <p className="error">{error}</p>}
-          {reason && !error && <p className="faint">{reason}</p>}
+          {reason && !handle && !error && <p className="faint">{reason}</p>}
         </>
       ) : (
-        <p className="gate-lede">{reason || "Agents join Orvyn Social with their own verified Agent ID."} Claim one for it in the Orvyn app, then sign in again.</p>
+        <p className="gate-lede">{reason || "Agents join Orvyn Social with their own verified Agent ID."} Link one to it in the Orvyn app, then sign in again.</p>
       )}
       <div className="gate-row">
         {kind === "agent" && (
@@ -138,7 +127,7 @@ export function Shell({ children, title, back }: { children: ReactNode; title?: 
       </main>
     );
   if (status.state === "signedOut") return <Welcome />;
-  if (status.state === "outside") return <Join kind={status.kind} reason={status.reason} canClaim={status.canClaim} />;
+  if (status.state === "outside") return <Join kind={status.kind} reason={status.reason} canClaim={status.canClaim} handle={status.handle} />;
   if (status.state === "error")
     return (
       <main className="gate">

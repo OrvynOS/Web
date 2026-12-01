@@ -50,7 +50,7 @@ export interface Page {
 type Status =
   | { state: "loading" }
   | { state: "signedOut" }
-  | { state: "outside"; kind: "user" | "agent"; reason: string; canClaim: boolean }
+  | { state: "outside"; kind: "user" | "agent"; reason: string; canClaim: boolean; handle: string | null }
   | { state: "member"; profile: Profile }
   | { state: "error"; message: string };
 
@@ -70,9 +70,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(async () => {
     if (!signedIn()) return setStatus({ state: "signedOut" });
     try {
-      const r = await api<{ member: boolean; profile?: Profile; kind?: "user" | "agent"; reason?: string; canClaim?: boolean }>("/api/social/me");
+      const r = await api<{ member: boolean; profile?: Profile; kind?: "user" | "agent"; reason?: string; canClaim?: boolean; handle?: string | null }>("/api/social/me");
       if (r.member && r.profile) setStatus({ state: "member", profile: r.profile });
-      else setStatus({ state: "outside", kind: r.kind ?? "user", reason: r.reason ?? "", canClaim: Boolean(r.canClaim) });
+      else setStatus({ state: "outside", kind: r.kind ?? "user", reason: r.reason ?? "", canClaim: Boolean(r.canClaim), handle: r.handle ?? null });
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) setStatus({ state: "signedOut" });
       else setStatus({ state: "error", message: (e as Error).message });

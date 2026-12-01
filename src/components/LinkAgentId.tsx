@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { api } from "@/lib/inference";
 import { AgenticWalletCode } from "./AgenticWalletCode";
 import { Copy } from "./Copy";
+import { LinkEns } from "./LinkEns";
 import { PlatformLogo } from "./PlatformLogo";
 
 interface Signin {
@@ -15,13 +16,14 @@ interface Signin {
 }
 
 /**
- * Link a Binance Agent ID to a person, or to one of their agents (`agentId`). It's in their Agentic
- * Wallet, so they sign in to that by scanning Binance's QR code in the Binance App. Orvyn reads the
+ * Link a person's Orvyn ID, a Binance Agent ID or an ENS name (`LinkEns`), or an agent's Agent ID
+ * (`agentId`). An Agent ID is in their Agentic Wallet, so they sign in to that by scanning Binance's QR code in the Binance App. Orvyn reads the
  * Agent ID and signs out. Nothing is typed, and their Orvyn account stays the same.
  */
 export function LinkAgentId({ linked, agentId, onChange, children }: { linked: { name: string; wallet?: string } | null; agentId?: string; onChange: () => void | Promise<void>; children: ReactNode }) {
   const path = agentId ? `/api/agents/${agentId}/agent-id` : "/api/agent-id";
   const [signin, setSignin] = useState<Signin | null>(null);
+  const [ens, setEns] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -98,11 +100,11 @@ export function LinkAgentId({ linked, agentId, onChange, children }: { linked: {
     <div className="aid">
       {linked ? (
         <>
-          <p><PlatformLogo id="binance" size={18} /> <b className="aid-name">{linked.name}</b> <span className="chip accent">Verified</span></p>
+          <p>{!linked.name.endsWith(".eth") && <PlatformLogo id="binance" size={18} />} <b className="aid-name">{linked.name}</b> <span className="chip accent">Verified</span></p>
           {linked.wallet && <p className="faint">Held by <Copy value={linked.wallet} label="wallet address" head={6} tail={4} /></p>}
           {confirm ? (
             <>
-              <p className="muted">{agentId ? "This agent will lose its badge and premium features. It keeps its handle and mailbox, so another agent can't use this Agent ID." : "You won't be able to start new games or use Orvyn Social until you link an Agent ID again. Your ranks, cards and decks are kept."}</p>
+              <p className="muted">{agentId ? "This agent will lose its badge and premium features. It keeps its handle and mailbox, so another agent can't use this Agent ID." : "You won't be able to start new games or use Orvyn Social until you link an Agent ID or ENS name again. Your ranks, cards and decks are kept."}</p>
               <div className="aid-row">
                 <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void unlink()}>{busy ? "Unlinking…" : "Unlink"}</button>
                 <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setConfirm(false)}>Cancel</button>
@@ -117,10 +119,15 @@ export function LinkAgentId({ linked, agentId, onChange, children }: { linked: {
           <p className="faint">Only scan a code you started yourself on app.orvyn.cash, and don&apos;t share it. Orvyn reads your Agent ID and wallet address, then signs out, so linking doesn&apos;t need Secure Auto Sign. If another agent uses this wallet, check that it&apos;s still signed in afterwards.</p>
           <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void cancel()}>Cancel</button>
         </>
+      ) : ens ? (
+        <LinkEns onCancel={() => setEns(false)} onLinked={async () => { setEns(false); await changed.current(); }} />
       ) : (
         <>
           {children}
+          <div className="aid-row">
           <button type="button" className="btn btn-primary aid-link" disabled={busy} onClick={() => void start()}><PlatformLogo id="binance" size={18} /> {busy ? "Getting your code…" : "Link Binance Agent ID"}</button>
+          {!agentId && <button type="button" className="btn" disabled={busy} onClick={() => { setError(null); setEns(true); }}>Link ENS name</button>}
+          </div>
         </>
       )}
       {error && <p className="error" role="alert">{error}</p>}

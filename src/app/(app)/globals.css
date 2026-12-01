@@ -1006,6 +1006,8 @@ table.stack .lead .muted { display: none; }
 .aw-pair { font-size: 26px; font-weight: 600; letter-spacing: 0.18em; line-height: 1.2; }
 .aid-name { font-size: 18px; overflow-wrap: anywhere; }
 .aid-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.aid-row input { flex: 1 1 200px; min-width: 0; width: auto; }
+.aid-wallet { overflow-wrap: anywhere; }
 .aid .btn-sm, .aid-card .btn-sm { justify-self: start; }
 
 /* Orvyn originals on the games page: Ace and Kizuna */
@@ -1068,13 +1070,38 @@ table.stack .lead .muted { display: none; }
 .nb-chains dl, .nb-review { margin: 8px 0 0; display: grid; gap: 8px; }
 .nb-chains dl div, .nb-review div { display: flex; justify-content: space-between; gap: 16px; }
 .nb-chains dt, .nb-review dt { color: var(--fg-2); }
-.nb-chains dd, .nb-review dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; text-align: right; }
+.nb-chains dd, .nb-review dd { margin: 0; overflow-wrap: anywhere; text-align: right; }
+.nb-chains dd { font-variant-numeric: tabular-nums; }
 .nb-form { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; }
 .nb-form .field { margin: 0; }
 .nb-wide { grid-column: 1 / -1; }
 .nb-form button { justify-self: start; grid-column: 1 / -1; }
 @media (max-width: 700px) { .nb-form { grid-template-columns: minmax(0, 1fr); } }
 .nb-retry { justify-self: start; background: none; border: 0; padding: 0; color: var(--sky); font: inherit; cursor: pointer; text-decoration: underline; }
+/* Earn */
+.en-vault, .en-panel, .en-risks, .en-form { display: grid; gap: 16px; }
+.en-vault h2, .en-vault h3, .en-vault p, .en-risks h2, .en-risks p { margin: 0; }
+.en-top, .en-mine { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; }
+.en-top > div:first-child { display: grid; gap: 4px; }
+.en-rate { display: grid; max-width: 250px; }
+.en-rate b { font-size: 34px; line-height: 1.1; letter-spacing: -0.02em; }
+.en-rate span, .en-mine span { color: var(--fg-2); font-size: 13px; }
+.en-facts { margin: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); }
+.en-facts div { padding: 12px 14px; border-radius: 14px; background: var(--surface-2); }
+.en-facts dt { color: var(--fg-2); font-size: 13px; }
+.en-facts dd { margin: 0; font-weight: 650; }
+.en-vault a, .en-risks a { text-decoration: underline; text-underline-offset: 3px; }
+.en-mine > div:first-child { display: grid; gap: 2px; }
+.en-mine b { font-size: 24px; letter-spacing: -0.02em; }
+.en-panel { padding: 18px; border-radius: 16px; background: var(--surface-2); }
+.en-panel ul, .en-risks ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.en-panel .field { margin: 0; }
+.en-panel input[type="text"], .en-panel .field input, .en-panel .pv-choice > div, .en-panel .btn:not(.btn-primary) { background: var(--surface-1); }
+.en-form { justify-items: start; }
+.en-form .field, .en-form .pv-choice { width: min(100%, 360px); }
+.en-agree { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+.en-agree input { width: 20px; height: 20px; flex: none; }
+
 /* Neobank: the card and virtual account preview */
 .oc { position: relative; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; user-select: none; display: grid; place-items: center; }
 .oc:active { cursor: grabbing; }

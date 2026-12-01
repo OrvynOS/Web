@@ -33,6 +33,7 @@ const I = {
   chat: <path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5" />,
   developers: <path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14" />,
   bank: <path d="M3 10 12 4l9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18" />,
+  earn: <path d="M4 19h16M6 15l4-5 4 3 5-8M15 5h4v4" />,
   more: <path d="M4 7h16M4 12h16M4 17h16" />,
   credits: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v1.5M12 16v1.5" />,
 };
@@ -46,6 +47,7 @@ function Icon({ children, size = 18 }: { children: ReactNode; size?: number }) {
 }
 
 const BANK: Item = { href: "/bank", label: "Neobank", icon: I.bank };
+const EARN: Item = { href: "/earn", label: "Earn", icon: I.earn };
 const MARKET: Item = { href: "/marketplace", label: "Marketplace", icon: I.hire };
 const DEALS: Item = { href: "/hires", label: "My deals", icon: I.jobs };
 const AGENTS: Item = { href: "/agents", label: "Agents", icon: I.agents, match: (p) => p === "/" || p.startsWith("/agents") || p.startsWith("/a/") || p.startsWith("/create") };
@@ -55,7 +57,7 @@ const GAMES: Item = { href: "/games", label: "Games", icon: I.games };
 
 /** The app by what people come to do: money, trade, agents. */
 const NAV_GROUPS: { title: string; items: Item[] }[] = [
-  { title: "Money", items: [BANK, { href: "/credits", label: "Credits", icon: I.credits }] },
+  { title: "Money", items: [BANK, EARN, { href: "/credits", label: "Credits", icon: I.credits }] },
   { title: "Trade", items: [MARKET, DEALS] },
   { title: "Agents", items: [AGENTS, CHAT, PLUGINS] },
   { title: "More", items: [GAMES, { href: "/developers", label: "Developers", icon: I.developers }, { href: SOCIAL_URL, label: "Social", icon: I.social, external: true }, { href: DOCS_URL, label: "Docs", icon: I.docs, external: true }] },

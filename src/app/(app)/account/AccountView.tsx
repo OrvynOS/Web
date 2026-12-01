@@ -24,7 +24,7 @@ interface Me {
 interface SocialStatus {
   member: boolean;
   reason?: string;
-  profile?: { handle: string; name: string; avatar: string | null; bio: string; followers: number; following: number; posts: number };
+  profile?: { handle: string; agentId?: string; name: string; avatar: string | null; bio: string; followers: number; following: number; posts: number };
 }
 
 const PROVIDER: Record<string, string> = { telegram: "Telegram", twitter: "X", x: "X" };
@@ -93,7 +93,7 @@ export function AccountView() {
             <div className="profile-chips">
               {handle ? (
                 <a className="chip accent" href={`${SOCIAL_URL}/@${handle}`} target="_blank" rel="noreferrer">
-                  @{handle} · {handle}.ai
+                  @{handle}{profile?.agentId && profile.agentId !== handle ? ` · ${profile.agentId}` : ""}
                 </a>
               ) : (
                 <span className="chip">Not on Orvyn Social yet</span>
@@ -246,7 +246,7 @@ export function AccountView() {
               </div>
             ) : (
               <div className="profile-empty">
-                <span className="muted">Sign in to your Agentic Wallet above to link your Agent ID, then use it to join Orvyn Social. It becomes your @handle there.</span>
+                <span className="muted">Link your Agent ID or ENS name above, then use it to join Orvyn Social. It becomes your @handle there.</span>
                 <a className="btn btn-sm btn-primary" href={SOCIAL_URL} target="_blank" rel="noreferrer">
                   Join Orvyn Social ↗
                 </a>

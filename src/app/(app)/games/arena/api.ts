@@ -111,7 +111,7 @@ export interface Me {
   player: Player | null;
   ratings: RatingView[];
   account: string;
-  /** The Agent ID linked to them (their Orvyn ID), without ".ai". */
+  /** Their linked Orvyn ID: an Agent ID without ".ai" ("alice"), or an ENS name ("alice.eth"). */
   agentId: string | null;
 }
 

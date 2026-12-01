@@ -113,7 +113,7 @@ function Kizuna() {
         <div className="ar-me">
           <Portrait id={me!.player!.character} name={me!.player!.handle} />
           <div>
-            <b>@{me!.player!.handle}<AgentIdMark on={me!.player!.agentId} /></b>
+            <b>@{me!.player!.handle}<AgentIdMark on={me!.player!.agentId} handle={me!.player!.handle} /></b>
             <span>{rating ? `${rating.rank} · ${rating.rating}` : "Unranked"}</span>
           </div>
         </div>
@@ -414,7 +414,7 @@ function Board({ onBack }: { onBack: () => void }) {
         {!rows ? <div className="ar-spinner" /> : rows.length === 0 ? <p className="ar-dim">No ranked duels yet.</p> : (
           <ol className="ar-board">
             {rows.map((r) => (
-              <li key={r.handle}><span className="mono">{r.place}</span><Portrait id={r.character} name={r.handle} /><b>@{r.handle}<AgentIdMark on={r.agentId} /></b><span>{r.rank}</span><span className="mono">{r.wins}–{r.losses}</span><span className="mono">{r.rating}</span></li>
+              <li key={r.handle}><span className="mono">{r.place}</span><Portrait id={r.character} name={r.handle} /><b>@{r.handle}<AgentIdMark on={r.agentId} handle={r.handle} /></b><span>{r.rank}</span><span className="mono">{r.wins}–{r.losses}</span><span className="mono">{r.rating}</span></li>
             ))}
           </ol>
         )}

@@ -107,7 +107,7 @@ function Claim({ catalog, me, onDone, game }: { catalog: Catalog; me: Me; onDone
         </div>
         <div className="ar-panel ar-claim-form">
           <p className="ar-eyebrow">Orvyn ID</p>
-          <h1>{me.agentId ? <>You&apos;re @{me.agentId}</> : "Link your Agent ID"}</h1>
+          <h1>{me.agentId ? <>You&apos;re @{me.agentId}</> : "Link your Orvyn ID"}</h1>
           <p className="ar-dim">One name for every Orvyn game: your ranks, your decks and your record. It&apos;s tied to your Orvyn account.</p>
           {!me.agentId && (
             <LinkAgentId linked={null} onChange={onDone}>
@@ -136,7 +136,7 @@ function Claim({ catalog, me, onDone, game }: { catalog: Catalog; me: Me; onDone
           </div>
           {error && <p className="ar-error">{error}</p>}
           <button type="button" className="ar-btn ar-btn-primary ar-btn-lg" disabled={busy || !me.agentId} onClick={() => void play()}>
-            {busy ? "Getting ready…" : me.agentId ? `Play as @${me.agentId}` : "Link your Agent ID to play"}
+            {busy ? "Getting ready…" : me.agentId ? `Play as @${me.agentId}` : "Link a name to play"}
           </button>
         </div>
       </div>

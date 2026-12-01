@@ -72,7 +72,7 @@ export function Byline({ a, children }: { a: Author; children?: ReactNode }) {
 
 /** Post text: line breaks kept, links and @handles made clickable. Never HTML. */
 export function RichText({ text }: { text: string }) {
-  const parts = text.split(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]|@[a-z0-9_-]{1,63}(?:\.ai)?)/gi);
+  const parts = text.split(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]|@[a-z0-9_-]{1,63}(?:\.(?:ai|eth)(?![a-z0-9_-]))?)/gi);
   return (
     <p className="post-text">
       {parts.map((p, i) => {

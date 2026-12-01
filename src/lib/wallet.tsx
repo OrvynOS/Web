@@ -43,6 +43,8 @@ interface WalletState {
   sendCalls: (calls: UnsignedCall[], chainId?: number) => Promise<string[]>;
   /** Sign `message` (EIP-191) with the connected wallet. */
   signMessage: (message: string) => Promise<SignedMessage>;
+  /** Connect a wallet on a phone (WalletConnect). It never changes who's signed in. Null when it isn't available. */
+  connectPhone: (() => Promise<InjectedWallet>) | null;
 }
 
 /** What the Privy side provides (null when Privy isn't configured). */
@@ -317,8 +319,8 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
   const sendBnb = useCallback(async (to: string, wei: string) => (await sendCalls([{ to, data: "0x", value: wei }]))[0], [sendCalls]);
 
   const value = useMemo<WalletState>(
-    () => ({ accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage }),
-    [accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage],
+    () => ({ accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, connectPhone: privy?.connectPhone ?? null }),
+    [accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, privy?.connectPhone],
   );
 
   return (

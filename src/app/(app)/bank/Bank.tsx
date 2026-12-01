@@ -74,6 +74,7 @@ export function Bank() {
               <button type="button" className="btn btn-sky" aria-expanded={panel === "receive"} onClick={() => toggle("receive")}>Receive</button>
               <button type="button" className="btn nb-ghost" aria-expanded={panel === "send"} disabled={!b} onClick={() => toggle("send")}>Send</button>
               <Link className="btn nb-ghost" href="/marketplace">Spend in the marketplace</Link>
+              <Link className="btn nb-ghost" href="/earn">Earn</Link>
             </>
           ) : <button type="button" className="btn btn-sky" disabled={busy} onClick={() => signIn().catch(() => undefined)}>Sign in</button>}
         </div>
