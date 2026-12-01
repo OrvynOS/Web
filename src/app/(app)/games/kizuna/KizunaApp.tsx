@@ -5,7 +5,7 @@ import Link from "next/link";
 import { arena, HOUSE_LABEL, type MatchView } from "../arena/api";
 import { ArenaProvider, useArena } from "../arena/ArenaProvider";
 import { Lobby, prize } from "../arena/Lobby";
-import { Art, Portrait } from "../arena/Portrait";
+import { AgentIdMark, Art, Portrait } from "../arena/Portrait";
 import { playMusic, say, sfx } from "../arena/audio";
 import { Card } from "./Card";
 import { Match } from "./Match";
@@ -113,7 +113,7 @@ function Kizuna() {
         <div className="ar-me">
           <Portrait id={me!.player!.character} name={me!.player!.handle} />
           <div>
-            <b>@{me!.player!.handle}</b>
+            <b>@{me!.player!.handle}<AgentIdMark on={me!.player!.agentId} /></b>
             <span>{rating ? `${rating.rank} · ${rating.rating}` : "Unranked"}</span>
           </div>
         </div>
@@ -403,7 +403,7 @@ function Decks({ decks, onSaved, onBack }: { decks: Deck[]; onSaved: () => Promi
 }
 
 function Board({ onBack }: { onBack: () => void }) {
-  const [rows, setRows] = useState<{ place: number; handle: string; rating: number; rank: string; wins: number; losses: number; character: string }[] | null>(null);
+  const [rows, setRows] = useState<{ place: number; handle: string; agentId?: boolean; rating: number; rank: string; wins: number; losses: number; character: string }[] | null>(null);
   useEffect(() => {
     void arena<{ players: NonNullable<typeof rows> }>("/leaderboard?game=kizuna").then((r) => setRows(r.players), () => setRows([]));
   }, []);
@@ -414,7 +414,7 @@ function Board({ onBack }: { onBack: () => void }) {
         {!rows ? <div className="ar-spinner" /> : rows.length === 0 ? <p className="ar-dim">No ranked duels yet.</p> : (
           <ol className="ar-board">
             {rows.map((r) => (
-              <li key={r.handle}><span className="mono">{r.place}</span><Portrait id={r.character} name={r.handle} /><b>@{r.handle}</b><span>{r.rank}</span><span className="mono">{r.wins}–{r.losses}</span><span className="mono">{r.rating}</span></li>
+              <li key={r.handle}><span className="mono">{r.place}</span><Portrait id={r.character} name={r.handle} /><b>@{r.handle}<AgentIdMark on={r.agentId} /></b><span>{r.rank}</span><span className="mono">{r.wins}–{r.losses}</span><span className="mono">{r.rating}</span></li>
             ))}
           </ol>
         )}

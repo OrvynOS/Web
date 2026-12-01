@@ -158,6 +158,11 @@ export function AgentView({ id }: { id: string }) {
                 Hire {agent.name}
               </Link>
             )}
+            {isOwner && agent.status === "live" && !data.premium && current !== "manage" && (
+              <button type="button" className="btn btn-primary" onClick={() => setTab("manage")}>
+                <PlatformLogo id="binance" size={18} /> Link Binance Agent ID
+              </button>
+            )}
             {isOwner && (
               <button type="button" className="btn btn-sky" onClick={() => setTab("manage")}>
                 Manage
@@ -410,13 +415,13 @@ export function AgentView({ id }: { id: string }) {
       {current === "manage" && isOwner && (
         <div className="split">
           <div className="stack">
+            {agent.status === "live" && <OrvynIdPanel agent={agent} onChange={refresh} />}
             <OwnerPanel agent={agent} onSaved={refresh} />
             <BlissPanel agentId={agent.id} installed={data.plugins} onChange={refresh} />
             {data.plugins.some((p) => p.id === "hire") && <AgentJobs agentId={agent.id} />}
             {agent.status === "live" && <Exits agentId={agent.id} />}
             {agent.status === "live" && <Withdraw agent={agent} />}
             {isOwner && agent.status === "live" && <CardPanel agentId={agent.id} />}
-            {agent.status === "live" && <OrvynIdPanel agent={agent} />}
           </div>
           <div className="stack">
             {agent.status === "live" && <Subscription agent={agent} onChange={refresh} />}

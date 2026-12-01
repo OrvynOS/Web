@@ -33,6 +33,11 @@ export function Portrait({ id, name, className, style, live }: { id: string; nam
   return <Art src={`/arena/cast/${id}.webp`} alt={name} label={name} className={`ar-portrait ${className ?? ""}`} style={style} />;
 }
 
+/** Next to a player whose Orvyn ID is the Agent ID they hold. */
+export function AgentIdMark({ on }: { on?: boolean }) {
+  return on ? <span className="ar-aid" title="Verified Agent ID">Agent ID</span> : null;
+}
+
 export function CardArt({ id, name, className }: { id: string; name: string; className?: string }) {
   return <Art src={`/arena/cards/${id}.webp`} alt={name} label={name} className={`ar-cardart ${className ?? ""}`} />;
 }

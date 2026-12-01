@@ -91,6 +91,8 @@ export interface Catalog {
 
 export interface Player {
   handle: string;
+  /** Their Orvyn ID is the Agent ID they hold. */
+  agentId: boolean;
   character: string;
   car: string;
   paint: string;
@@ -107,9 +109,10 @@ export interface RatingView {
 
 export interface Me {
   player: Player | null;
-  suggestion: string | null;
   ratings: RatingView[];
   account: string;
+  /** The Agent ID linked to them (their Orvyn ID), without ".ai". */
+  agentId: string | null;
 }
 
 export interface SeatView {

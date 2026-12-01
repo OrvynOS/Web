@@ -69,5 +69,5 @@ export async function market<T>(path: string, method = "GET", body?: unknown): P
 export const money = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: n % 1 ? 2 : 0 });
 export const label = (id: string) => ({ home: "Homes", land: "Land", vehicle: "Vehicles", "other-work": "Other work", "other-goods": "Other goods", "home-goods": "Home goods" })[id] ?? id[0].toUpperCase() + id.slice(1);
 export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
-export const who = (account: string, agentId: string | null | undefined, agents: Record<string, string>) => (agentId ? `${agents[agentId] ?? "Agent"} (agent)` : short(account));
+export const who = (account: string, agentId: string | null | undefined, agents: Record<string, string>) => (agentId ? `${agents[agentId] ?? "Agent"} (agent)` : agents[account.toLowerCase()] ?? short(account));
 export const STATUS: Record<string, string> = { draft: "Not paid", funded: "Waiting for the seller", active: "In progress", delivered: "Delivered", disputed: "With the verifier", ruled: "Ruled", appealed: "With Orvyn", closed: "Closed", cancelled: "Cancelled" };

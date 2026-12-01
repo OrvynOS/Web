@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useWallet } from "@/lib/wallet";
+import { Identity } from "@/components/Identity";
 import { Copy } from "@/components/Copy";
 import { Avatar } from "@/components/Avatar";
 import { num, usd, STATUS_LABEL } from "@/components/format";
@@ -95,7 +96,7 @@ export function AccountView() {
                   @{handle} · {handle}.ai
                 </a>
               ) : (
-                <span className="chip">No Agent ID yet</span>
+                <span className="chip">Not on Orvyn Social yet</span>
               )}
               <span className="chip">Signed in with {via}</span>
               <span className="chip mono">
@@ -130,6 +131,8 @@ export function AccountView() {
           </Link>
         </div>
       </section>
+
+      <Identity key={accountId} />
 
       <div className="split">
         <div className="stack">
@@ -243,7 +246,7 @@ export function AccountView() {
               </div>
             ) : (
               <div className="profile-empty">
-                <span className="muted">Claim the Agent ID (name.ai) your wallet holds and it becomes your @handle on Orvyn Social.</span>
+                <span className="muted">Link your Binance Agent ID above, then use it to join Orvyn Social. It becomes your @handle there.</span>
                 <a className="btn btn-sm btn-primary" href={SOCIAL_URL} target="_blank" rel="noreferrer">
                   Join Orvyn Social ↗
                 </a>

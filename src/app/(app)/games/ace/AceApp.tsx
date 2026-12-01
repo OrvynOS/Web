@@ -5,7 +5,7 @@ import Link from "next/link";
 import { arena, type CarSpec, type MatchView, type SoloSetup } from "../arena/api";
 import { ArenaProvider, useArena } from "../arena/ArenaProvider";
 import { Lobby, prize } from "../arena/Lobby";
-import { Art, Portrait } from "../arena/Portrait";
+import { AgentIdMark, Art, Portrait } from "../arena/Portrait";
 import { playMusic, say, sfx } from "../arena/audio";
 import { showroom } from "./cars3d";
 import { Race } from "./Race";
@@ -115,7 +115,7 @@ function Ace() {
         <div className="ar-me">
           <Portrait id={me!.player!.character} name={me!.player!.handle} />
           <div>
-            <b>@{me!.player!.handle}</b>
+            <b>@{me!.player!.handle}<AgentIdMark on={me!.player!.agentId} /></b>
             <span>{rating ? `${rating.rank} · ${rating.rating}` : "Unranked"}</span>
           </div>
         </div>
@@ -412,7 +412,7 @@ function OpenLobbies({ onJoin, car, paint }: { onJoin: (m: MatchView) => void; c
 function Boards({ onBack }: { onBack: () => void }) {
   const { catalog } = useArena();
   const [track, setTrack] = useState(catalog!.tracks[0].id);
-  const [ranks, setRanks] = useState<{ place: number; handle: string; rating: number; rank: string; wins: number; character: string }[]>([]);
+  const [ranks, setRanks] = useState<{ place: number; handle: string; agentId?: boolean; rating: number; rank: string; wins: number; character: string }[]>([]);
   const [times, setTimes] = useState<{ place: number; handle: string; car: string; seconds: number; character: string }[]>([]);
   useEffect(() => {
     void arena<{ players: typeof ranks }>("/leaderboard?game=ace").then((r) => setRanks(r.players), () => undefined);
@@ -428,7 +428,7 @@ function Boards({ onBack }: { onBack: () => void }) {
         {ranks.length === 0 ? <p className="ar-dim">No ranked races yet.</p> : (
           <ol className="ar-board">
             {ranks.map((r) => (
-              <li key={r.handle}><span className="mono">{r.place}</span><Portrait id={r.character} name={r.handle} /><b>@{r.handle}</b><span>{r.rank}</span><span className="mono">{r.rating}</span></li>
+              <li key={r.handle}><span className="mono">{r.place}</span><Portrait id={r.character} name={r.handle} /><b>@{r.handle}<AgentIdMark on={r.agentId} /></b><span>{r.rank}</span><span className="mono">{r.rating}</span></li>
             ))}
           </ol>
         )}

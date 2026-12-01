@@ -1,6 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { LinkNote } from "@/components/Identity";
+import { LinkAgentId } from "@/components/LinkAgentId";
 import { useWallet } from "@/lib/wallet";
 import { arena, ArenaError, loadCatalog, type Catalog, type Character, type Me } from "./api";
 import { Portrait } from "./Portrait";
@@ -23,8 +25,8 @@ export function useArena() {
 }
 
 /**
- * Loads the catalog and the player's Orvyn ID. Children render once both are in; until someone
- * has claimed their Orvyn ID they see the claim screen instead.
+ * Loads the catalog and the player. Children render once both are in; until someone has linked their
+ * Agent ID (their Orvyn ID) and picked a character, they see that screen instead.
  */
 export function ArenaProvider({ game, children }: { game: "ace" | "kizuna" | "tcg"; children: ReactNode }) {
   const { accountId, signIn, busy } = useWallet();
@@ -68,23 +70,21 @@ export function ArenaProvider({ game, children }: { game: "ace" | "kizuna" | "tc
     );
   }
   if (!me) return <div className="ar-shell ar-center"><div className="ar-spinner" aria-label="Loading" /></div>;
-  if (!me.player) return <><Claim catalog={catalog} suggestion={me.suggestion} onDone={refresh} game={game} /><Captions cast={catalog.cast} /></>;
+  if (!me.player) return <><Claim catalog={catalog} me={me} onDone={refresh} game={game} /><Captions cast={catalog.cast} /></>;
   return <Ctx.Provider value={{ catalog, me, refresh, character }}>{children}<Captions cast={catalog.cast} /></Ctx.Provider>;
 }
 
-function Claim({ catalog, suggestion, onDone, game }: { catalog: Catalog; suggestion: string | null; onDone: () => Promise<void>; game: string }) {
-  const [handle, setHandle] = useState(suggestion ?? "");
+function Claim({ catalog, me, onDone, game }: { catalog: Catalog; me: Me; onDone: () => Promise<void>; game: string }) {
   const [pick, setPick] = useState(game === "ace" ? "hayate" : "akane");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const chosen = catalog.cast.find((c) => c.id === pick)!;
 
-  async function claim(e: React.FormEvent) {
-    e.preventDefault();
+  async function play() {
     setBusy(true);
     setError(null);
     try {
-      await arena("/me", { method: "PUT", body: { handle, character: pick } });
+      await arena("/me", { method: "PUT", body: { character: pick } });
       sfx.win();
       await onDone();
     } catch (err) {
@@ -105,17 +105,15 @@ function Claim({ catalog, suggestion, onDone, game }: { catalog: Catalog; sugges
             <p>{chosen.bio}</p>
           </div>
         </div>
-        <form className="ar-panel ar-claim-form" onSubmit={claim}>
+        <div className="ar-panel ar-claim-form">
           <p className="ar-eyebrow">Orvyn ID</p>
-          <h1>Claim your Orvyn ID</h1>
+          <h1>{me.agentId ? <>You&apos;re @{me.agentId}</> : "Link your Agent ID"}</h1>
           <p className="ar-dim">One name for every Orvyn game: your ranks, your decks and your record. It&apos;s tied to your Orvyn account.</p>
-          <label className="ar-field">
-            <span>Orvyn ID</span>
-            <div className="ar-handle">
-              <span>@</span>
-              <input value={handle} onChange={(e) => setHandle(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} maxLength={20} minLength={3} placeholder="yourname" autoFocus required />
-            </div>
-          </label>
+          {!me.agentId && (
+            <LinkAgentId linked={null} onChange={onDone}>
+              <LinkNote className="ar-dim" />
+            </LinkAgentId>
+          )}
           <span className="ar-label">Your character</span>
           <div className="ar-cast-grid">
             {catalog.cast.map((c) => (
@@ -137,10 +135,10 @@ function Claim({ catalog, suggestion, onDone, game }: { catalog: Catalog; sugges
             ))}
           </div>
           {error && <p className="ar-error">{error}</p>}
-          <button className="ar-btn ar-btn-primary ar-btn-lg" disabled={busy || handle.length < 3}>
-            {busy ? "Claiming…" : `Claim @${handle || "yourname"}`}
+          <button type="button" className="ar-btn ar-btn-primary ar-btn-lg" disabled={busy || !me.agentId} onClick={() => void play()}>
+            {busy ? "Getting ready…" : me.agentId ? `Play as @${me.agentId}` : "Link your Agent ID to play"}
           </button>
-        </form>
+        </div>
       </div>
     </div>
   );

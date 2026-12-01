@@ -991,6 +991,16 @@ table.stack .lead .muted { display: none; }
 .dev .kv > div { flex-wrap: wrap; }
 .dev .kv dd { max-width: 100%; }
 
+/* Orvyn ID: the linked Binance Agent ID */
+.aid-card, .aid { display: grid; gap: 12px; }
+.aid-card h2, .aid p { margin: 0; }
+.aid-link { justify-self: start; gap: 8px; }
+.aid-name { font-size: 18px; overflow-wrap: anywhere; }
+.aid-wallet { overflow-wrap: anywhere; }
+.aid-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.aid-row input { flex: 1 1 200px; min-width: 0; width: auto; }
+.aid .btn-sm, .aid-card .btn-sm { justify-self: start; }
+
 /* Orvyn originals on the games page: Ace and Kizuna */
 .originals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--gap); }
 .original { display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: #07090c; color: #fff; text-decoration: none; }

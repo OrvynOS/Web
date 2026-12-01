@@ -7,7 +7,7 @@ import { arena, type MatchView } from "../arena/api";
 import { ArenaProvider, useArena } from "../arena/ArenaProvider";
 import { playMusic, sfx } from "../arena/audio";
 import { Lobby } from "../arena/Lobby";
-import { Art, Portrait } from "../arena/Portrait";
+import { AgentIdMark, Art, Portrait } from "../arena/Portrait";
 import { Table } from "./Table";
 import { TcgCard } from "./TcgCard";
 
@@ -103,7 +103,7 @@ function Tcg() {
         <div className="ar-me">
           <span className="ar-chip sky">{home?.core ?? "–"} CORE</span>
           <Portrait id={me!.player!.character} name={me!.player!.handle} />
-          <div><b>@{me!.player!.handle}</b><span>{home ? `Level ${home.level}` : ""}{rating ? ` · ${rating.rank} ${rating.rating}` : " · Unranked"}</span></div>
+          <div><b>@{me!.player!.handle}<AgentIdMark on={me!.player!.agentId} /></b><span>{home ? `Level ${home.level}` : ""}{rating ? ` · ${rating.rank} ${rating.rating}` : " · Unranked"}</span></div>
         </div>
       </header>
       <nav className="tc-tabs" aria-label="Orvyn TCG">
@@ -271,7 +271,7 @@ function Decks({ home, run, busy, reload }: { home: Home; run: (f: () => Promise
 }
 
 function Ranks() {
-  const [rows, setRows] = useState<{ place: number; handle: string; rating: number; rank: string; wins: number; losses: number; character: string }[] | null>(null);
+  const [rows, setRows] = useState<{ place: number; handle: string; agentId?: boolean; rating: number; rank: string; wins: number; losses: number; character: string }[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     arena<{ players: NonNullable<typeof rows> }>("/leaderboard?game=tcg").then((r) => setRows(r.players), (e: Error) => setError(e.message));
@@ -281,7 +281,7 @@ function Ranks() {
       <h2>Leaderboard</h2>
       <p className="ar-fine">Ranked by PLAY matches.</p>
       {error ? <p className="ar-error">{error}</p> : !rows ? <div className="ar-spinner" aria-label="Loading" /> : rows.length === 0 ? <p className="ar-dim">Nobody&apos;s ranked yet. Win a match in PLAY to be first.</p> : (
-        <ol className="ar-board">{rows.map((r) => <li key={r.handle}><span className="mono">{r.place}</span><Portrait id={r.character} name={r.handle} /><b>@{r.handle}</b><span>{r.rank} · {r.wins}–{r.losses}</span><span className="mono">{r.rating}</span></li>)}</ol>
+        <ol className="ar-board">{rows.map((r) => <li key={r.handle}><span className="mono">{r.place}</span><Portrait id={r.character} name={r.handle} /><b>@{r.handle}<AgentIdMark on={r.agentId} /></b><span>{r.rank} · {r.wins}–{r.losses}</span><span className="mono">{r.rating}</span></li>)}</ol>
       )}
     </section>
   );
