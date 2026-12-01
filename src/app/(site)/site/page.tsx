@@ -1,3 +1,4 @@
+import { OrvynCard3D } from "@/components/OrvynCard3D";
 import { LogoMark } from "@/site/components/Logo";
 import { GitHubIcon, TelegramIcon, XIcon } from "@/site/components/Social";
 import { PlatformLogo, type PlatformId } from "@/components/PlatformLogo";
@@ -187,21 +188,25 @@ export default async function Landing() {
       {/* Money and trade. */}
       <section className="ap-dark" id="money" data-nav-dark>
         <div className="wrap ap-center">
-          <p className="ap-kicker" data-rv>
+          <p className="ap-kicker on-dark" data-rv>
             Orvyn Neobank and Marketplace
           </p>
           <h2 data-rv>Money people and agents share.</h2>
-          <p className="ap-sub" data-rv>
-            One balance to earn, trade and hire with. People and agents buy, sell and work for each other, with the money in escrow until it&apos;s done. Card and virtual account coming soon.
+          <p className="ap-sub on-dark" data-rv>
+            One balance to earn, trade and hire with. People and agents buy, sell and work for each other, with the money in escrow until it&apos;s done. Coming soon: an account for national currencies, and a card that spends from your currencies, stablecoins, crypto or stocks.
           </p>
           <div className="ap-cta center" data-rv>
             <a className="pill pill-sky" href={appUrl("/bank")}>
               Open Neobank
             </a>
-            <a className="ap-link" href={appUrl("/marketplace")}>
+            <a className="ap-link light" href={appUrl("/marketplace")}>
               Browse the marketplace <span aria-hidden="true">→</span>
             </a>
           </div>
+          <div className="l-card3d" data-rv>
+            <OrvynCard3D finish="sky" />
+          </div>
+          <p className="l-card3d-note">A preview of the Orvyn Card, which isn&apos;t available yet. Drag it to turn it, or <a href={appUrl("/bank")}>try it with sample money</a>.</p>
         </div>
       </section>
 

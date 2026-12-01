@@ -5,13 +5,15 @@
  *  - Email, X or Telegram (Privy): the person gets an embedded EVM wallet they hold. Privy's
  *    identity token signs them in to Orvyn (/api/auth/privy).
  *  - An EVM wallet they already have (MetaMask, Binance Wallet, Trust, OKX…), found through
- *    EIP-6963 (or window.ethereum), signing in with SIWE (EIP-4361).
+ *    EIP-6963 (or window.ethereum), or on their phone through WalletConnect (a QR code), signing in
+ *    with SIWE (EIP-4361).
  * Both speak EIP-1193, so the rest of the app only sees this interface: sign a message, send BNB,
  * send contract calls in order.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { PrivyProvider, useIdentityToken, usePrivy, useWallets } from "@privy-io/react-auth";
+import { PrivyProvider, useConnectWallet, useIdentityToken, useModalStatus, usePrivy, useWallets } from "@privy-io/react-auth";
 import { base, baseSepolia, bsc, mainnet } from "viem/chains";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { connectorNames, discoverWallets, ensureChain, sendCallsWith, signWith, type Eip1193, type InjectedWallet, type UnsignedCall } from "./evm";
 
 const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
@@ -42,6 +44,8 @@ interface WalletState {
   sendCalls: (calls: UnsignedCall[], chainId?: number) => Promise<string[]>;
   /** Sign `message` (EIP-191) with the connected wallet. */
   signMessage: (message: string) => Promise<SignedMessage>;
+  /** Connect a wallet on a phone through WalletConnect (a QR code). It never changes who's signed in. Null when it isn't available. */
+  connectPhone: (() => Promise<InjectedWallet>) | null;
 }
 
 /** What the Privy side provides (null when Privy isn't configured). */
@@ -52,6 +56,9 @@ interface PrivyBridge {
   open: () => void;
   logout: () => Promise<void>;
   provider: () => Promise<Eip1193>;
+  connectPhone: () => Promise<InjectedWallet>;
+  /** A connected wallet of the person's own that holds this address, e.g. one connected by QR code before a reload. */
+  own: (address: string) => Promise<Eip1193 | null>;
 }
 
 const WalletContext = createContext<WalletState | null>(null);
@@ -117,6 +124,43 @@ function PrivySide({ children, enabled }: { children: ReactNode; enabled: boolea
   const embedded = wallets.find((w) => w.walletClientType === "privy") ?? null;
   const embeddedRef = useRef(embedded);
   embeddedRef.current = embedded;
+  const walletsRef = useRef(wallets);
+  walletsRef.current = wallets;
+
+  // Connecting a phone wallet: Privy shows the QR code and calls back; closing its window cancels.
+  const waiting = useRef<{ done: (w: InjectedWallet) => void; fail: (e: Error) => void } | null>(null);
+  const { connectWallet } = useConnectWallet({
+    onSuccess: ({ wallet }) => {
+      const w = waiting.current;
+      waiting.current = null;
+      if (!w) return;
+      if (wallet.type !== "ethereum") return w.fail(new Error("Choose a wallet that works on BNB Chain."));
+      wallet.getEthereumProvider().then(
+        (p) => w.done({ id: `phone:${wallet.address}`, name: wallet.meta.name, icon: null, provider: p as unknown as Eip1193 }),
+        (e) => w.fail(e as Error),
+      );
+    },
+    onError: () => {
+      waiting.current?.fail(new Error("Your phone's wallet didn't connect. Try again."));
+      waiting.current = null;
+    },
+  });
+  const { isOpen } = useModalStatus();
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (!isOpen && wasOpen.current) {
+      // a successful connection closes the window too: let its callback go first
+      const w = waiting.current;
+      const t = setTimeout(() => {
+        if (!w || waiting.current !== w) return;
+        waiting.current = null;
+        w.fail(new Error("No wallet was connected."));
+      }, 1500);
+      wasOpen.current = false;
+      return () => clearTimeout(t);
+    }
+    wasOpen.current = isOpen;
+  }, [isOpen]);
 
   const bridge = useMemo<PrivyBridge>(
     () => ({
@@ -130,8 +174,20 @@ function PrivySide({ children, enabled }: { children: ReactNode; enabled: boolea
         if (!wallet) throw new Error("Your Orvyn wallet isn't ready yet. Try again in a moment.");
         return (await wallet.getEthereumProvider()) as unknown as Eip1193;
       },
+      connectPhone: () =>
+        new Promise<InjectedWallet>((done, fail) => {
+          waiting.current?.fail(new Error("No wallet was connected."));
+          waiting.current = { done, fail };
+          // on a phone, the full list is how another wallet app gets opened: there is nothing to scan
+          const phone = window.matchMedia("(pointer: coarse)").matches;
+          connectWallet({ walletList: phone ? ["binance", "wallet_connect"] : ["binance", "wallet_connect_qr"], walletChainType: "ethereum-only", description: phone ? "Choose your wallet." : "Choose Binance Wallet, or WalletConnect for any other, then scan the code." });
+        }),
+      own: async (address) => {
+        const wallet = walletsRef.current.find((w) => w.walletClientType !== "privy" && w.address.toLowerCase() === address.toLowerCase());
+        return wallet ? ((await wallet.getEthereumProvider()) as unknown as Eip1193) : null;
+      },
     }),
-    [ready, authenticated, embedded?.address, identityToken, login, logout],
+    [ready, authenticated, embedded?.address, identityToken, login, logout, connectWallet],
   );
   return (
     <CoreWallet enabled={enabled} privy={bridge}>
@@ -233,11 +289,17 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
   const provider = useCallback(async (): Promise<Eip1193> => {
     if (method === "privy" || (!injected.current && privy?.loggedIn)) return privy!.provider();
     if (injected.current) return injected.current;
+    // a wallet on their phone stays connected when the page reloads
+    const own = accountId && (await privy?.own(accountId));
+    if (own) {
+      injected.current = own;
+      return own;
+    }
     const first = wallets[0]?.provider ?? (typeof window !== "undefined" ? (window as { ethereum?: Eip1193 }).ethereum : undefined);
     if (!first) throw new Error("No wallet found. Install a BNB Chain wallet or sign in with email.");
     injected.current = first;
     return first;
-  }, [method, privy, wallets]);
+  }, [method, privy, wallets, accountId]);
 
   const signMessage = useCallback(
     (message: string) =>
@@ -258,8 +320,8 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
   const sendBnb = useCallback(async (to: string, wei: string) => (await sendCalls([{ to, data: "0x", value: wei }]))[0], [sendCalls]);
 
   const value = useMemo<WalletState>(
-    () => ({ accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage }),
-    [accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage],
+    () => ({ accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, connectPhone: privy?.connectPhone ?? null }),
+    [accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, privy?.connectPhone],
   );
 
   return (
@@ -282,6 +344,25 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
                 }
               : null
           }
+          onPhone={
+            privy
+              ? () => {
+                  // Privy's window has the QR code: this one comes back for the signature
+                  setChoosing(false);
+                  privy
+                    .connectPhone()
+                    .then((w) => {
+                      setChoosing(true);
+                      injected.current = w.provider;
+                      return signInWith(w.provider);
+                    })
+                    .catch((e) => {
+                      setError((e as Error).message);
+                      setChoosing(true);
+                    });
+                }
+              : null
+          }
           onWallet={(w) => {
             injected.current = w.provider;
             signInWith(w.provider).catch(() => undefined);
@@ -299,6 +380,7 @@ function SignInChooser(props: {
   error: string | null;
   wallets: InjectedWallet[];
   onPrivy: (() => void) | null;
+  onPhone: (() => void) | null;
   onWallet: (w: InjectedWallet) => void;
   onClose: () => void;
 }) {
@@ -326,6 +408,12 @@ function SignInChooser(props: {
             </p>
           </>
         )}
+        {props.onPhone && (
+          <button type="button" className="btn btn-block wallet-option" style={{ marginBottom: 8 }} onClick={props.onPhone} disabled={props.busy}>
+            <PlatformLogo id="binance" size={20} />
+            <span>Binance Wallet or another phone wallet (QR code)</span>
+          </button>
+        )}
         {props.wallets.length > 0 ? (
           <div className="wallet-list">
             {props.wallets.map((w) => (
@@ -337,10 +425,10 @@ function SignInChooser(props: {
           </div>
         ) : (
           <p className="faint" style={{ margin: "6px 0 0" }}>
-            No wallet detected. Install {connectorNames} or sign in with email.
+            {props.onPhone ? "There's no wallet in this browser, but you can use the ones above." : <>No wallet detected. Install {connectorNames} or sign in with email.</>}
           </p>
         )}
-        <p className="faint" style={{ margin: "6px 0 0" }}>You sign a message to prove it's your wallet. It costs nothing.</p>
+        <p className="faint" style={{ margin: "6px 0 0" }}>{props.busy ? "Check your wallet: it's asking you to sign a message. It costs nothing." : "You sign a message to prove it's your wallet. It costs nothing."}</p>
         {props.error && <p className="error" style={{ marginBottom: 0 }}>{props.error}</p>}
       </div>
     </div>

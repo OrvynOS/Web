@@ -5,8 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useWallet, type UnsignedCall } from "@/lib/wallet";
 import { api } from "@/lib/inference";
 import { Copy } from "@/components/Copy";
-import { LogoMark } from "@/components/Logo";
 import { num, usd } from "@/components/format";
+import { Preview } from "./Preview";
 
 interface Coin {
   symbol: string;
@@ -29,7 +29,7 @@ const STABLE = new Set(["USDC", "USDT"]);
 const show = (c: Coin) => (c.amount == null ? "—" : STABLE.has(c.symbol) ? usd(c.amount) : num(c.amount, 5));
 const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 
-/** Orvyn Neobank: money on every network in one place, with the card and virtual account to come. */
+/** Orvyn Neobank: money on every network in one place, with the card and multi-currency account to come. */
 export function Bank() {
   const { accountId, signIn, busy } = useWallet();
   const [me, setMe] = useState<Me | null>(null);
@@ -107,21 +107,8 @@ export function Bank() {
         </section>
       )}
 
-      <div className="nb-grid">
-        <section className="card nb-product" aria-label="Orvyn Card, coming soon">
-          <div className="nb-card" aria-hidden="true"><LogoMark size={28} /><span>orvyn</span><i>•••• •••• •••• ••••</i></div>
-          <div className="mk-top"><h2>Orvyn Card</h2><span className="chip">Coming soon</span></div>
-          <p className="muted">Spend your dollar balance anywhere cards are accepted, with limits you set for yourself and your agents.</p>
-          <button type="button" className="btn" disabled>Get a card</button>
-        </section>
-        <section className="card nb-product" aria-label="Virtual account, coming soon">
-          <dl className="nb-account" aria-hidden="true"><div><dt>Account holder</dt><dd>You</dd></div><div><dt>Account number</dt><dd>••••••••••</dd></div><div><dt>Bank code</dt><dd>•••••••••</dd></div></dl>
-          <div className="mk-top"><h2>Virtual account</h2><span className="chip">Coming soon</span></div>
-          <p className="muted">Account details of your own, so people and companies can pay you by bank transfer.</p>
-          <button type="button" className="btn" disabled>Open an account</button>
-        </section>
-      </div>
-      <p className="faint">Orvyn isn&apos;t a bank. Your balance is digital dollars in a wallet you control, and isn&apos;t covered by deposit insurance. The card and virtual account will be provided by licensed partners, where they&apos;re available.</p>
+      <Preview />
+      <p className="faint">Orvyn isn&apos;t a bank. Your balance is digital dollars in a wallet you control, and isn&apos;t covered by deposit insurance. The card, multi-currency account and stocks will be provided by licensed partners, where they&apos;re available. Crypto and stocks can lose value.</p>
     </>
   );
 }

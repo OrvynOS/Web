@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { discoverWallets, signWith, type InjectedWallet } from "@/lib/evm";
 import { api } from "@/lib/inference";
+import { useWallet } from "@/lib/wallet";
 import { Copy } from "./Copy";
 import { PlatformLogo } from "./PlatformLogo";
 
@@ -19,7 +20,9 @@ interface Start {
  * It never signs them in, so their Orvyn account stays the same.
  */
 export function LinkAgentId({ linked, agentId, onChange, children }: { linked: { name: string; wallet?: string } | null; agentId?: string; onChange: () => void | Promise<void>; children: ReactNode }) {
+  const { connectPhone } = useWallet();
   const [open, setOpen] = useState(false);
+  const [phone, setPhone] = useState<InjectedWallet | null>(null);
   const [name, setName] = useState("");
   const [step, setStep] = useState<Start | null>(null);
   const [wallets, setWallets] = useState<InjectedWallet[]>([]);
@@ -45,6 +48,7 @@ export function LinkAgentId({ linked, agentId, onChange, children }: { linked: {
     setOpen(false);
     setStep(null);
     setName("");
+    setPhone(null);
     setConfirm(false);
     await onChange();
   };
@@ -59,14 +63,20 @@ export function LinkAgentId({ linked, agentId, onChange, children }: { linked: {
       await api(path, { method: "PUT", body: JSON.stringify({ name: s.name }) });
       await finish();
     });
-  const signWithWallet = (w: InjectedWallet) =>
+  const signWithWallet = (w: InjectedWallet) => run(() => sign(w));
+  const signWithPhone = () =>
     run(async () => {
-      const accounts = ((await w.provider.request({ method: "eth_requestAccounts" })) as string[]).map((a) => a.toLowerCase());
-      if (!accounts.includes(step!.wallet)) throw new Error(`${step!.name} is in ${step!.wallet.slice(0, 6)}…${step!.wallet.slice(-4)}. Switch to that account in ${w.name}, then try again.`);
-      const signature = await signWith(w.provider, step!.wallet, step!.message!);
-      await api(path, { method: "PUT", body: JSON.stringify({ name: step!.name, message: step!.message, signature }) });
-      await finish();
+      const w = await connectPhone!();
+      setPhone(w);
+      await sign(w);
     });
+  async function sign(w: InjectedWallet) {
+    const accounts = ((await w.provider.request({ method: "eth_requestAccounts" })) as string[]).map((a) => a.toLowerCase());
+    if (!accounts.includes(step!.wallet)) throw new Error(`${step!.name} is in ${step!.wallet.slice(0, 6)}…${step!.wallet.slice(-4)}. Switch to that account in ${w.name}, then try again.`);
+    const signature = await signWith(w.provider, step!.wallet, step!.message!);
+    await api(path, { method: "PUT", body: JSON.stringify({ name: step!.name, message: step!.message, signature }) });
+    await finish();
+  }
   const unlink = () =>
     run(async () => {
       await api(path, { method: "DELETE" });
@@ -98,10 +108,13 @@ export function LinkAgentId({ linked, agentId, onChange, children }: { linked: {
               <p className="mono aid-wallet"><Copy value={step.wallet} label="wallet address" head={12} tail={10} /></p>
               <p className="muted">Sign a message with that wallet. It&apos;s free, nothing moves, and it doesn&apos;t give Orvyn access to the wallet. You&apos;ll stay signed in to this Orvyn account.</p>
               <div className="aid-row">
-                {wallets.map((w) => <button key={w.id} type="button" className="btn btn-primary" disabled={busy} onClick={() => void signWithWallet(w)}>{busy ? "Check your wallet…" : `Sign with ${w.name}`}</button>)}
-                <button type="button" className="btn" disabled={busy} onClick={() => setStep(null)}>Back</button>
+                {connectPhone && <button type="button" className="btn btn-primary aid-link" disabled={busy} onClick={() => void signWithPhone()}><PlatformLogo id="binance" size={18} /> {busy ? "Check your wallet…" : phone ? "Use another phone wallet" : "Scan a QR code"}</button>}
+                {phone && <button type="button" className="btn" disabled={busy} onClick={() => void signWithWallet(phone)}>Sign with {phone.name}</button>}
+                {wallets.map((w) => <button key={w.id} type="button" className={connectPhone ? "btn" : "btn btn-primary"} disabled={busy} onClick={() => void signWithWallet(w)}>{!connectPhone && busy ? "Check your wallet…" : `Sign with ${w.name}`}</button>)}
+                <button type="button" className="btn" disabled={busy} onClick={() => { setStep(null); setPhone(null); setError(null); }}>Back</button>
               </div>
-              {wallets.length === 0 && <p className="muted">There&apos;s no wallet in this browser. Open app.orvyn.cash in the browser inside the wallet app that holds {step.name}, sign in to this same Orvyn account, and link it there.</p>}
+              {connectPhone && <p className="faint">Scan the code with Binance Wallet, or any wallet that supports WalletConnect, then approve the message on your phone.</p>}
+              {!connectPhone && wallets.length === 0 && <p className="muted">There&apos;s no wallet in this browser. Open app.orvyn.cash in the browser inside the wallet app that holds {step.name}, sign in to this same Orvyn account, and link it there.</p>}
             </>
           ) : open ? (
             <form className="aid-row" onSubmit={(e) => { e.preventDefault(); void start(); }}>

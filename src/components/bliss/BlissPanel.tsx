@@ -1,5 +1,6 @@
 "use client";
 
+import { QrCode } from "@/components/QrCode";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { PluginCard } from "./PluginCard";
 import { SettingsForm } from "./SettingsForm";
@@ -372,12 +373,18 @@ function AgenticWalletConnect({ agentId, onChange }: { agentId: string; onChange
         </>
       ) : pending ? (
         <div className="stack" style={{ gap: 8 }}>
-          <span className="faint">Open Binance&apos;s sign-in and confirm in the Binance App. Check that the app shows this pairing code:</span>
+          {pending.url && (
+            <>
+              <span className="faint">Scan this with your phone&apos;s camera. It opens the Binance App, where you confirm. Don&apos;t share the code: it signs the agent in to a wallet.</span>
+              <div><QrCode value={pending.url} label="Binance sign-in QR code" /></div>
+            </>
+          )}
+          <span className="faint">Before you confirm, check that the Binance App shows this pairing code:</span>
           <code style={{ fontSize: 16, letterSpacing: "0.3em", fontWeight: 600 }}>{pending.pairingCode ?? "······"}</code>
           {pending.url && (
             <div>
-              <a className="btn btn-primary" href={pending.url} target="_blank" rel="noreferrer">
-                Open Binance sign-in
+              <a className="btn" href={pending.url} target="_blank" rel="noreferrer">
+                On your phone? Open the Binance App
               </a>
             </div>
           )}
