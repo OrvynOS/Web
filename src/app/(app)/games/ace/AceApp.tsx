@@ -154,6 +154,7 @@ function Ace() {
         </div>
       )}
 
+      {(screen.s === "garage" || screen.s === "tracks") && <Steps at={screen.s === "garage" ? 0 : 1} then={screen.then} />}
       {screen.s === "garage" && (
         <Garage
           cars={cat.cars}
@@ -232,6 +233,21 @@ function Ace() {
 
       {screen.s === "boards" && <Boards onBack={() => setScreen({ s: "home" })} />}
     </div>
+  );
+}
+
+/** Where you are on the way to a race: the car, then the circuit, then the start. */
+function Steps({ at, then }: { at: number; then: "solo" | "quick" | "lobby" }) {
+  const names = ["Your car", then === "quick" ? "Find a race" : then === "lobby" ? "Circuit and lobby" : "Circuit", "Race"];
+  return (
+    <ol className="ace-steps" aria-label="Steps">
+      {names.map((n, i) => (
+        <li key={n} className={i === at ? "on" : i < at ? "done" : ""} aria-current={i === at ? "step" : undefined}>
+          <i>{i < at ? "✓" : i + 1}</i>
+          {n}
+        </li>
+      ))}
+    </ol>
   );
 }
 

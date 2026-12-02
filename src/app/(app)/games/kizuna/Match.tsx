@@ -288,6 +288,12 @@ export function Match({ matchId, onExit, onAgain }: { matchId: string; onExit: (
     sfx.click();
     const opts = legal.filter((a) => a.type === "play" && a.uid === uid);
     if (opts.length === 1 && (opts[0] as { target: Target | null }).target == null) {
+      // on a touch screen the first tap shows the card big, so it can be read; the second plays it
+      const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+      if (touch && !(sel?.kind === "hand" && sel.uid === uid)) {
+        setSel({ kind: "hand", uid });
+        return;
+      }
       void act(opts[0]);
       return;
     }
@@ -328,7 +334,8 @@ export function Match({ matchId, onExit, onAgain }: { matchId: string; onExit: (
           <b>{p?.bot ? c?.name : `@${p?.handle ?? ""}`}</b>
           <span className="kz-hp-big" aria-label={`${side.hp} health`}>{side.hp}</span>
           <span className="kz-bond" aria-label={`${side.bond} of ${side.maxBond} Bond`}>
-            {Array.from({ length: Math.max(side.maxBond, 1) }, (_, i) => <i key={i} className={i < side.bond ? "on" : ""} />)}
+            <b>{side.bond}<small>/{side.maxBond}</small></b>
+            <span>{Array.from({ length: Math.max(side.maxBond, 1) }, (_, i) => <i key={i} className={i < side.bond ? "on" : ""} />)}</span>
           </span>
           <span className="kz-burst" title={l ? `${l.burstName}: ${l.burstText}` : ""}>
             <em style={{ width: side.burstUsed ? "0%" : `${(side.burst / (catalog!.kizuna.rules.burstCost || 8)) * 100}%` }} />
@@ -341,8 +348,9 @@ export function Match({ matchId, onExit, onAgain }: { matchId: string; onExit: (
     );
   };
 
+  const selectedIsUnit = sel?.kind === "hand" && cardOf(mine.hand?.find((h) => h.uid === sel.uid)?.card ?? "")?.kind === "unit";
   const Board = ({ side, seat }: { side: SideView; seat: number }) => (
-    <div className={`kz-board${seat === me ? " mine" : ""}`}>
+    <div className={`kz-board${seat === me ? " mine" : ""}${seat === me && sel?.kind === "hand" && selectedIsUnit ? " dropping" : ""}`}>
       {side.board.map((u) => {
         const c = cardOf(u.card);
         const t: Target = { kind: "unit", uid: u.uid };
@@ -387,12 +395,16 @@ export function Match({ matchId, onExit, onAgain }: { matchId: string; onExit: (
     <div className="kz-match">
       <div className="kz-top">
         <button className="ar-back" onClick={() => (g.over ? onExit() : confirm("Concede this game?") && void act({ type: "concede" }))}>{g.over ? "Leave" : "Concede"}</button>
+        {!g.over && <span className={`kz-turn-pill${myTurn ? " mine" : ""}`}>{myTurn ? "Your turn" : "Their turn"}</span>}
         <span className="kz-turn">Turn {g.turn}</span>
         {clock != null && !g.over && <span className={`kz-clock${clock < 15 ? " low" : ""}`}>{clock}s</span>}
       </div>
       <div className="kz-side them">
         <LeaderBox side={theirs} seat={them} />
-        <div className="kz-opp-hand">{Array.from({ length: theirs.handCount }, (_, i) => <CardBack key={i} />)}</div>
+        <div className="kz-opp-hand" aria-label={`They hold ${theirs.handCount} cards`}>
+          {Array.from({ length: theirs.handCount }, (_, i) => <CardBack key={i} />)}
+          <span className="kz-opp-count">{theirs.handCount}</span>
+        </div>
       </div>
       <Board side={theirs} seat={them} />
       <div className="kz-mid">
@@ -406,7 +418,7 @@ export function Match({ matchId, onExit, onAgain }: { matchId: string; onExit: (
           <button className={`ar-btn kz-burst-btn${burstReady && myTurn ? " ready" : ""}`} disabled={!burstReady || !myTurn} onClick={clickBurst} title={leaders.get(mine.leader)?.burstText}>
             {leaders.get(mine.leader)?.burstName ?? "Burst"}
           </button>
-          <button className="ar-btn ar-btn-primary kz-end" disabled={!myTurn} onClick={() => void act({ type: "endTurn" })}>End turn</button>
+          <button className={`ar-btn ar-btn-primary kz-end${myTurn && playableUids.size === 0 && canAttack.size === 0 && !burstReady ? " nudge" : ""}`} disabled={!myTurn} onClick={() => void act({ type: "endTurn" })}>End turn</button>
           {sel && <button className="ar-btn ar-btn-ghost" onClick={() => setSel(null)}>Cancel</button>}
         </div>
       </div>
@@ -417,11 +429,24 @@ export function Match({ matchId, onExit, onAgain }: { matchId: string; onExit: (
           const mid = (arr.length - 1) / 2;
           return (
             <div key={h.uid} role="listitem" className="kz-hand-slot" style={{ "--fan": `${(i - mid) * 3}deg`, "--lift": `${Math.abs(i - mid) * 4}px` } as React.CSSProperties}>
-              <Card card={c} playable={myTurn && playableUids.has(h.uid)} selected={sel?.kind === "hand" && sel.uid === h.uid} onClick={() => clickHand(h.uid)} />
+              <Card card={c} playable={myTurn && playableUids.has(h.uid)} dim={myTurn && !playableUids.has(h.uid)} selected={sel?.kind === "hand" && sel.uid === h.uid} onClick={() => clickHand(h.uid)} />
             </div>
           );
         })}
       </div>
+      {sel?.kind === "hand" && selectedCard && (
+        <div className="kz-preview">
+          <Card card={selectedCard} />
+          {legal.some((a) => a.type === "play" && a.uid === sel.uid && (a as { target: Target | null }).target == null) ? (
+            <div className="ar-row">
+              <button className="ar-btn ar-btn-primary" onClick={() => void act(legal.find((a) => a.type === "play" && a.uid === sel.uid)!)}>Play {selectedCard.name}</button>
+              <button className="ar-btn ar-btn-ghost" onClick={() => setSel(null)}>Cancel</button>
+            </div>
+          ) : (
+            <p className="kz-preview-hint">Tap a glowing target</p>
+          )}
+        </div>
+      )}
       {log.length > 0 && (
         <ol className="kz-log" aria-label="What happened">
           {log.slice(0, 6).map((l, i) => <li key={i}>{l}</li>)}

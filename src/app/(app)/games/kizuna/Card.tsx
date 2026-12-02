@@ -18,17 +18,18 @@ export function keywordTip(k: string) {
 }
 
 /** A card in the hand, the deck builder or the collection. */
-export function Card({ card, playable, selected, onClick, small, count }: { card: CardDef; playable?: boolean; selected?: boolean; onClick?: () => void; small?: boolean; count?: number }) {
+export function Card({ card, playable, dim, selected, onClick, small, count }: { card: CardDef; playable?: boolean; dim?: boolean; selected?: boolean; onClick?: () => void; small?: boolean; count?: number }) {
   return (
     <button
       type="button"
-      className={`kz-card house-${card.house}${playable ? " playable" : ""}${selected ? " selected" : ""}${small ? " small" : ""} rarity-${card.rarity}`}
+      className={`kz-card house-${card.house}${playable ? " playable" : ""}${dim ? " dim" : ""}${selected ? " selected" : ""}${small ? " small" : ""} rarity-${card.rarity}`}
       onClick={onClick}
       title={[card.name, card.text, ...card.keywords.map(keywordTip)].filter(Boolean).join("\n")}
     >
       <span className="kz-cost" aria-label={`Costs ${card.cost} Bond`}>{card.cost}</span>
-      <CardArt id={card.id} name={card.name} />
+      <span className="kz-card-art"><CardArt id={card.id} name={card.name} /></span>
       <span className="kz-name">{card.name}</span>
+      <span className="kz-gem" aria-hidden />
       <span className="kz-text">
         {card.keywords.length > 0 && <b>{card.keywords.map((k) => k[0].toUpperCase() + k.slice(1)).join(" · ")}</b>}
         {card.text}

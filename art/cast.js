@@ -1,6 +1,6 @@
 // The eight people of Orvyn Arena (crates/arena/src/cast.rs says who they are).
 import { PROFILE, TAU, alpha, blob, mix, poly, ribbon, rng } from "./kit.js";
-import { SKIN, both, braid, folds, garment, locks, mass, panel, person } from "./people.js";
+import { FACE, SKIN, both, braid, folds, garment, locks, mass, panel, person } from "./people.js";
 
 const cap = (k, p) => {
   mass(k, [[-136, -96], [-138, -190], [-70, -268], [40, -290], [136, -250], [172, -150], [166, -50], [60, -140], [-60, -140]], p);
@@ -383,12 +383,18 @@ export const CAST = {
       ], this, { shine: 0.35 });
     },
     marks(k) {
+      // stubble: a soft cool tone over the jaw, with a few fine marks at its edge
+      k.clip(blob(FACE.broad), () => {
+        k.ctx.save();
+        k.ctx.globalAlpha = 0.2;
+        k.fill(blob([[-118, 96], [-96, 170], [-52, 222], [10, 236], [86, 214], [142, 150], [156, 80], [120, 112], [70, 168], [-6, 186], [-70, 150]]), "#3a3550");
+        k.ctx.restore();
+      });
       const r = rng("stubble");
-      for (let i = 0; i < 190; i++) {
-        const a = r.in(0.12, 1) * Math.PI * 0.95;
-        const d = r.in(0.8, 0.98);
-        const [x, y] = [4 + Math.cos(a) * 128 * d, 74 + Math.sin(a) * 148 * d];
-        if (Math.hypot(x + 46, (y - 162) * 1.5) > 40) k.line([[x, y], [x + 2, y + 6]], 2.6, alpha("#4d2f22", 0.65));
+      for (let i = 0; i < 36; i++) {
+        const a = r.in(0.2, 0.95) * Math.PI;
+        const [x, y] = [4 + Math.cos(a) * 124, 80 + Math.sin(a) * 138];
+        k.line([[x, y], [x + 1.5, y + 5]], 1.8, alpha("#4d2f22", 0.4));
       }
       k.cel(poly([[70, 64], [118, 50], [124, 74], [76, 88]]), { fill: "#f7f1e6", shade: "#c4b9a6", by: 5, line: 2.6 });
       k.line([[92, 58], [98, 81]], 3, "#b5a88f");
@@ -397,12 +403,14 @@ export const CAST = {
       const top = { fill: "#24231f", shade: "#0f0e0c" };
       const blue = { fill: "#7a8a4a", shade: "#3c4722" };
       const line = mix(this.skin, "#2a0f1c", 0.75);
-      const shade = mix(this.skin, "#7a3f5c", 0.42);
+      const shade = mix(mix(this.skin, "#d4607a", 0.3), "#5a2a4a", 0.16);
       // shoulders and arms
       both((m) => {
-        k.cel(blob(m([[190, 300], [330, 310], [450, 400], [490, 560], [500, 1000], [330, 1000], [310, 620], [220, 460]])), { fill: this.skin, shade, by: 30, ink: line, line: 4 });
-        k.line(m([[322, 430], [352, 520], [328, 640]]), 8, alpha(line, 0.7));
-        k.line(m([[300, 330], [372, 372], [408, 440]]), 6, alpha(line, 0.45));
+        // a rounded shoulder that narrows into the arm
+        k.cel(blob(m([[176, 292], [300, 294], [404, 334], [456, 410], [466, 520], [450, 1000], [318, 1000], [304, 660], [262, 520], [220, 430]])), { fill: this.skin, shade, by: 26, ink: line, line: 4 });
+        // where the shoulder meets the arm, and the line of the bicep
+        k.line(m([[300, 470], [356, 500], [410, 492]]), 5, alpha(line, 0.5), PROFILE.taper);
+        k.line(m([[330, 560], [346, 660], [336, 760]]), 5, alpha(line, 0.4), PROFILE.taper);
       });
       k.cel(poly([[-170, 290], ...[[-150, 420], [-70, 500], [8, 516], [90, 500], [166, 420]], [186, 290], [250, 310], [262, 460], [340, 640], [350, 1000], [-330, 1000], [-320, 640], [-246, 460], [-234, 310]]), { ...top, by: 34, line: 4 });
       k.line([[-110, 560], [-30, 620], [4, 640]], 8, "#4a473f");
@@ -420,7 +428,7 @@ export const CAST = {
         k.line([[0, -60], [0, 140], [0, 330]], 13, "#7c8894");
       }, { r: 0.4 });
       // the hand that holds it
-      const fist = { fill: this.skin, shade: mix(this.skin, "#7a3f5c", 0.42), by: 10, ink: mix(this.skin, "#2a0f1c", 0.75), line: 4 };
+      const fist = { fill: this.skin, shade: mix(mix(this.skin, "#d4607a", 0.3), "#5a2a4a", 0.16), by: 10, ink: mix(this.skin, "#2a0f1c", 0.75), line: 4 };
       k.cel(blob([[196, 408], [262, 360], [338, 384], [356, 452], [318, 520], [226, 520]]), fist);
       for (let i = 0; i < 4; i++) k.cel(blob([[190 + i * 2, 396 + i * 30], [246 + i, 382 + i * 30], [272, 402 + i * 30], [246, 424 + i * 30], [196 + i * 2, 424 + i * 30]]), { ...fist, by: 6 });
     },

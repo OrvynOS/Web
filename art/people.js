@@ -9,7 +9,7 @@ export const FACE = {
   broad: [[-116, -150], [-133, -60], [-124, -8], [-133, 44], [-126, 116], [-98, 190], [-54, 230], [0, 232], [76, 212], [134, 146], [152, 66], [154, -10], [144, -150], [20, -240]],
 };
 export const SKIN = { fair: "#ffe7d9", warm: "#f7d2b5", tan: "#d9a27c", pale: "#fbeeea" };
-const skinShade = (p) => p.skinShade ?? mix(p.skin, "#7a3f5c", 0.42);
+const skinShade = (p) => p.skinShade ?? mix(mix(p.skin, "#d4607a", 0.3), "#5a2a4a", 0.16);
 const skinInk = (p) => mix(p.skin, "#2a0f1c", 0.82);
 
 // ---------- Faces ----------
@@ -50,11 +50,25 @@ function eye(k, x, y, w, h, o, side) {
       c.globalAlpha = 0.8;
       k.fill(k.ellipse(ix, iy + ry * 0.86, rx * 0.66, ry * 0.46), mix(iris, "#ffffff", 0.62));
       c.restore();
+      // fine streaks from the pupil out, then a ring round the iris
+      c.save();
+      c.clip(k.ellipse(ix, iy, rx * 0.88, ry * 0.92));
+      for (let a = 0; a < 18; a++) {
+        const t = (a / 18) * Math.PI * 2;
+        const [cx, cy] = [Math.cos(t), Math.sin(t)];
+        k.line([[ix + cx * rx * 0.42, iy + cy * ry * 0.44], [ix + cx * rx * 0.86, iy + cy * ry * 0.9]], 1.6, alpha(mix(iris, "#ffffff", a % 2 ? 0.35 : 0), a % 2 ? 0.35 : 0.25));
+      }
+      c.restore();
+      c.save();
+      c.lineWidth = 2.2;
+      c.strokeStyle = alpha(mix(iris, "#05060c", 0.75), 0.9);
+      c.stroke(k.ellipse(ix, iy, rx * 0.88, ry * 0.92));
+      c.restore();
       k.fill(k.ellipse(ix, iy - ry * 0.02, rx * 0.4, ry * 0.42), "#07080f");
       // the lid's shadow
       c.save();
-      c.globalAlpha = 0.45;
-      k.fill(poly([...curve(top, 12), ...curve(top.map(([a, b]) => [a, b + h * 0.22]), 12).reverse()]), mix(skin, "#1b2240", 0.75));
+      c.globalAlpha = 0.5;
+      k.fill(poly([...curve(top, 12), ...curve(top.map(([a, b]) => [a, b + h * 0.26]), 12).reverse()]), mix(iris, "#0b0d1c", 0.72));
       c.restore();
       k.fill(k.ellipse(ix - rx * 0.4, iy - ry * 0.36, rx * 0.34, ry * 0.24, -0.35), "#ffffff");
       k.fill(k.ellipse(ix + rx * 0.42, iy + ry * 0.4, rx * 0.15, ry * 0.11), alpha("#ffffff", 0.95));
@@ -66,6 +80,8 @@ function eye(k, x, y, w, h, o, side) {
       k.fill(ribbon([[w * 0.46, up * 0.6 - H * 0.12], [w * 0.6, up - H * 0.22], [w * 0.7, up - H * 0.33]], lw * 0.5, PROFILE.taper), line);
     }
     k.line([[w * 0.52, up + 2], [w * 0.38, H * 0.31], [w * 0.1, H * 0.45]], 3.6, line);
+    // a touch of lower lash at the outer corner
+    if (lash > 0.7) k.fill(ribbon([[w * 0.3, H * 0.36], [w * 0.38, H * 0.44], [w * 0.42, H * 0.52]], 4, PROFILE.taper), alpha(line, 0.8));
     k.line([[-w * 0.34, -H * 0.52], [0, -H * 0.72], [w * 0.38, -H * 0.58 + up * 0.5]], 3, mix(skin, "#5b2c33", 0.62));
   }, { flip: side < 0 });
 }
@@ -104,6 +120,7 @@ function features(k, p) {
       g.addColorStop(1, alpha("#ff5f6a", 0));
       k.fill(k.ellipse(0, 0, 40 * a), g);
       k.ctx.restore();
+      for (let i = 0; i < 3; i++) k.line([[x - 18 * a + i * 14 * a, 98], [x - 26 * a + i * 14 * a, 108]], 2.4, alpha("#e0485a", 0.42));
     }
   const mx = -46;
   const my = male ? 158 : 146;
@@ -178,6 +195,13 @@ export function lock(k, pts, w, p, { shine = 0.42, tip, split = 2, long = false 
   const [l, r] = edges(full, w, long ? LONG : CLUMP);
   const path = poly([...l, ...[...r].reverse()]);
   const across = (i, u) => [lerp(l[i][0], r[i][0], u), lerp(l[i][1], r[i][1], u)];
+  // the same, at a point between two of the curve's points
+  const between = (t, u) => {
+    const x = clamp(t) * n;
+    const i = Math.min(n - 1, Math.floor(x));
+    const [a, b] = [across(i, u), across(i + 1, u)];
+    return [lerp(a[0], b[0], x - i), lerp(a[1], b[1], x - i)];
+  };
   const m = Math.round(n * 0.4);
   const dark = (l[m][0] - r[m][0]) * k.L[0] + (l[m][1] - r[m][1]) * k.L[1] < 0 ? 0 : 1;
   const u = (x) => (dark ? 1 - x : x);
@@ -193,27 +217,25 @@ export function lock(k, pts, w, p, { shine = 0.42, tip, split = 2, long = false 
   c.fillStyle = tip ? alpha(shade, 0.7) : shade;
   c.fill(poly([...full.map((_, i) => across(i, u(0))), ...full.map((_, i) => across(i, u(0.34 + 0.1 * Math.sin((i / n) * 5)))).reverse()]));
   if (shine && w > 24) {
-    c.fillStyle = p.hairLight ?? mix(base, "#ffffff", 0.6);
-    const blades = Math.max(3, Math.round(w / 13));
-    for (let b = 0; b < blades; b++) {
-      const mid = u(lerp(0.42, 0.94, (b + 0.5) / blades));
-      const half = (0.52 / blades) * 0.62;
-      const size = long ? 0.5 : 1;
-      const s = Math.max(0, Math.round(n * (shine - rnd.in(0.03, 0.1) * size)));
-      const e = Math.min(n, Math.round(n * (shine + rnd.in(0.04, 0.13) * size)));
-      const [top, low] = [[], []];
-      for (let i = s; i <= e; i++) {
-        const z = Math.sin((Math.PI * (i - s)) / Math.max(1, e - s)) * half;
-        top.push(across(i, mid - z));
-        low.unshift(across(i, mid + z));
-      }
-      if (top.length > 2) c.fill(poly([...top, ...low]));
+    // one smooth band of light across the clump, lens-shaped, with a gently waved lower edge
+    c.fillStyle = alpha(p.hairLight ?? mix(base, "#ffffff", 0.6), 0.85);
+    const size = long ? 0.6 : 1;
+    const [top, low] = [[], []];
+    const steps = 28;
+    for (let j = 0; j <= steps; j++) {
+      const q = lerp(0.16, 0.96, j / steps);
+      const bump = Math.sin((j / steps) * Math.PI);
+      const ts = shine - 0.028 * size + (1 - bump) * 0.024 * size + (j / steps) * 0.03 * size;
+      const te = shine + 0.03 * size - (1 - bump) * 0.026 * size + (j / steps) * 0.03 * size + Math.sin((j / steps) * Math.PI * 4) * 0.008 * size;
+      top.push(between(ts, u(q)));
+      low.unshift(between(te, u(q)));
     }
+    c.fill(poly([...top, ...low]));
   }
-  for (let i = 0; i < Math.round(w / 30); i++) {
-    const q = rnd.in(0.25, 0.8);
-    const from = Math.round(n * rnd.in(0.05, 0.4));
-    k.line(full.slice(from, Math.round(n * rnd.in(0.8, 0.95))).map((_, j) => across(from + j, q)), 2.4, alpha(ink, 0.6));
+  for (let i = 0; i < Math.round(w / 48); i++) {
+    const q = rnd.in(0.3, 0.75);
+    const from = Math.round(n * rnd.in(0.1, 0.4));
+    k.line(full.slice(from, Math.round(n * rnd.in(0.75, 0.9))).map((_, j) => across(from + j, q)), 1.8, alpha(ink, 0.4), PROFILE.taper);
   }
   c.restore();
   c.strokeStyle = ink;
@@ -275,7 +297,6 @@ export function neck(k, p) {
     const line = alpha(mix(p.skin, "#2a0f1c", 0.7), 0.75);
     k.line([[-6, 320], [-60, 310], [-150, 324]], 5, line, PROFILE.taper);
     k.line([[26, 320], [80, 308], [176, 322]], 5, line, PROFILE.taper);
-    k.line([[14 + 34 * n, 208], [38, 270], [24, 312]], 4, alpha(line, 0.45));
   });
 }
 
@@ -295,7 +316,7 @@ export function head(k, p) {
     p.front?.(l);
   });
   k.clip(face, () => {
-    k.fill(poly(curve([[152, -100], [120, 10], [116, 84], [70, 148], [-10, 192], [40, 260], [240, 180], [240, -100]], 12)), shade);
+    k.fill(poly(curve([[158, -100], [134, 6], [130, 78], [96, 136], [34, 184], [60, 260], [240, 180], [240, -100]], 12)), shade);
     const size = Math.hypot(k.ctx.getTransform().a, k.ctx.getTransform().b) / k.scale;
     k.put(k.shadowOf(fringe, shade), { dx: 5 * size, dy: 22 * size });
   });
@@ -346,6 +367,18 @@ export function person(k, p) {
   k.at(0, 0, () => p.back?.(k), { r });
   neck(k, p);
   p.body(k);
+  // the head shades the chest below it: soft, and only on what is already drawn
+  {
+    const c = k.ctx;
+    c.save();
+    c.globalCompositeOperation = "source-atop";
+    const g = c.createRadialGradient(10, 250, 20, 10, 300, 300);
+    g.addColorStop(0, "rgba(8, 6, 20, 0.34)");
+    g.addColorStop(1, "rgba(8, 6, 20, 0)");
+    c.fillStyle = g;
+    c.fillRect(-500, 120, 1000, 600);
+    c.restore();
+  }
   k.at(0, 0, () => head(k, p), { r });
   p.hold?.(k);
 }

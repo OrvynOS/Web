@@ -375,3 +375,151 @@
 .ar-shell .aid .btn:not(.btn-primary) { background: var(--ar-3); color: var(--ar-fg); }
 .ar-shell .aid input { background: var(--ar-2); color: var(--ar-fg); border: 1px solid var(--ar-line-2); }
 .ar-shell .aid .muted, .ar-shell .aid .faint { color: var(--ar-fg-2); }
+
+/* ---------- Kizuna, refined: readable cards, a calm board, clear leaders ---------- */
+.kz-match { gap: 8px; }
+.kz-top { min-height: 36px; }
+.kz-turn-pill { margin-left: auto; padding: 5px 14px; border-radius: 999px; font-size: 13px; font-weight: 800; letter-spacing: 0.02em; background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.8); }
+.kz-turn-pill.mine { background: #8bc8ff; color: #04121f; box-shadow: 0 0 22px rgba(139, 200, 255, 0.5); }
+.kz-turn-pill + .kz-turn { margin-left: 0; }
+/* leaders */
+.kz-leader { padding: 8px 16px 8px 8px; gap: 12px; border-radius: 20px; background: rgba(6, 9, 14, 0.72); backdrop-filter: blur(6px); border-color: rgba(255, 255, 255, 0.12); }
+.kz-leader img, .kz-leader .ar-art-fallback { width: 68px; height: 68px; border-radius: 16px; object-fit: cover; box-shadow: 0 0 0 2px var(--house); }
+.kz-leader-info { grid-template-columns: auto auto auto; column-gap: 14px; }
+.kz-leader-info b { font-size: 14px; }
+.kz-hp-big { font-size: 32px; position: relative; padding-left: 22px; }
+.kz-hp-big::before { content: ""; position: absolute; left: 0; top: 50%; width: 16px; height: 16px; margin-top: -8px; background: #ff7a66; clip-path: path("M8 15 1.5 8.5A4 4 0 0 1 8 3a4 4 0 0 1 6.5 5.5Z"); }
+.kz-bond { display: grid; gap: 3px; }
+.kz-bond > b { font-size: 15px; font-weight: 900; color: #8bc8ff; line-height: 1; }
+.kz-bond > b small { font-size: 11px; color: rgba(255, 255, 255, 0.55); font-weight: 700; }
+.kz-bond > span { display: flex; gap: 3px; flex-wrap: wrap; max-width: 120px; }
+.kz-bond i { width: 10px; height: 10px; transform: rotate(45deg); border-radius: 2px; }
+.kz-burst { width: 140px; height: 18px; }
+.kz-burst small { font-size: 10px; line-height: 18px; }
+.kz-deck { font-size: 11.5px; }
+/* the opponent's hand */
+.kz-opp-hand { align-items: center; padding-right: 4px; }
+.kz-back { width: 30px; height: 42px; border-radius: 6px; background: radial-gradient(circle at 50% 50%, rgba(139, 200, 255, 0.35) 0 5px, transparent 6px), radial-gradient(circle at 50% 50%, transparent 0 9px, rgba(139, 200, 255, 0.4) 10px 11px, transparent 12px), #0d1520; border: 1px solid rgba(139, 200, 255, 0.35); margin-left: -16px; box-shadow: -2px 0 6px rgba(0, 0, 0, 0.5); }
+.kz-back:first-child { margin-left: 0; }
+.kz-back::after { display: none; }
+.kz-opp-count { margin-left: 10px; font-weight: 900; font-size: 15px; color: rgba(255, 255, 255, 0.8); }
+/* the board */
+.kz-board { gap: 12px; }
+.kz-slot { width: clamp(84px, 9.4vw, 126px); border: 1px solid rgba(255, 255, 255, 0.07); background: rgba(255, 255, 255, 0.02); border-radius: 14px; }
+.kz-board.dropping .kz-slot { border: 1px dashed rgba(139, 200, 255, 0.55); background: rgba(139, 200, 255, 0.06); }
+.kz-unit { width: clamp(84px, 9.4vw, 126px); border-radius: 14px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55); transition: transform 0.15s, box-shadow 0.15s; }
+.kz-unit-art { border-radius: 12px; }
+.kz-unit-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 50%, rgba(0, 0, 0, 0.85)); }
+.kz-unit-name { bottom: 24px; font-size: 11px; z-index: 1; }
+.kz-unit .kz-stats { bottom: -10px; z-index: 2; }
+.kz-stats i { width: 30px; height: 30px; font-size: 15px; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6); }
+.kz-atk { clip-path: polygon(50% 0, 100% 30%, 86% 100%, 14% 100%, 0 30%); border-radius: 0 !important; border: 0 !important; background: #f4f6f8 !important; }
+.kz-hp { border-color: #04121f !important; }
+.kz-kws i { font-size: 8.5px; background: color-mix(in srgb, var(--house) 30%, #000); }
+/* the hand */
+.kz-hand { padding: 4px 0 18px; }
+.kz-hand-slot { margin: 0 -10px; }
+.kz-hand-slot:hover { transform: translateY(-34px) scale(1.12); }
+.kz-card { width: clamp(118px, 10.4vw, 150px); border-radius: 14px; display: grid; grid-template-rows: 54% auto 1fr; background: linear-gradient(180deg, #121821, #0a0d12); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.06); transition: transform 0.15s, box-shadow 0.15s, filter 0.15s; }
+.kz-card-art { position: relative; display: block; overflow: hidden; border-bottom: 2px solid var(--house); }
+.kz-card-art img, .kz-card-art .ar-art-fallback { width: 100%; height: 100%; object-fit: cover; }
+.kz-card .kz-name { padding: 6px 8px 0; font-size: 12.5px; line-height: 1.15; }
+.kz-card .kz-text { padding: 3px 8px 24px; font-size: 10.5px; line-height: 1.3; color: rgba(255, 255, 255, 0.82); }
+.kz-card .kz-text b { font-size: 9.5px; margin-bottom: 1px; }
+.kz-card .kz-cost { top: 6px; left: 6px; width: 30px; height: 30px; font-size: 15px; border: 2px solid #04121f; box-shadow: 0 0 0 2px #8bc8ff, 0 3px 10px rgba(0, 0, 0, 0.7); }
+.kz-card .kz-stats i { width: 26px; height: 26px; font-size: 13px; }
+.kz-gem { position: absolute; right: 8px; top: calc(54% - 6px); width: 12px; height: 12px; transform: rotate(45deg); border: 2px solid #0a0d12; background: rgba(255, 255, 255, 0.25); }
+.kz-card.rarity-rare .kz-gem { background: #8bc8ff; }
+.kz-card.rarity-epic .kz-gem { background: #ffffff; box-shadow: 0 0 8px #8bc8ff; }
+.kz-card.rarity-legendary .kz-gem { background: #ffffff; box-shadow: 0 0 12px #ffffff; }
+.kz-card.dim { filter: brightness(0.62) saturate(0.7); }
+.kz-card.playable { box-shadow: 0 0 0 2px #8bc8ff, 0 0 22px rgba(139, 200, 255, 0.5), 0 10px 26px rgba(0, 0, 0, 0.6); }
+/* actions and the log */
+.kz-actions .ar-btn { min-height: 44px; }
+.kz-end { min-width: 140px; font-size: 15px; }
+.kz-end.nudge { animation: kz-nudge 1.6s infinite; }
+@keyframes kz-nudge { 50% { box-shadow: 0 0 0 4px rgba(139, 200, 255, 0.25), 0 0 26px rgba(139, 200, 255, 0.6); } }
+.kz-log { left: auto; right: 16px; top: 22%; transform: none; background: rgba(6, 9, 14, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 10px 12px; gap: 6px; max-width: 230px; backdrop-filter: blur(6px); }
+.kz-log li { font-size: 12px; }
+@media (max-width: 720px) {
+  .kz-leader { padding: 6px 10px 6px 6px; gap: 8px; }
+  .kz-leader img, .kz-leader .ar-art-fallback { width: 46px; height: 46px; border-radius: 12px; }
+  .kz-leader-info { column-gap: 8px; }
+  .kz-hp-big { font-size: 22px; padding-left: 16px; }
+  .kz-hp-big::before { transform: scale(0.75); left: -2px; }
+  .kz-burst { width: 86px; }
+  .kz-slot, .kz-unit { width: 17.6vw; }
+  .kz-board { gap: 4px; }
+  .kz-stats i { width: 24px; height: 24px; font-size: 12px; }
+  .kz-card { width: 27vw; }
+  .kz-card .kz-text { display: none; }
+  .kz-card { grid-template-rows: 64% auto 1fr; }
+  .kz-hand-slot { margin: 0 calc(-2.2vw * var(--n, 5) / 3); }
+  .kz-hand-slot:hover { transform: translateY(-18px) scale(1.06); }
+  .kz-back { width: 20px; height: 28px; margin-left: -12px; }
+  .kz-turn-pill { font-size: 12px; padding: 4px 10px; }
+}
+/* the hand always fits: the more cards, the more they overlap */
+.kz-match { grid-template-columns: minmax(0, 1fr); }
+.kz-hand { --cw: clamp(118px, 10.4vw, 150px); max-width: 100%; }
+.kz-hand-slot { margin: 0 min(-6px, calc((min(94vw, 1240px) / var(--n, 5) - var(--cw)) / 2)); }
+.kz-card .kz-stats { justify-content: flex-start; gap: 4px; left: 6px; right: auto; bottom: 6px; }
+.kz-card .kz-kind { right: auto; left: 8px; bottom: 9px; }
+@media (max-width: 720px) {
+  .kz-hand { --cw: 27vw; }
+  .kz-hand-slot { margin: 0 min(-4px, calc((96vw / var(--n, 5) - var(--cw)) / 2)); }
+  .kz-side { flex-wrap: wrap; }
+  .kz-side.me .kz-actions { width: 100%; justify-content: space-between; flex-wrap: nowrap; }
+  .kz-side.me .kz-actions .ar-btn { flex: 1; min-width: 0; padding: 0 10px; font-size: 14px; }
+  .kz-leader { max-width: 100%; }
+  .kz-top { flex-wrap: nowrap; }
+}
+/* the card you're about to play, big enough to read (touch screens, and when it needs a target) */
+.kz-preview { position: absolute; left: 50%; bottom: calc(clamp(118px, 10.4vw, 150px) * 1.4 + 30px); transform: translateX(-50%); z-index: 5; display: grid; justify-items: center; gap: 10px; pointer-events: none; animation: kz-pop 0.18s ease-out both; }
+.kz-preview > * { pointer-events: auto; }
+.kz-preview .kz-card { width: 200px; cursor: default; }
+.kz-preview .kz-card .kz-text { font-size: 13px; display: block; }
+.kz-preview-hint { margin: 0; padding: 6px 14px; border-radius: 999px; background: rgba(6, 9, 14, 0.8); font-size: 13px; font-weight: 700; }
+@keyframes kz-pop { from { opacity: 0; transform: translate(-50%, 12px) scale(0.96); } }
+@media (min-width: 721px) { .kz-preview { left: auto; right: 24px; bottom: 50%; transform: translateY(50%); } @keyframes kz-pop { from { opacity: 0; } } }
+@media (max-width: 720px) { .kz-hand { --cw: 24vw; } .kz-preview { bottom: calc(24vw * 1.4 + 24px); } .kz-preview .kz-card { width: 58vw; grid-template-rows: 56% auto 1fr; } }
+.kz-hand .kz-card { width: var(--cw); }
+@media (max-width: 720px) { .kz-hand-slot { transform: translateY(calc(var(--lift) * 0.6)); } .kz-hand { padding-left: 2vw; padding-right: 2vw; } }
+
+/* ---------- Ace: guidance and phone controls ---------- */
+.ace-corner { position: absolute; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 8px 18px 8px 12px; border-radius: 999px; background: rgba(4, 8, 14, 0.72); backdrop-filter: blur(6px); color: #fff; pointer-events: none; animation: ace-in 0.2s ease-out; }
+.ace-corner span { display: grid; font-size: 13px; color: rgba(255, 255, 255, 0.7); font-variant-numeric: tabular-nums; }
+.ace-corner b { font-size: 17px; color: #fff; text-transform: capitalize; }
+.ace-corner.s1 svg { color: #8bc8ff; }
+.ace-corner.s2 { background: rgba(255, 122, 102, 0.85); }
+.ace-corner.s2 span { color: rgba(0, 0, 0, 0.7); }
+.ace-corner.s2 b, .ace-corner.s2 svg { color: #000; }
+.ace-wrong { position: absolute; top: 34%; left: 50%; transform: translateX(-50%); padding: 12px 26px; border-radius: 16px; background: #ff7a66; color: #000; font-size: clamp(22px, 4vw, 34px); font-weight: 900; letter-spacing: 0.02em; text-transform: uppercase; pointer-events: none; animation: ace-blink 0.8s infinite; }
+@keyframes ace-blink { 50% { opacity: 0.55; } }
+@keyframes ace-in { from { opacity: 0; transform: translate(-50%, -6px); } }
+/* phones: the speed sits above the pedals, never under them */
+.ace-race.touch .ace-hud-bottom { bottom: auto; top: calc(max(12px, env(safe-area-inset-top)) + 112px); right: 12px; }
+.ace-race.touch .ace-speedo b { font-size: 34px; }
+.ace-race.touch .ace-nitro { width: 120px; }
+.ace-race.touch .ace-corner { top: auto; bottom: 200px; }
+.ace-steer-zone { position: absolute; left: 0; top: 30%; bottom: 0; width: 48%; touch-action: none; z-index: 1; }
+.ace-steer-hint { position: absolute; left: 24px; bottom: max(28px, env(safe-area-inset-bottom)); padding: 10px 16px; border-radius: 999px; border: 1px dashed rgba(255, 255, 255, 0.35); color: rgba(255, 255, 255, 0.7); font-size: 13px; font-weight: 700; background: rgba(0, 0, 0, 0.25); }
+.ace-knob { position: fixed; width: 150px; height: 56px; margin: -28px 0 0 -75px; border-radius: 999px; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 255, 255, 0.3); pointer-events: none; }
+.ace-knob i { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(139, 200, 255, 0.85); box-shadow: 0 0 18px rgba(139, 200, 255, 0.7); }
+.ace-race.touch .ace-touch { z-index: 2; pointer-events: none; justify-content: flex-end; flex-direction: column; align-items: flex-end; gap: 10px; }
+.ace-race.touch .ace-touch-steer { position: absolute; left: 16px; top: calc(max(12px, env(safe-area-inset-top)) + 78px); }
+.ace-race.touch .ace-touch-pedals { flex-wrap: wrap; justify-content: flex-end; max-width: 50vw; }
+.ace-touch .brake { width: 88px !important; height: 88px !important; background: rgba(255, 255, 255, 0.16); }
+.ace-touch .brake:active { background: rgba(255, 122, 102, 0.55); }
+.ace-race.touch .ace-touch { top: 0; }
+.ace-race.touch .ace-hud-bottom { top: calc(max(12px, env(safe-area-inset-top)) + 160px); }
+.ace-race.touch .ace-touch-steer { top: calc(max(12px, env(safe-area-inset-top)) + 84px); flex-direction: column; align-items: flex-start; }
+/* Ace: the steps to a race */
+.ace-steps { display: flex; gap: 6px; list-style: none; margin: 0 0 4px; padding: 0; flex-wrap: wrap; }
+.ace-steps li { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 999px; background: var(--ar-1, rgba(255, 255, 255, 0.04)); color: var(--ar-fg-3, rgba(255, 255, 255, 0.5)); font-size: 13px; font-weight: 700; }
+.ace-steps i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 12px; background: rgba(255, 255, 255, 0.08); }
+.ace-steps li.on { color: var(--ar-fg, #fff); background: rgba(139, 200, 255, 0.12); }
+.ace-steps li.on i { background: #8bc8ff; color: #04121f; }
+.ace-steps li.done i { background: rgba(139, 200, 255, 0.35); color: #fff; }
+.kz-leaders { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 980px; }
+@media (max-width: 720px) { .kz-leaders { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

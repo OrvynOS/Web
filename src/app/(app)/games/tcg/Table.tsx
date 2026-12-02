@@ -114,7 +114,7 @@ export function Table({ id, onExit }: { id: string; onExit: () => void }) {
         const movable = own && myTurn && can.has(u.uid);
         const label = `${c?.name}, ${u.power} power${movable ? ", can move" : ""}. ${c?.text ?? ""}`;
         // eslint-disable-next-line @next/next/no-img-element
-        const inner = <><img src={`/arena/tcg/${u.card}.webp`} alt="" draggable={false} /><span>{c?.name}</span><b>{u.power}</b></>;
+        const inner = <><img src={`/arena/tcg/${u.card}.webp`} alt="" draggable={false} /><span>{c?.name}</span><b>{u.power}</b>{movable && <i className="tc-move-tag">Move</i>}</>;
         return movable ? (
           <button key={u.uid} type="button" className={`tc-unit own move${sel === u.uid ? " selected" : ""}`} aria-pressed={sel === u.uid} aria-label={label} title={label} onClick={() => pick(u.uid)}>{inner}</button>
         ) : (
@@ -125,9 +125,10 @@ export function Table({ id, onExit }: { id: string; onExit: () => void }) {
   );
 
   const Score = ({ seat, side }: { seat: number; side: Side }) => (
-    <div className={`tc-score${g.active === seat && !g.over ? " active" : ""}`}>
+    <div className={`tc-score${g.active === seat && !g.over ? " active" : ""}${seat === me ? " me" : ""}`}>
       <div><b>{name(seat)}</b><span>{side.handCount} in hand · {side.deck} in deck</span></div>
       <div className="tc-signal"><b>{side.signal}</b><span>/{tcg.target} signal</span></div>
+      <span className="tc-meter" aria-hidden><i style={{ width: `${Math.min(100, (side.signal / tcg.target) * 100)}%` }} /></span>
     </div>
   );
 
@@ -150,12 +151,12 @@ export function Table({ id, onExit }: { id: string; onExit: () => void }) {
           const spot = spots.find((x) => x.node === n);
           const state = a > b ? "ahead" : b > a ? "behind" : "tied";
           return (
-            <section key={n} className={`tc-node ${state}${spot ? " open" : ""}`} aria-label={`Node ${n + 1}, worth ${value}. You have ${a}, they have ${b}.`}>
+            <section key={n} className={`tc-node ${state}${spot ? " open" : ""}`} aria-label={`Node ${n + 1}, worth ${value}. You have ${a}, they have ${b}.`} onClick={() => spot && !busy && void act(spot)}>
               <Units units={theirs.board[n]} own={false} />
-              <button type="button" className="tc-value" disabled={!spot || busy} aria-label={spot ? `${spot.type === "play" ? "Play" : "Move"} to node ${n + 1}` : `Node ${n + 1}`} onClick={() => spot && void act(spot)}>
-                <span>{b}</span>
-                <b>{spot ? (spot.type === "play" ? "Play" : "Move") : `+${value}`}</b>
-                <span>{a}</span>
+              <button type="button" className="tc-value" disabled={!spot || busy} aria-label={spot ? `${spot.type === "play" ? "Play" : "Move"} to node ${n + 1}` : `Node ${n + 1}`} onClick={(e) => { e.stopPropagation(); if (spot) void act(spot); }}>
+                <span className="tc-them" title="Their power here">{b}</span>
+                <b>{spot ? (spot.type === "play" ? "Play here" : "Move here") : <>+{value}<small>signal</small></>}</b>
+                <span className="tc-you" title="Your power here">{a}</span>
               </button>
               <Units units={mine.board[n]} own />
             </section>
@@ -164,11 +165,11 @@ export function Table({ id, onExit }: { id: string; onExit: () => void }) {
       </div>
       <Score seat={me} side={mine} />
       <div className="tc-controls">
-        <span className="tc-energy" aria-label={`${mine.energy} energy`}><b>{mine.energy}</b> energy</span>
+        <span className="tc-energy" aria-label={`${mine.energy} energy`}><b>{mine.energy}</b><span className="tc-gems">{Array.from({ length: Math.min(10, mine.energy) }, (_, i) => <i key={i} />)}</span> energy</span>
         <span className="tc-hint" aria-live="polite">{error ?? (g.over ? "" : !myTurn ? (v.seat == null ? "Watching" : `${name(1 - me)}'s turn`) : sel != null ? "Choose a node" : "Choose a card, or a drone to move")}</span>
         <button className="ar-btn ar-btn-primary" disabled={!myTurn || busy} onClick={() => void act({ type: "endTurn" })}>End turn</button>
       </div>
-      <div className="tc-hand" role="group" aria-label="Your hand">
+      <div className="tc-hand" role="group" aria-label="Your hand" style={{ "--n": mine.hand?.length ?? 0 } as React.CSSProperties}>
         {(mine.hand ?? []).map((h) => {
           const c = defs.get(h.card);
           return c && <TcgCard key={h.uid} card={c} selected={sel === h.uid} dim={!myTurn || !can.has(h.uid)} onClick={() => pick(h.uid)} />;

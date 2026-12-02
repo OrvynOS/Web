@@ -46,6 +46,49 @@ interface Hud {
   best: number | null;
   finished: number | null;
   tags: { slot: number; x: number; y: number; name: string }[];
+  /** The next corner worth calling, and whether we're going the wrong way. */
+  guide: { turn: "left" | "right" | null; sharp: 0 | 1 | 2; dist: number; wrong: boolean };
+}
+
+/**
+ * Where the track goes next, from the car: the first real corner in the next 180 m (how sharp, how
+ * far), and whether the car points against the track. Heading grows clockwise from above, and the
+ * track's direction is atan2(dz, dx), so a growing angle is a right turn.
+ */
+function guideFor(track: TrackView, f: CarFrame, wrongFor: { since: number | null }, now: number): Hud["guide"] {
+  const n = track.line.length / 3;
+  const pt = (i: number) => {
+    const j = ((i % n) + n) % n;
+    return [track.line[j * 3], track.line[j * 3 + 2]] as const;
+  };
+  const dir = (i: number) => {
+    const [a, b] = [pt(i), pt(i + 3)];
+    return Math.atan2(b[1] - a[1], b[0] - a[0]);
+  };
+  const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  const s = ((f.progress % track.length) + track.length) % track.length;
+  const at = Math.floor(s / 4);
+  // the wrong way: pointing more than ~110 degrees off the track, moving, for over a second
+  const off = Math.abs(wrap(f.heading - dir(at)));
+  if (off > 1.9 && Math.abs(f.speed) > 3) wrongFor.since ??= now;
+  else wrongFor.since = null;
+  const wrong = wrongFor.since != null && now - wrongFor.since > 1000;
+  // corners: how much the track turns over 80 m, looked at from 8 m to 180 m ahead
+  for (let k = 2; k <= 45; k += 1) {
+    const bend = wrap(dir(at + k + 20) - dir(at + k));
+    if (Math.abs(bend) > 0.5) {
+      // how far it turns in all, once it starts: a long sweep and a hairpin both count in full
+      let total = bend;
+      for (let j = k + 20; j <= k + 60; j += 4) {
+        const more = wrap(dir(j + 4) - dir(j));
+        if (Math.sign(more) !== Math.sign(bend) || Math.abs(more) < 0.02) break;
+        total += more;
+      }
+      const a = Math.abs(total);
+      return { turn: bend > 0 ? "right" : "left", sharp: a > 1.9 ? 2 : a > 1.0 ? 1 : 0, dist: Math.round((k * 4) / 10) * 10, wrong };
+    }
+  }
+  return { turn: null, sharp: 0, dist: 0, wrong };
 }
 
 export function Race(props: Props) {
@@ -129,6 +172,7 @@ export function Race(props: Props) {
       let lastSend = 0;
       let beeped = -1;
       const braking: boolean[] = list.map(() => false);
+      const wrongFor = { since: null as number | null };
       // joining (or rejoining) a race that's already running: drive our car through what the
       // server has from us so far, and pick up the clock from there
       if (joined) {
@@ -290,6 +334,7 @@ export function Race(props: Props) {
           best: mine?.bestLap ?? null,
           finished: mine?.finished ?? null,
           tags,
+          guide: mine && tick >= COUNTDOWN && mine.finished == null ? guideFor(track, mine, wrongFor, now) : { turn: null, sharp: 0, dist: 0, wrong: false },
         });
         drawDots(track, frames, focus);
         // solo: when we cross the line, send our inputs for the server to replay
@@ -361,10 +406,17 @@ export function Race(props: Props) {
   }, []);
 
   const setTouch = (patch: Partial<Controls["touch"]>) => Object.assign(controls.current.touch, patch);
+  const [autoGas, setAutoGas] = useState(true);
+  useEffect(() => {
+    if (touch) setTouch({ throttle: autoGas });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoGas, touch]);
+  const [knob, setKnob] = useState<{ x: number; y: number; dx: number } | null>(null);
+  const steerFrom = useRef<number | null>(null);
   const countdown = hud && hud.tick < COUNTDOWN ? Math.ceil((COUNTDOWN - hud.tick) / HZ) : null;
 
   return (
-    <div className="ace-race">
+    <div className={`ace-race${touch ? " touch" : ""}`}>
       <canvas ref={canvas} className="ace-canvas" />
       {hud?.tags.map((t) => (
         <span key={t.slot} className="ace-tag" style={{ transform: `translate(${t.x}px, ${t.y}px)` }}>{t.name}</span>
@@ -400,6 +452,17 @@ export function Race(props: Props) {
           <span>Nitro</span>
         </div>
       </div>
+      {hud?.guide.wrong && !result && <div className="ace-wrong" role="alert">Wrong way</div>}
+      {hud?.guide.turn && !hud.guide.wrong && !result && hud.guide.dist <= 150 && (
+        <div className={`ace-corner ${hud.guide.turn} s${hud.guide.sharp}`} aria-live="polite">
+          <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden>
+            {hud.guide.turn === "left"
+              ? <path d={hud.guide.sharp === 2 ? "M34 40V20a10 10 0 0 0-20 0v4M8 18l6 7 6-7" : "M30 40V22c0-6-4-10-10-10H12M18 6l-7 6 7 6"} fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+              : <path d={hud.guide.sharp === 2 ? "M14 40V20a10 10 0 0 1 20 0v4M40 18l-6 7-6-7" : "M18 40V22c0-6 4-10 10-10h8M30 6l7 6-7 6"} fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />}
+          </svg>
+          <span><b>{hud.guide.sharp === 2 ? "Hairpin" : hud.guide.sharp === 1 ? "Sharp" : "Easy"} {hud.guide.turn}</b>{hud.guide.dist > 0 ? `${hud.guide.dist} m` : "now"}</span>
+        </div>
+      )}
       {countdown != null && countdown > 0 && <div className="ace-count" key={countdown}>{countdown}</div>}
       {hud && hud.tick >= COUNTDOWN && hud.tick < COUNTDOWN + 50 && <div className="ace-count go">GO</div>}
       {status && !result && <div className="ace-status">{status}</div>}
@@ -416,15 +479,43 @@ export function Race(props: Props) {
           </div>
         </div>
       )}
+      {touch && !result && !tilt && (
+        <div
+          className="ace-steer-zone"
+          aria-label="Steer: drag left or right"
+          onPointerDown={(e) => {
+            (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+            steerFrom.current = e.clientX;
+            setKnob({ x: e.clientX, y: e.clientY, dx: 0 });
+          }}
+          onPointerMove={(e) => {
+            if (steerFrom.current == null) return;
+            const dx = Math.max(-64, Math.min(64, e.clientX - steerFrom.current));
+            setTouch({ steer: dx / 64 });
+            setKnob((k) => (k ? { ...k, dx } : k));
+          }}
+          onPointerUp={() => {
+            steerFrom.current = null;
+            setTouch({ steer: 0 });
+            setKnob(null);
+          }}
+          onPointerCancel={() => {
+            steerFrom.current = null;
+            setTouch({ steer: 0 });
+            setKnob(null);
+          }}
+        >
+          {knob ? (
+            <span className="ace-knob" style={{ left: knob.x, top: knob.y }}><i style={{ transform: `translateX(${knob.dx}px)` }} /></span>
+          ) : (
+            <span className="ace-steer-hint">Drag to steer</span>
+          )}
+        </div>
+      )}
       {touch && !result && (
         <div className="ace-touch">
           <div className="ace-touch-steer">
-            {!tilt && (
-              <>
-                <button aria-label="Left" onPointerDown={() => setTouch({ steer: -1 })} onPointerUp={() => setTouch({ steer: 0 })} onPointerLeave={() => setTouch({ steer: 0 })} onPointerCancel={() => setTouch({ steer: 0 })}>◀</button>
-                <button aria-label="Right" onPointerDown={() => setTouch({ steer: 1 })} onPointerUp={() => setTouch({ steer: 0 })} onPointerLeave={() => setTouch({ steer: 0 })} onPointerCancel={() => setTouch({ steer: 0 })}>▶</button>
-              </>
-            )}
+            <button className={`ace-touch-small${autoGas ? " sky" : ""}`} aria-pressed={autoGas} onClick={() => setAutoGas((a) => !a)}>{autoGas ? "Auto gas" : "Gas off"}</button>
             <button
               className="ace-touch-small"
               onClick={async () => {
@@ -440,8 +531,8 @@ export function Race(props: Props) {
           <div className="ace-touch-pedals">
             <button aria-label="Drift" className="ace-touch-small" onPointerDown={() => setTouch({ drift: true })} onPointerUp={() => setTouch({ drift: false })} onPointerLeave={() => setTouch({ drift: false })}>Drift</button>
             <button aria-label="Nitro" className="ace-touch-small sky" onPointerDown={() => setTouch({ nitro: true })} onPointerUp={() => setTouch({ nitro: false })} onPointerLeave={() => setTouch({ nitro: false })}>Nitro</button>
-            <button aria-label="Brake" onPointerDown={() => setTouch({ brake: true })} onPointerUp={() => setTouch({ brake: false })} onPointerLeave={() => setTouch({ brake: false })}>Brake</button>
-            <button aria-label="Accelerate" className="go" onPointerDown={() => setTouch({ throttle: true })} onPointerUp={() => setTouch({ throttle: false })} onPointerLeave={() => setTouch({ throttle: false })}>Go</button>
+            <button aria-label="Brake" className="brake" onPointerDown={() => setTouch({ brake: true, throttle: false })} onPointerUp={() => setTouch({ brake: false, throttle: autoGas })} onPointerLeave={() => setTouch({ brake: false, throttle: autoGas })}>Brake</button>
+            {!autoGas && <button aria-label="Accelerate" className="go" onPointerDown={() => setTouch({ throttle: true })} onPointerUp={() => setTouch({ throttle: false })} onPointerLeave={() => setTouch({ throttle: false })}>Go</button>}
           </div>
         </div>
       )}
