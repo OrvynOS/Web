@@ -1265,3 +1265,42 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 /* Finance's tabs */
 .fi-tabs { margin: 0 0 4px; background: var(--surface-1); }
 .fi-tabs button { height: 36px; padding: 0 16px; font-size: 14px; }
+
+/* Finance tabs, tidied: Earn */
+.nb-hero .en-lede { flex: 1 0 100%; margin: 0; color: rgba(255, 255, 255, 0.62); font-size: 13px; }
+.en-risks { gap: 10px; }
+.en-risks h2 { font-size: 16px; }
+.en-risk-list { list-style: none; padding: 0 !important; display: grid !important; gap: 8px 20px !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); font-size: 13.5px; color: var(--fg-2); }
+.en-risk-list li { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.en-risk-list b { display: block; color: var(--fg); margin-bottom: 2px; }
+.en-risks > .faint { font-size: 12.5px; margin: 0; }
+/* Finance tabs, tidied: Card and account */
+.pv { display: grid; gap: var(--gap); }
+.pv-head.nb-hero { align-items: center; }
+.pv-head.nb-hero h2 { color: #fff; font-size: 18px; }
+.pv-head.nb-hero p { margin: 0; color: rgba(255, 255, 255, 0.62); font-size: 13.5px; }
+.pv-soon { padding: 3px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #fff; font-size: 12px; font-weight: 600; }
+.pv-head.nb-hero .pv-total span, .pv-head.nb-hero .pv-kinds dt { color: rgba(255, 255, 255, 0.62); }
+.pv-head.nb-hero .pv-total b { color: #fff; }
+.pv-head.nb-hero .pv-kinds div { background: rgba(255, 255, 255, 0.08); padding: 10px 14px; }
+.pv-head.nb-hero .pv-kinds dd { color: #fff; font-size: 16px; }
+.pv-product { gap: 14px; }
+.pv-product h3 { font-size: 16px; }
+.pv-stage { height: 230px; }
+.pv-stage .oc { height: calc(100% - 40px); }
+.pv-dot { width: 30px; height: 30px; border-width: 8px; }
+.pv-account { height: auto; min-height: 0; padding: 16px 18px; gap: 14px; background: var(--surface-2); color: var(--fg); }
+.pv-acct-top span { color: var(--fg-2); font-size: 13px; }
+.pv-acct-top b { font-size: 26px; }
+.pv-account dl div { font-size: 13.5px; }
+.pv-account dt { color: var(--fg-2); }
+.pv-choice > span, .pv-try > span { font-size: 12.5px; }
+.pv-choice > div { padding: 3px; gap: 2px; }
+.pv-choice button { min-height: 30px; font-size: 13px; }
+.pv-choice button[aria-pressed="true"] { background: var(--surface-1); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+.pv-from select { height: 36px; font-size: 13.5px; }
+.pv-try > div { gap: 6px; }
+.pv-try .btn { min-height: 44px; padding: 6px; border-radius: 12px; font-size: 13px; background: var(--surface-2); }
+.pv-log { min-height: 0; }
+.pv-log h3 { font-size: 16px; }
+.en-who .logo-pair { min-width: 47px; }

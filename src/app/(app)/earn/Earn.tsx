@@ -128,7 +128,7 @@ export function Earn({ embedded = false }: { embedded?: boolean }) {
       )}
       <section className="nb-hero">
         <div className="nb-balance">
-          <span className="nb-label">In Earn</span>
+          <span className="nb-label">In Earn <span className="nb-coins"><PlatformLogo id="usdc" size={16} /><PlatformLogo id="eth" size={16} /></span></span>
           {/* a balance that couldn't be read is never shown as zero */}
           <b>{!accountId ? "$0.00" : money(data?.total)}</b>
           {accountId && data && data.total == null && <span>Couldn&apos;t read all of your balance. Your money is still in the vaults.</span>}
@@ -144,8 +144,8 @@ export function Earn({ embedded = false }: { embedded?: boolean }) {
           <span className="en-via"><PlatformLogo id="morpho" size={16} label /><span>on</span><PlatformLogo id="base" size={16} label /><PlatformLogo id="ethereum" size={16} label /></span>
           {!accountId && <button type="button" className="btn btn-sky" disabled={busy} onClick={() => signIn().catch(() => undefined)}>Sign in</button>}
         </div>
+        <p className="en-lede">Lend USDC or ETH through Morpho vaults, straight from your wallet. Orvyn never holds your money and takes no fee. Rates are the past 30 days, after the vault&apos;s fees.</p>
       </section>
-      <p className="faint en-lede">Lend USDC or ETH through Morpho vaults. Your money goes straight from your wallet to the vault. Orvyn never holds it, and takes no fee. Rates are the past 30 days, after the vault&apos;s fees.</p>
 
       {data && !anyOpen && <p className="notice">Deposits aren&apos;t open yet. You can look at the vaults now, and withdrawals are always open.</p>}
       {!data && !failed && <div className="empty"><span>Loading Earn…</span></div>}
@@ -225,7 +225,7 @@ export function Earn({ embedded = false }: { embedded?: boolean }) {
       {data && (
         <section className="card en-risks">
           <h2 className="h-ic"><TitleIcon n="alert" />What could go wrong</h2>
-          <ul>
+          <ul className="en-risk-list">
             <li><b>You could lose money.</b> Bad loans, code bugs, wrong price data, a curator&apos;s poor decisions or USDC losing its $1 value could cost you some or all of it.</li>
             <li><b>ETH&apos;s price moves.</b> ETH vaults earn in ETH. If ETH&apos;s price falls, what you have is worth fewer dollars, even when the vault earns.</li>
             <li><b>You may have to wait.</b> The vaults lend most of their money out. If too many people withdraw at once, you may have to wait for borrowers to repay.</li>

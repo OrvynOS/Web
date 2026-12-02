@@ -37,10 +37,10 @@ export function Preview() {
 
   return (
     <section className="pv" aria-labelledby="pv-title">
-      <div className="card pv-head">
+      <div className="nb-hero pv-head">
         <div>
-          <div className="mk-top"><h2 id="pv-title">Card and multi-currency account</h2><span className="chip">Coming soon</span></div>
-          <p className="muted">Try them with sample money and prices. Nothing here uses your own money, and the details could change before launch.</p>
+          <div className="mk-top"><h2 id="pv-title">Card and multi-currency account</h2><span className="pv-soon">Coming soon</span></div>
+          <p>Try them with sample money and prices. Nothing here uses your own money, and the details could change before launch.</p>
         </div>
         <div className="pv-total"><span>Sample total</span><b>{dollars(total(demo))}</b></div>
         <dl className="pv-kinds">
