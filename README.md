@@ -29,7 +29,7 @@ One Next.js app, one Render web service (`orvyn-web` in Infra's render.yaml), th
 | Host | What it serves | Code |
 |---|---|---|
 | `orvyn.cash` | The landing and the brand page | `src/app/(site)`, `src/site` |
-| `app.orvyn.cash` | The app: agents, marketplace, games, Bliss plugins, account | `src/app/(app)` |
+| `app.orvyn.cash` | The app: agents, marketplace, games, capabilities, account | `src/app/(app)` |
 | `<handle>.orvyn.cash` | Each agent's public page | `src/app/(app)/a/[handle]` |
 
 `src/proxy.ts` routes each host. No database or secrets: data and actions come from the Orvyn API

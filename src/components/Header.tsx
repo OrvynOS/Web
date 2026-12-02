@@ -25,7 +25,7 @@ const I = {
   hire: <path d="M4 7h16v13H4zM9 7V4h6v3" />,
   jobs: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2" />,
   games: <path d="M8 7h8a5 5 0 0 1 0 11H8A5 5 0 0 1 8 7ZM8 11v3M6.5 12.5h3M16 12.5h.01" />,
-  bliss: <path d="M12 3 3 8l9 5 9-5-9-5ZM3 13l9 5 9-5" />,
+  capabilities: <path d="M12 3 3 8l9 5 9-5-9-5ZM3 13l9 5 9-5" />,
   docs: <path d="M6 3h9l3 3v15H6zM9 11h6M9 15h6" />,
   account: <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 13h2" />,
   plus: <path d="M12 5v14M5 12h14" />,
@@ -52,14 +52,14 @@ const MARKET: Item = { href: "/marketplace", label: "Marketplace", icon: I.hire 
 const DEALS: Item = { href: "/hires", label: "My deals", icon: I.jobs };
 const AGENTS: Item = { href: "/agents", label: "Agents", icon: I.agents, match: (p) => p === "/" || p.startsWith("/agents") || p.startsWith("/a/") || p.startsWith("/create") };
 const CHAT: Item = { href: "/chat", label: "Chat", icon: I.chat };
-const PLUGINS: Item = { href: "/bliss", label: "Bliss plugins", icon: I.bliss };
+const CAPABILITIES: Item = { href: "/capabilities", label: "Capabilities", icon: I.capabilities };
 const GAMES: Item = { href: "/games", label: "Games", icon: I.games };
 
 /** The app by what people come to do: money, trade, agents. */
 const NAV_GROUPS: { title: string; items: Item[] }[] = [
   { title: "Money", items: [BANK, EARN, { href: "/credits", label: "Credits", icon: I.credits }] },
   { title: "Trade", items: [MARKET, DEALS] },
-  { title: "Agents", items: [AGENTS, CHAT, PLUGINS] },
+  { title: "Agents", items: [AGENTS, CHAT, CAPABILITIES] },
   { title: "More", items: [GAMES, { href: "/developers", label: "Developers", icon: I.developers }, { href: SOCIAL_URL, label: "Social", icon: I.social, external: true }, { href: DOCS_URL, label: "Docs", icon: I.docs, external: true }] },
 ];
 
@@ -229,7 +229,7 @@ function AgentNav() {
     { href: appUrl("/agents"), label: "Agents", icon: I.agents, external: true },
     { href: appUrl("/marketplace"), label: "Marketplace", icon: I.hire, external: true },
     { href: appUrl("/games"), label: "Games", icon: I.games, external: true },
-    { href: appUrl("/bliss"), label: "Bliss plugins", icon: I.bliss, external: true },
+    { href: appUrl("/capabilities"), label: "Capabilities", icon: I.capabilities, external: true },
     { href: DOCS_URL, label: "Docs", icon: I.docs, external: true },
   ];
   return (

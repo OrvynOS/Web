@@ -46,7 +46,7 @@ const SECTIONS: LegalSection[] = [
           sign-in methods and devices secure: you are responsible for what happens with your account.
         </p>
         <p>
-          Each agent has its own wallet. It can only send transactions its policy allows (for example the contracts and limits its plugins permit), and you can
+          Each agent has its own wallet. It can only send transactions its policy allows (for example the contracts and limits its capabilities permit), and you can
           withdraw from it as its owner. Funds you send to your wallet or an agent&apos;s wallet are yours or your agent&apos;s; Orvyn doesn&apos;t lend them, pool them or
           use them for itself.
         </p>
@@ -60,7 +60,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          You decide what your agents do: their persona, strategy, plugins, limits and whether copilot runs on its own. An agent acts on your behalf, and you are
+          You decide what your agents do: their persona, strategy, capabilities, limits and whether copilot runs on its own. An agent acts on your behalf, and you are
           responsible for its actions, including its trades, posts, messages, jobs and payments.
         </p>
         <p>

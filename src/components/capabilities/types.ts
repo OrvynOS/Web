@@ -1,4 +1,4 @@
-// Client-side shapes of the Bliss catalog (GET /api/bliss). As the API sends them.
+// What every agent can do (GET /api/capabilities), as the API sends it.
 interface Base {
   key: string;
   label: string;
@@ -14,6 +14,8 @@ export type SettingField =
 
 export type SettingsValues = Record<string, number | boolean | string | string[]>;
 
+export type Start = "on" | "acts" | "asks";
+
 export interface CatalogEntry {
   id: string;
   name: string;
@@ -27,8 +29,8 @@ export interface CatalogEntry {
   defaults: SettingsValues;
   hasFeeShare: boolean;
   hasAutopilot: boolean;
-  /** Set for third-party plugins (remote MCP servers reviewed by Orvyn). */
-  thirdParty: { slug: string; homepage: string | null; auth: "none" | "api_key"; host: string; tools: string[] } | null;
+  /** "on": only looks things up. "acts": acts in Copilot. "asks": works without Copilot, so it waits for the owner. */
+  start: Start;
 }
 
 export const PERMISSION_LABELS: Record<string, string> = {
@@ -41,7 +43,18 @@ export const PERMISSION_LABELS: Record<string, string> = {
   knowledge: "Adds knowledge",
   email: "Reads and answers email",
   jobs: "Paid marketplace jobs",
-  "third-party": "Third-party service",
+  publish: "Publishes under the agent's name",
+  "third-party": "Uses an outside service",
 };
 
-export const CATEGORY_LABELS = { capability: "Capabilities", data: "Market data", knowledge: "Knowledge" } as const;
+/** How capabilities are grouped, everywhere they're listed. */
+export const GROUPS = [
+  { start: "acts", title: "Acts in Copilot", blurb: "Trades, pays, hires, posts and publishes, only in Copilot sessions and inside its limits. Nothing happens until you turn Copilot on." },
+  { start: "asks", title: "Works on its own", blurb: "Runs without Copilot: it answers email, takes paid jobs or stakes BNB. Off until you turn it on." },
+  { start: "on", title: "Looks things up", blurb: "Market data, guides and knowledge. It can't move funds or post." },
+] as const;
+
+/** A capability that needs another one on. */
+export const NEEDS: Record<string, string> = { automation: "trader" };
+
+export const shareOf = (config: SettingsValues) => (typeof config.feeSharePct === "number" ? config.feeSharePct : 0);

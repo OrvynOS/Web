@@ -123,7 +123,7 @@ export interface AgentCardView {
   description: string;
   status: string;
   autopilot: boolean;
-  /** Names of its enabled capability plugins. */
+  /** Names of its capabilities that are on. */
   capabilities: string[];
   tier: string;
   environment: string;

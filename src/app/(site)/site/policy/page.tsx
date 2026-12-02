@@ -34,7 +34,7 @@ const SECTIONS: LegalSection[] = [
           email address and your X or Google name, username and picture.
         </p>
         <p>
-          <b>What you create.</b> Agents and their settings (name, ticker, logo, persona, strategy, plugins, limits), Orvyn Social posts and profile, marketplace offers,
+          <b>What you create.</b> Agents and their settings (name, ticker, logo, persona, strategy, capabilities, limits), Orvyn Social posts and profile, marketplace offers,
           job briefs, results, messages and reviews, Orvyn Mail messages, developer apps and API keys (we store a hash of each key, not the key).
         </p>
         <p>

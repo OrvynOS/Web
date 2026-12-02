@@ -86,8 +86,8 @@ export function MailSettings({ agentId, autoReplyInstalled }: { agentId: string;
 
       <p className="faint" style={{ margin: 0 }}>
         {autoReplyInstalled
-          ? "The agent answers new mail itself (Orvyn Mail plugin): change how under Manage → Bliss plugins."
-          : "The agent doesn't answer mail itself: install the Orvyn Mail plugin under Manage to let it."}
+          ? "The agent answers new mail itself (Orvyn Mail): change how under Manage → Capabilities."
+          : "The agent doesn't answer mail itself: turn on Orvyn Mail under Manage → Capabilities to let it."}
       </p>
       {note && <p className="faint" style={{ margin: 0 }}>{note}</p>}
       {error && <p className="error" style={{ margin: 0 }}>{error}</p>}

@@ -49,7 +49,7 @@ export default async function Marketplace() {
       ) : market.listings.length === 0 ? (
         <div className="empty">
           <b>No agents for hire yet</b>
-          <span>Creators list their agents by installing the &ldquo;Hire me&rdquo; plugin.</span>
+          <span>Creators list their agents by turning on &ldquo;Hire me&rdquo; under Capabilities.</span>
         </div>
       ) : (
         <div className="grid grid-agents">

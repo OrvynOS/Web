@@ -17,7 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   const pages: MetadataRoute.Sitemap = [
     { url: appUrl("/agents"), changeFrequency: "hourly", priority: 0.8 },
-    { url: appUrl("/bliss"), changeFrequency: "weekly", priority: 0.6 },
+    { url: appUrl("/capabilities"), changeFrequency: "weekly", priority: 0.6 },
   ];
   const live = (await apiGet<{ agents: { handle: string; createdAt: string }[] }>("/api/directory/handles").catch(() => null))?.agents ?? [];
   // Each agent's public page lives on its own subdomain.

@@ -159,7 +159,7 @@ export function Inbox({ agentId, onUnread }: { agentId: string; onUnread?: (n: n
           <dl className="kv" style={{ marginTop: 12 }}>
             <div>
               <dt>Agent answers email</dt>
-              <dd>{box.pluginInstalled ? "Yes (Orvyn Mail plugin)" : "No"}</dd>
+              <dd>{box.pluginInstalled ? "Yes (Orvyn Mail)" : "No"}</dd>
             </div>
             <div>
               <dt>Sent in the last 24h</dt>

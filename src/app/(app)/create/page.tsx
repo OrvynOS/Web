@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useWallet } from "@/lib/wallet";
 import type { AiChoice } from "@/components/AiProviderPicker";
-import { PluginPicker, type PluginSelection } from "@/components/bliss/PluginPicker";
-import type { CatalogEntry } from "@/components/bliss/types";
+import { CapabilityPicker, incomeShare, withChoices, type Choice } from "@/components/capabilities/CapabilityPicker";
+import type { CatalogEntry } from "@/components/capabilities/types";
 import { DEFAULT_TAX, TaxFields, taxError, type TaxValue } from "./TaxFields";
 import { Avatar } from "@/components/Avatar";
 import { PlatformLogo } from "@/components/PlatformLogo";
@@ -51,7 +51,8 @@ interface Draft {
   autopilotInterval: number;
   rateLimit: number;
   billingMode: "manual" | "autopay";
-  plugins: PluginSelection[];
+  /** Changes to what every new agent starts with. */
+  choices: Choice[];
 }
 
 const EMPTY: Draft = {
@@ -74,7 +75,7 @@ const EMPTY: Draft = {
   autopilotInterval: 60,
   rateLimit: 60,
   billingMode: "manual",
-  plugins: [],
+  choices: [],
 };
 
 /** Downscale an image to a data URI small enough to upload (four.meme hosts the token image). */
@@ -125,7 +126,7 @@ export default function CreateAgent() {
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
 
-  // A saved draft comes back; the plugin catalog loads for templates.
+  // A saved draft comes back, and the list of capabilities loads.
   useEffect(() => {
     const saved = readDraft();
     if (saved && (saved.name || saved.template)) {
@@ -134,9 +135,9 @@ export default function CreateAgent() {
       setStep(saved.template ? "identity" : "start");
     }
     loaded.current = true;
-    fetch("/api/bliss")
+    fetch("/api/capabilities")
       .then((r) => r.json())
-      .then((all: CatalogEntry[]) => setCatalog(Array.isArray(all) ? all.filter((p) => !p.thirdParty) : []))
+      .then((all: CatalogEntry[]) => setCatalog(Array.isArray(all) ? all : []))
       .catch(() => undefined);
   }, []);
 
@@ -161,11 +162,8 @@ export default function CreateAgent() {
 
   function applyTemplate(id: string) {
     const t = TEMPLATES.find((x) => x.id === id)!;
-    const plugins = t.plugins.flatMap((pid) => {
-      const p = catalog.find((c) => c.id === pid);
-      return p ? [{ id: p.id, config: { ...p.defaults } }] : [];
-    });
-    setD((x) => ({ ...x, template: id, persona: t.persona, strategy: t.strategy, plugins, launchpad: t.launchpad }));
+    const choices = t.turnsOn.map((cid) => ({ id: cid, config: {}, on: true }));
+    setD((x) => ({ ...x, template: id, persona: t.persona, strategy: t.strategy, choices, launchpad: t.launchpad }));
     go("identity");
   }
 
@@ -205,7 +203,8 @@ export default function CreateAgent() {
     }
   }
 
-  const feeShare = d.plugins.reduce((sum, v) => sum + (typeof v.config.feeSharePct === "number" ? v.config.feeSharePct : 0), 0);
+  const abilities = useMemo(() => withChoices(catalog, d.choices), [catalog, d.choices]);
+  const feeShare = incomeShare(abilities);
 
   /** What's missing for a step, or null when it's done. */
   const problem = (id: StepId): string | null => {
@@ -225,7 +224,7 @@ export default function CreateAgent() {
       case "behaviour":
         return null;
       case "capabilities":
-        return feeShare > 100 ? "Plugins can share at most 100% of fee income." : null;
+        return feeShare > 100 ? "Capabilities can set aside at most 100% of income. Lower their income shares." : null;
       case "review":
         return STEPS.slice(0, -1).map((s) => problem(s.id)).find(Boolean) ?? null;
     }
@@ -263,7 +262,7 @@ export default function CreateAgent() {
           rateLimitPerMinute: d.rateLimit,
           billingMode: d.billingMode,
           handle: d.handle || undefined,
-          plugins: d.plugins,
+          capabilities: d.choices,
           minHoldingTokens: d.minHolding,
           chatMessagesPerHour: d.chatPerHour,
           tax: d.launchpad === "none" ? null : d.tax,
@@ -284,7 +283,11 @@ export default function CreateAgent() {
   }
 
   const template = TEMPLATES.find((t) => t.id === d.template);
-  const pluginNames = useMemo(() => d.plugins.map((p) => catalog.find((c) => c.id === p.id)?.name ?? p.id), [d.plugins, catalog]);
+  const nameOf = (id: string) => catalog.find((c) => c.id === id)?.name ?? id;
+  const starts = (id: string) => catalog.find((c) => c.id === id)?.start;
+  const turnedOff = abilities.filter((c) => !c.on && starts(c.id) !== "asks").map((c) => nameOf(c.id));
+  const turnedOn = d.choices.filter((c) => c.on && (starts(c.id) ?? "asks") === "asks").map((c) => nameOf(c.id));
+  const abilitySummary = `${turnedOff.length ? `Everything except ${turnedOff.join(", ")}` : "Everything"}. ${turnedOn.length ? `Works on its own: ${turnedOn.join(", ")}.` : "Nothing works on its own."} Copilot starts off.${feeShare > 0 ? ` ${feeShare}% of token income is set aside for budgets.` : ""}`;
   const launchCost = d.launchpad === "none" ? "Nothing" : d.launchpad === "flap" ? "About 0.02 BNB (gas and reserve)" : "About 0.03 BNB";
   const meta = STEPS[index];
 
@@ -294,7 +297,7 @@ export default function CreateAgent() {
         <div>
           <p className="eyebrow">Create an agent</p>
           <h1>New agent</h1>
-          <p>An agent has its own wallet on BNB Chain, a public page, a brain and the capabilities you give it. It takes about two minutes.</p>
+          <p>An agent has its own wallet on BNB Chain, a public page, a brain and everything in the Orvyn agent stack. It takes about two minutes.</p>
         </div>
       </section>
 
@@ -564,12 +567,12 @@ export default function CreateAgent() {
 
             {step === "capabilities" && (
               <div className="stack" style={{ gap: 12 }}>
-                {template && template.id !== "blank" && d.plugins.length > 0 && (
-                  <p className="faint" style={{ margin: 0 }}>
-                    The {template.title} template turned on {d.plugins.length} plugin{d.plugins.length > 1 ? "s" : ""}. Turn any off, or add more. You can change these any time from the agent&apos;s page.
-                  </p>
-                )}
-                <PluginPicker value={d.plugins} onChange={(p) => set("plugins", p)} />
+                <p className="faint" style={{ margin: 0 }}>
+                  Your agent gets everything. You don&apos;t need to change anything here. Copilot starts off, so it won&apos;t trade, pay or post until you turn Copilot on from its page.
+                  {template && turnedOn.length > 0 ? ` The ${template.title} template also turned on ${turnedOn.join(" and ")}, which ${turnedOn.length > 1 ? "work" : "works"} without Copilot. Check ${turnedOn.length > 1 ? "their" : "its"} settings below, or turn ${turnedOn.length > 1 ? "them" : "it"} off.` : ""}
+                </p>
+                {catalog.length === 0 && <p className="faint" style={{ margin: 0 }}>Loading the capabilities… You can still continue: your agent gets its default limits.</p>}
+                <CapabilityPicker catalog={catalog} value={d.choices} onChange={(c) => set("choices", c)} />
               </div>
             )}
 
@@ -583,7 +586,7 @@ export default function CreateAgent() {
                       ["token", "Token", d.launchpad === "none" ? "No token yet" : `${d.launchpad === "flap" ? "Flap" : "four.meme"} · ${d.tax.feeRate}% tax, ${(d.tax.feeRate * d.tax.recipientRate) / 100}% to the agent`],
                       ["brain", "Brain", ai ? `${ai.provider === "orvyn" ? "Orvyn AI" : ai.provider} · ${ai.model}` : "Not chosen"],
                       ["behaviour", "Hosting", d.billingMode === "autopay" ? "The agent pays itself" : "You pay monthly · from $20, paid before it starts"],
-                      ["capabilities", "Capabilities", pluginNames.length ? pluginNames.join(", ") : "Chat and market data only"],
+                      ["capabilities", "Capabilities", abilitySummary],
                     ] as const
                   ).map(([to, k, v]) => (
                     <div key={k}>
@@ -675,13 +678,7 @@ export default function CreateAgent() {
               <div className="agent-tags">
                 {template && template.id !== "blank" && <span className="chip">{template.title}</span>}
                 {ai && <span className="chip">{ai.model.split("/").pop()}</span>}
-                {d.plugins.length ? (
-                  <span className="chip accent">
-                    {d.plugins.length} plugin{d.plugins.length > 1 ? "s" : ""}
-                  </span>
-                ) : (
-                  <span className="chip">Chat and data</span>
-                )}
+                <span className="chip accent">{turnedOff.length ? "Custom capabilities" : "Every capability"}</span>
               </div>
             </div>
             <dl className="kv" style={{ marginTop: 16 }}>

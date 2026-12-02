@@ -477,7 +477,7 @@ svg:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 8px; }
   .cw .cr-side { order: 1; }
 }
 
-/* ---------- Page sections (Bliss and developer pages) ---------- */
+/* ---------- Page sections (capabilities and developer pages) ---------- */
 .landing { display: flex; flex-direction: column; gap: 32px; padding-top: 10px; }
 .l-code { background: var(--surface-2); border-radius: 12px; padding: 12px 12px; font-size: 13px; overflow-x: auto; margin: 0; color: var(--fg-2); }
 .l-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -52,7 +52,7 @@ export function Exits({ agentId }: { agentId: string }) {
       <div className="card">
         <h2>Exits</h2>
         <p className="faint" style={{ margin: 0 }}>
-          {spot === null ? "Loading…" : "No stop-loss or take-profit orders. Trading plugins place them on every buy when their stop-loss setting is on."}
+          {spot === null ? "Loading…" : "None. Tokens bought by Trader don't get an automatic stop-loss. Aster positions do, placed on Aster."}
         </p>
       </div>
     );
@@ -62,7 +62,7 @@ export function Exits({ agentId }: { agentId: string }) {
     <div className="card stack" style={{ gap: 10 }}>
       <h2 style={{ margin: 0 }}>Exits</h2>
       <p className="faint" style={{ margin: 0 }}>
-        Token exits are watched by Orvyn every minute, so a fast crash can fill below the stop.
+        These aren't being checked, so don't rely on them to sell. Tokens bought by Trader don't get an automatic stop-loss.
       </p>
       <div className="table-wrap">
         <table>

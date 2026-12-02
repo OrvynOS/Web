@@ -17,8 +17,8 @@ export function OwnerPanel({ agent, onSaved }: { agent: PublicAgent; onSaved: ()
       <div className="card">
         <h2>Copilot</h2>
         <p className="muted" style={{ marginTop: 0 }}>
-          {agent.autopilotEnabled ? `On, ${everyLabel(agent.autopilotIntervalMin)}.` : "Off."} Limits come from the agent&apos;s installed
-          plugins and are enforced in code.
+          {agent.autopilotEnabled ? `On, ${everyLabel(agent.autopilotIntervalMin)}.` : "Off."} Limits come from the agent&apos;s capabilities
+          and are enforced in code.
         </p>
         {agent.strategy && <p className="faint" style={{ whiteSpace: "pre-wrap" }}>{agent.strategy}</p>}
         <p className="faint" style={{ marginBottom: 0 }}>
@@ -62,7 +62,7 @@ export function OwnerPanel({ agent, onSaved }: { agent: PublicAgent; onSaved: ()
       <h2>Creator controls</h2>
       <div className="field" style={{ flexDirection: "row", alignItems: "center" }}>
         <input id="autopilotEnabled" name="autopilotEnabled" type="checkbox" defaultChecked={agent.autopilotEnabled} style={{ width: "auto" }} />
-        <label htmlFor="autopilotEnabled">Copilot: let the agent act with its capability plugins</label>
+        <label htmlFor="autopilotEnabled">Copilot: let the agent act with its capabilities</label>
       </div>
       <div className="field">
         <label htmlFor="autopilotInterval">Copilot every (minutes)</label>

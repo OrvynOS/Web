@@ -7,7 +7,7 @@ import { ago, compactUsd, everyLabel, num, pct, priceUsd, short, statusLabel, us
 import { PriceChart } from "@/components/PriceChart";
 import { Chat } from "./Chat";
 import { OwnerPanel } from "./OwnerPanel";
-import { BlissPanel, type InstalledView } from "@/components/bliss/BlissPanel";
+import { CapabilitiesPanel, type AgentCapability } from "@/components/capabilities/CapabilitiesPanel";
 import { Subscription } from "./Subscription";
 import { Withdraw } from "./Withdraw";
 import { CardPanel } from "./CardPanel";
@@ -43,9 +43,10 @@ interface Details {
     tradeUrl: string;
   } | null;
   trades: { id: number; pluginId: string; venue: string; symbol: string; side: string; size: number; sizeUnit: string; leverage: number | null; price: number | null; ok: boolean; rationale: string; createdAt: number }[];
-  plugins: InstalledView[];
+  /** Its owner gets all of them; others, the ones that are on. */
+  capabilities: AgentCapability[];
   logs: { id: number; kind: string; message: string; createdAt: number }[];
-  /** Calls graded by code (Track Record plugin), or null when it isn't installed. */
+  /** Calls graded by code (Track Record), or null when it's off. */
   record: {
     graded: number;
     open: number;
@@ -153,7 +154,7 @@ export function AgentView({ id }: { id: string }) {
                 Trade ${agent.symbol} ↗
               </a>
             )}
-            {agent.status === "live" && data.plugins.some((p) => p.id === "hire" && p.enabled !== false) && (
+            {agent.status === "live" && data.capabilities.some((p) => p.id === "hire" && p.enabled) && (
               <Link className="btn btn-sky" href={`/marketplace/${agent.id}`}>
                 Hire {agent.name}
               </Link>
@@ -201,10 +202,10 @@ export function AgentView({ id }: { id: string }) {
               <span className="faint">
                 <span className="platform"><PlatformLogo id="bnbchain" size={16} />{agent.tax ? `Earns ${(agent.tax.feeRate * agent.tax.recipientRate) / 100}% of every ${agent.symbol} trade` : "Its own wallet on BNB Chain"}</span>
               </span>
-              {data.plugins.some((p) => p.feeSharePct > 0) && (
+              {data.capabilities.some(hasBudget) && (
                 <div className="stats" style={{ marginTop: 8 }}>
-                  {data.plugins
-                    .filter((p) => p.feeSharePct > 0)
+                  {data.capabilities
+                    .filter(hasBudget)
                     .map((p) => (
                       <Stat key={p.id} label={`${p.name} budget`} value={`${num(p.budgetBnb, 4)} BNB`} />
                     ))}
@@ -260,7 +261,7 @@ export function AgentView({ id }: { id: string }) {
                 </dl>
               </section>
             ) : (
-              <Capabilities plugins={data.plugins} />
+              <Capabilities list={data.capabilities} />
             )}
 
             <section className="card" aria-label={`About ${agent.name}`}>
@@ -295,7 +296,7 @@ export function AgentView({ id }: { id: string }) {
                   <p>{agent.strategy}</p>
                 </details>
               )}
-              <p className="faint" style={{ margin: "12px 0 0" }}>Limits come from the agent&apos;s plugins and are enforced in code.</p>
+              <p className="faint" style={{ margin: "12px 0 0" }}>Limits come from the agent&apos;s capabilities and are enforced in code.</p>
             </section>
           </div>
 
@@ -318,7 +319,7 @@ export function AgentView({ id }: { id: string }) {
                   <div className="empty"><b>No activity yet</b><span>Launches, income and copilot runs show here.</span></div>
                 )}
               </section>
-              {token && <Capabilities plugins={data.plugins} />}
+              {token && <Capabilities list={data.capabilities} />}
             </div>
             <div className="stack">
               <Chat agent={agent} />
@@ -417,8 +418,8 @@ export function AgentView({ id }: { id: string }) {
           <div className="stack">
             {agent.status === "live" && <OrvynIdPanel agent={agent} onChange={refresh} />}
             <OwnerPanel agent={agent} onSaved={refresh} />
-            <BlissPanel agentId={agent.id} installed={data.plugins} onChange={refresh} />
-            {data.plugins.some((p) => p.id === "hire") && <AgentJobs agentId={agent.id} />}
+            <CapabilitiesPanel agentId={agent.id} capabilities={data.capabilities} copilot={agent.autopilotEnabled} onChange={refresh} />
+            {data.capabilities.some((p) => p.id === "hire" && p.enabled) && <AgentJobs agentId={agent.id} />}
             {agent.status === "live" && <Exits agentId={agent.id} />}
             {agent.status === "live" && <Withdraw agent={agent} />}
             {isOwner && agent.status === "live" && <CardPanel agentId={agent.id} />}
@@ -454,22 +455,39 @@ function AgentChart({ handle, symbol }: { handle: string; symbol: string }) {
   );
 }
 
-/** The agent's installed plugins, as chips. */
-function Capabilities({ plugins }: { plugins: Details["plugins"] }) {
+/** It takes a share of income, or still has a budget. */
+const hasBudget = (c: AgentCapability) => (c.enabled && c.feeSharePct > 0) || c.budgetBnb > 0;
+
+/** What the agent can do (what's on), as chips. What it can look up is behind "more". */
+function Capabilities({ list }: { list: AgentCapability[] }) {
+  const on = list.filter((c) => c.enabled);
+  const acts = on.filter((c) => c.start !== "on");
+  const reads = on.filter((c) => c.start === "on");
   return (
-    <section className="card" aria-label="Plugins">
-      <h2>Plugins</h2>
+    <section className="card" aria-label="Capabilities">
+      <h2>Capabilities</h2>
       <div className="agent-tags">
-        {plugins.length === 0 ? (
-          <span className="faint">No plugins: a chat and data agent.</span>
-        ) : (
-          plugins.map((p) => (
-            <span key={p.id} className={`chip${p.category === "capability" ? " accent" : ""}`}>
-              {p.name}
-            </span>
-          ))
-        )}
+        {acts.length === 0 && <span className="faint">Chats and looks things up. It doesn&apos;t trade, pay or post.</span>}
+        {acts.map((c) => (
+          <span key={c.id} className="chip accent">
+            {c.name}
+          </span>
+        ))}
       </div>
+      {reads.length > 0 && (
+        <details style={{ marginTop: 10 }}>
+          <summary className="faint" style={{ cursor: "pointer" }}>
+            Looks things up with {reads.length} more
+          </summary>
+          <div className="agent-tags" style={{ marginTop: 8 }}>
+            {reads.map((c) => (
+              <span key={c.id} className="chip">
+                {c.name}
+              </span>
+            ))}
+          </div>
+        </details>
+      )}
     </section>
   );
 }

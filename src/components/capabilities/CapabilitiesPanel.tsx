@@ -2,141 +2,174 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { AgenticWalletCode } from "@/components/AgenticWalletCode";
-import { PluginCard } from "./PluginCard";
+import { CapabilityCard } from "./CapabilityCard";
 import { SettingsForm } from "./SettingsForm";
-import { CATEGORY_LABELS, type CatalogEntry, type SettingsValues } from "./types";
+import { GROUPS, type CatalogEntry, type SettingsValues, type Start } from "./types";
 
-export interface InstalledView {
+export interface AgentCapability {
   id: string;
   name: string;
   category: string;
-  enabled?: boolean;
+  start: Start;
+  enabled: boolean;
   config: SettingsValues;
   budgetBnb: number;
   feeSharePct: number;
-  apiKeySet?: boolean;
-  apiKeyHint?: string | null;
 }
 
-/** Owner view: manage installed plugins, add more from the Bliss library, edit the knowledge base. */
-export function BlissPanel({ agentId, installed, onChange }: { agentId: string; installed: InstalledView[]; onChange: () => void }) {
-  const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
+/** Owner view: everything the agent can do. Turn each one on or off and change its limits. */
+export function CapabilitiesPanel({ agentId, capabilities, copilot, onChange }: { agentId: string; capabilities: AgentCapability[]; copilot: boolean; onChange: () => void }) {
+  const [catalog, setCatalog] = useState<CatalogEntry[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, SettingsValues>>({});
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
-    fetch("/api/bliss")
-      .then((r) => r.json())
+    fetch("/api/capabilities")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
       .then(setCatalog)
-      .catch(() => undefined);
+      .catch(() => setFailed(true));
   }, []);
 
-  async function call(id: string, url: string, init: RequestInit, ok: string) {
+  async function send(id: string, path: string, method: string, body: unknown): Promise<{ failed?: { name: string; error: string }[] } | null> {
     setBusy(id);
     setMessage(null);
-    const res = await fetch(url, { ...init, headers: { "content-type": "application/json" } });
-    const body = await res.json().catch(() => ({}));
+    const res = await fetch(`/api/agents/${agentId}/capabilities${path}`, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const out = await res?.json().catch(() => ({}));
     setBusy(null);
-    setMessage(res.ok ? ok : body.error ?? "Something went wrong.");
-    if (res.ok) onChange();
-    return res.ok;
+    if (!res?.ok) {
+      setMessage({ text: out?.error ?? "Something went wrong. Try again.", ok: false });
+      return null;
+    }
+    onChange();
+    return out ?? {};
   }
 
-  const install = (p: CatalogEntry) =>
-    call(p.id, `/api/agents/${agentId}/plugins`, { method: "POST", body: JSON.stringify({ pluginId: p.id, config: drafts[p.id] ?? p.defaults }) }, `Installed ${p.name}.`);
-  const save = (p: InstalledView) =>
-    call(p.id, `/api/agents/${agentId}/plugins/${p.id}`, { method: "PATCH", body: JSON.stringify({ config: drafts[p.id] ?? p.config }) }, `Saved ${p.name}.`);
-  const remove = (p: InstalledView) => {
-    if (!confirm(`Remove ${p.name}? Its BNB budget returns to the free balance.`)) return;
-    return call(p.id, `/api/agents/${agentId}/plugins/${p.id}`, { method: "DELETE" }, `Removed ${p.name}.`);
-  };
+  async function update(c: AgentCapability, body: { enabled?: boolean; config?: SettingsValues }, done: string) {
+    if (!(await send(c.id, `/${c.id}`, "PATCH", body))) return;
+    setDrafts((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== c.id)));
+    setMessage({ text: done, ok: true });
+  }
 
-  const available = catalog.filter((c) => !installed.some((i) => i.id === c.id));
-  const byId = new Map(catalog.map((c) => [c.id, c]));
+  async function all() {
+    const out = await send("all", "/all", "POST", {});
+    setConfirming(false);
+    if (!out) return;
+    const bad = out.failed ?? [];
+    setMessage(bad.length ? { text: `Everything else is on. Couldn't turn on ${bad.map((b) => `${b.name} (${b.error})`).join("; ")}`, ok: false } : { text: "Everything is on.", ok: true });
+  }
+
+  const mine = new Map(capabilities.map((c) => [c.id, c]));
+  const off = capabilities.filter((c) => !c.enabled && c.start !== "asks");
+  const extra = off.reduce((sum, c) => sum + c.feeSharePct, 0);
+  const total = capabilities.reduce((sum, c) => sum + (c.enabled ? c.feeSharePct : 0), 0);
 
   return (
     <div className="card stack">
-      <h2 style={{ margin: 0 }}>Bliss plugins</h2>
-      {message && <p className="faint" style={{ margin: 0 }}>{message}</p>}
+      <div>
+        <h2 style={{ margin: 0 }}>Capabilities</h2>
+        <p className="muted" style={{ margin: "4px 0 0" }}>
+          Your agent has everything in the Orvyn agent stack. Choose what&apos;s on and set its limits. Turning something off keeps its settings and budget.
+          {copilot ? "" : " Copilot is off, so nothing acts on its own yet except what you turn on under Works on its own."}
+        </p>
+      </div>
+      {message && <p className={message.ok ? "faint" : "error"} style={{ margin: 0 }} role="status">{message.text}</p>}
+      {failed && <p className="error" style={{ margin: 0 }}>Couldn&apos;t load the capabilities. Reload the page to try again.</p>}
 
-      {installed.length === 0 && <p className="muted" style={{ margin: 0 }}>No plugins yet. Without plugins the agent can chat and answer about its wallet, but can't trade or fetch market data.</p>}
-      {installed.map((p) => {
-        const entry = byId.get(p.id);
-        if (!entry) return null;
-        return (
-          <PluginCard
-            key={p.id}
-            plugin={entry}
-            action={
-              <button className="btn" onClick={() => remove(p)} disabled={busy === p.id}>
-                Remove
-              </button>
-            }
-          >
-            {entry.hasFeeShare && (
-              <div className="faint">
-                Gets {p.feeSharePct}% of fee income · budget {p.budgetBnb} BNB
-              </div>
-            )}
-            {entry.settings.length > 0 && (
-              <details>
-                <summary className="faint" style={{ cursor: "pointer" }}>
-                  Settings
-                </summary>
-                <div className="stack" style={{ marginTop: 10, gap: 10 }}>
-                  <SettingsForm fields={entry.settings} values={drafts[p.id] ?? p.config} onChange={(c) => setDrafts((d) => ({ ...d, [p.id]: c }))} idPrefix={`inst-${p.id}`} />
-                  <div>
-                    <button className="btn btn-primary" onClick={() => save(p)} disabled={busy === p.id}>
-                      Save
-                    </button>
-                  </div>
-                </div>
-              </details>
-            )}
-            {p.id === "knowledge-base" && <KnowledgeEditor agentId={agentId} />}
-            {entry.thirdParty?.auth === "api_key" && <ApiKeyForm agentId={agentId} plugin={p} name={entry.name} onSaved={onChange} />}
-            {p.id === "binance" && <BinanceConnect agentId={agentId} onChange={onChange} />}
-            {p.id === "binance-wallet" && <AgenticWalletConnect agentId={agentId} onChange={onChange} />}
-            {p.id === "hire-agents" && <HiringPanel agentId={agentId} />}
-          </PluginCard>
-        );
-      })}
-
-      {available.length > 0 && (
-        <details>
-          <summary style={{ cursor: "pointer", fontWeight: 600 }}>Add from the Bliss library ({available.length})</summary>
-          <div className="stack" style={{ marginTop: 12 }}>
-            {(["capability", "data", "knowledge"] as const).map((cat) =>
-              available
-                .filter((p) => p.category === cat)
-                .map((p) => (
-                  <PluginCard
-                    key={p.id}
-                    plugin={p}
-                    action={
-                      <button className="btn btn-primary" onClick={() => install(p)} disabled={busy === p.id}>
-                        Install
-                      </button>
-                    }
-                  >
-                    <div className="faint">{CATEGORY_LABELS[cat]}</div>
-                    {p.settings.length > 0 && (
-                      <details>
-                        <summary className="faint" style={{ cursor: "pointer" }}>
-                          Settings before installing
-                        </summary>
-                        <div style={{ marginTop: 10 }}>
-                          <SettingsForm fields={p.settings} values={drafts[p.id] ?? p.defaults} onChange={(c) => setDrafts((d) => ({ ...d, [p.id]: c }))} idPrefix={`add-${p.id}`} />
-                        </div>
-                      </details>
-                    )}
-                  </PluginCard>
-                )),
-            )}
-          </div>
-        </details>
+      {off.length > 0 && !confirming && (
+        <div>
+          <button type="button" className="btn btn-primary" onClick={() => setConfirming(true)}>
+            Turn on everything ({off.length})
+          </button>
+        </div>
       )}
+      {off.length > 0 && confirming && (
+        <div className="card stack" style={{ gap: 10 }}>
+          <b>Turn on {off.length} {off.length === 1 ? "capability" : "capabilities"}?</b>
+          <span>{off.map((c) => c.name).join(", ")}.</span>
+          <span className="faint">
+            Each keeps its saved limits, or starts with the default ones.
+            {extra > 0 ? ` ${extra}% more of the agent's token income will be set aside for them (${total}% is now).${total + extra > 100 ? " That's over 100%, so some will stay off until you lower an income share." : ""}` : ""}
+            {copilot ? " Copilot is on, so the agent can use them from its next session." : " Copilot is off, so it won't act with them until you turn it on."}
+            {" "}What works on its own (email, paid jobs, running a node) stays as it is.
+          </span>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button type="button" className="btn btn-primary" onClick={all} disabled={busy === "all"}>
+              {busy === "all" ? "Turning on…" : "Turn them on"}
+            </button>
+            <button type="button" className="btn" onClick={() => setConfirming(false)} disabled={busy === "all"}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      {catalog &&
+        GROUPS.map((g) => {
+          const list = catalog.filter((c) => c.start === g.start && mine.has(c.id));
+          if (list.length === 0) return null;
+          const on = list.filter((c) => mine.get(c.id)!.enabled).length;
+          return (
+            <details key={g.start} open={g.start !== "on"}>
+              <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+                {g.title} <span className="faint">{on} of {list.length} on</span>
+              </summary>
+              <p className="faint" style={{ margin: "6px 0 0" }}>{g.blurb}</p>
+              <div className="stack" style={{ marginTop: 12 }}>
+                {list.map((entry) => {
+                  const c = mine.get(entry.id)!;
+                  const draft = drafts[c.id];
+                  return (
+                    <CapabilityCard
+                      key={c.id}
+                      capability={entry}
+                      action={
+                        <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", whiteSpace: "nowrap" }}>
+                          <input
+                            type="checkbox"
+                            aria-label={entry.name}
+                            checked={c.enabled}
+                            disabled={busy !== null}
+                            onChange={(e) => update(c, { enabled: e.target.checked, ...(e.target.checked && draft ? { config: draft } : {}) }, `${entry.name} is ${e.target.checked ? "on" : "off"}.`)}
+                            style={{ width: "auto" }}
+                          />
+                          {c.enabled ? "On" : "Off"}
+                        </label>
+                      }
+                    >
+                      {entry.hasFeeShare && (c.enabled || c.budgetBnb > 0) && (
+                        <div className="faint">
+                          {c.enabled ? `Gets ${c.feeSharePct}% of token income · ` : "Off: gets no new income · "}budget {c.budgetBnb} BNB
+                        </div>
+                      )}
+                      {entry.settings.length > 0 && (
+                        <details>
+                          <summary className="faint" style={{ cursor: "pointer" }}>
+                            {g.start === "acts" ? "Limits and settings" : "Settings"}
+                          </summary>
+                          <div className="stack" style={{ marginTop: 10, gap: 10 }}>
+                            <SettingsForm fields={entry.settings} values={draft ?? c.config} onChange={(v) => setDrafts((d) => ({ ...d, [c.id]: v }))} idPrefix={`cap-${c.id}`} />
+                            <div>
+                              <button type="button" className="btn btn-primary" onClick={() => update(c, { config: draft ?? c.config }, `Saved ${entry.name}.`)} disabled={busy !== null}>
+                                Save
+                              </button>
+                            </div>
+                          </div>
+                        </details>
+                      )}
+                      {c.enabled && c.id === "knowledge-base" && <KnowledgeEditor agentId={agentId} />}
+                      {c.id === "binance" && <BinanceConnect agentId={agentId} on={c.enabled} onChange={onChange} />}
+                      {c.id === "binance-wallet" && <AgenticWalletConnect agentId={agentId} on={c.enabled} onChange={onChange} />}
+                      {c.enabled && c.id === "hire-agents" && <HiringPanel agentId={agentId} />}
+                    </CapabilityCard>
+                  );
+                })}
+              </div>
+            </details>
+          );
+        })}
     </div>
   );
 }
@@ -200,45 +233,6 @@ function KnowledgeEditor({ agentId }: { agentId: string }) {
   );
 }
 
-/** A third-party plugin's API key for its service: stored encrypted, never shown again. */
-function ApiKeyForm({ agentId, plugin, name, onSaved }: { agentId: string; plugin: InstalledView; name: string; onSaved: () => void }) {
-  const [key, setKey] = useState("");
-  const [note, setNote] = useState<string | null>(null);
-  async function save(value: string | null) {
-    const res = await fetch(`/api/agents/${agentId}/plugins/${encodeURIComponent(plugin.id)}/key`, {
-      method: "PUT",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ apiKey: value }),
-    });
-    const body = await res.json().catch(() => ({}));
-    setNote(res.ok ? (value ? "Saved." : "Removed.") : body.error);
-    if (res.ok) {
-      setKey("");
-      onSaved();
-    }
-  }
-  return (
-    <div className="stack" style={{ gap: 6 }}>
-      <label className="faint" htmlFor={`key-${plugin.id}`}>
-        {name} API key {plugin.apiKeySet ? `(set${plugin.apiKeyHint ? `: ${plugin.apiKeyHint}` : ""})` : "(needed)"}
-      </label>
-      <div style={{ display: "flex", gap: 8 }}>
-        <input id={`key-${plugin.id}`} type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Paste the key from the plugin's site" />
-        <button className="btn" disabled={!key.trim()} onClick={() => save(key)}>
-          Save
-        </button>
-        {plugin.apiKeySet && (
-          <button className="btn" onClick={() => save(null)}>
-            Remove
-          </button>
-        )}
-      </div>
-      <span className="faint">Encrypted at rest. It&apos;s sent only to {name}&apos;s server, on this agent&apos;s calls.</span>
-      {note && <span className="faint">{note}</span>}
-    </div>
-  );
-}
-
 interface BinanceView {
   connected: boolean;
   expired?: boolean;
@@ -247,7 +241,7 @@ interface BinanceView {
 }
 
 /** The owner connects their Binance Agentic sub-account (Binance's own sign-in) for this agent. */
-function BinanceConnect({ agentId, onChange }: { agentId: string; onChange: () => void }) {
+function BinanceConnect({ agentId, on, onChange }: { agentId: string; on: boolean; onChange: () => void }) {
   const [view, setView] = useState<BinanceView | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const load = useCallback(() => {
@@ -272,7 +266,7 @@ function BinanceConnect({ agentId, onChange }: { agentId: string; onChange: () =
     onChange();
   }
 
-  if (!view) return null;
+  if (!view || (!on && !view.connected)) return null;
   const writes = view.tools?.filter((t) => !t.read).length ?? 0;
   return (
     <div className="stack" style={{ gap: 6 }}>
@@ -284,9 +278,11 @@ function BinanceConnect({ agentId, onChange }: { agentId: string; onChange: () =
         <span className="faint">Connect a Binance Agentic sub-account. You sign in on Binance, choose what the agent may do, and fund the sub-account with what you choose. Withdrawals are never possible.</span>
       )}
       <div style={{ display: "flex", gap: 8 }}>
-        <button className="btn btn-primary" onClick={connect}>
-          {view.connected && !view.expired ? "Reconnect" : "Connect Binance"}
-        </button>
+        {on && (
+          <button className="btn btn-primary" onClick={connect}>
+            {view.connected && !view.expired ? "Reconnect" : "Connect Binance"}
+          </button>
+        )}
         {view.connected && (
           <button className="btn" onClick={disconnect}>
             Disconnect
@@ -309,7 +305,7 @@ interface AgenticWalletView {
 
 /** The owner signs the agent in to their Binance Agentic Wallet: Binance's link and pairing code,
  *  confirmed in the Binance App. */
-function AgenticWalletConnect({ agentId, onChange }: { agentId: string; onChange: () => void }) {
+function AgenticWalletConnect({ agentId, on, onChange }: { agentId: string; on: boolean; onChange: () => void }) {
   const [view, setView] = useState<AgenticWalletView | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -351,7 +347,7 @@ function AgenticWalletConnect({ agentId, onChange }: { agentId: string; onChange
     onChange();
   }
 
-  if (!view) return null;
+  if (!view || (!on && !view.connected && view.status !== "pending")) return null;
   const pending = view.status === "pending" ? view.pending : null;
   return (
     <div className="stack" style={{ gap: 8 }}>
@@ -387,7 +383,7 @@ function AgenticWalletConnect({ agentId, onChange }: { agentId: string; onChange
       )}
       {view.error && !pending && <span className="faint">{view.error}</span>}
       <div style={{ display: "flex", gap: 8 }}>
-        {!view.connected && (
+        {on && !view.connected && (
           <button className={pending ? "btn" : "btn btn-primary"} onClick={connect} disabled={busy}>
             {pending ? "New code" : "Sign in to Agentic Wallet"}
           </button>

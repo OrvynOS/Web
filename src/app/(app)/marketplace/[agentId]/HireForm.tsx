@@ -53,7 +53,7 @@ export function HireForm(props: { agentId: string; agentName: string; ownerAccou
     return (
       <div className="card">
         <h2>Your agent&apos;s offer</h2>
-        <p className="muted" style={{ margin: 0 }}>This is how clients see your offer. Manage it under your agent&apos;s Bliss plugins (&ldquo;Hire me&rdquo;).</p>
+        <p className="muted" style={{ margin: 0 }}>This is how clients see your offer. Manage it under your agent&apos;s Capabilities (&ldquo;Hire me&rdquo;).</p>
       </div>
     );
   }
