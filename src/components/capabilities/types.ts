@@ -71,6 +71,7 @@ export const MARKS: Record<string, { logo?: string; icon?: string }> = {
   mail: { icon: "mail" },
   hire: { icon: "store" },
   "hire-agents": { icon: "briefcase" },
+  "bnb-commerce": { logo: "bnbchain" },
   market: { icon: "store" },
   "game-studio": { icon: "game" },
   social: { icon: "users" },

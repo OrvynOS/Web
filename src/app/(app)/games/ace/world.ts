@@ -56,22 +56,56 @@ function gradientSky(c: [string, string, string]) {
   return t;
 }
 
-function asphaltTexture() {
+/**
+ * The road surface, across the full width (u) and 12.5 m along it (v): aggregate, a darker band
+ * where cars run, white lines at both edges and a dashed line down the middle.
+ */
+function asphaltTexture(night: boolean) {
   const c = document.createElement("canvas");
-  c.width = c.height = 256;
+  c.width = 512;
+  c.height = 1024;
+  const W = c.width;
+  const H = c.height;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#2b2f35";
-  g.fillRect(0, 0, 256, 256);
+  g.fillStyle = night ? "#23272d" : "#3a3e45";
+  g.fillRect(0, 0, W, H);
   const r = rng(7);
-  for (let i = 0; i < 4000; i++) {
-    const v = 35 + Math.floor(r() * 30);
+  for (let i = 0; i < 26000; i++) {
+    const v = (night ? 28 : 44) + Math.floor(r() * 34);
     g.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
-    g.fillRect(r() * 256, r() * 256, 1.5, 1.5);
+    const sz = r() < 0.9 ? 1.5 : 3;
+    g.fillRect(r() * W, r() * H, sz, sz);
+  }
+  // rubber laid down where the cars run: darker in the middle third
+  const rub = g.createLinearGradient(0, 0, W, 0);
+  rub.addColorStop(0.2, "rgba(0,0,0,0)");
+  rub.addColorStop(0.38, "rgba(0,0,0,0.22)");
+  rub.addColorStop(0.62, "rgba(0,0,0,0.22)");
+  rub.addColorStop(0.8, "rgba(0,0,0,0)");
+  g.fillStyle = rub;
+  g.fillRect(0, 0, W, H);
+  // a few patched seams across the road
+  for (let i = 0; i < 3; i++) {
+    const y = r() * H;
+    g.fillStyle = "rgba(0,0,0,0.18)";
+    g.fillRect(0, y, W, 2 + r() * 3);
+  }
+  // white edge lines, worn a little
+  g.fillStyle = "rgba(240,244,248,0.92)";
+  g.fillRect(W * 0.025, 0, W * 0.018, H);
+  g.fillRect(W * (1 - 0.043), 0, W * 0.018, H);
+  // the centre line: a 3 m dash every 12.5 m
+  g.fillStyle = "rgba(240,244,248,0.85)";
+  g.fillRect(W * 0.494, 0, W * 0.012, H * 0.24);
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = "rgba(40,44,50,0.5)";
+    const x = [W * 0.025, W * (1 - 0.043), W * 0.494][i % 3];
+    g.fillRect(x + r() * W * 0.018, r() * H, 1.5, 1.5);
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = 16;
   return t;
 }
 
@@ -230,9 +264,10 @@ export class World {
     const e = this.edge;
     const w = this.track.width / 2;
     const L = this.look;
-    const asphalt = asphaltTexture();
+    const asphalt = asphaltTexture(L.night);
     asphalt.repeat.set(1, 1);
-    const road = new THREE.Mesh(ribbon(e, -w, w, 0.02, 0.02, 0.08), new THREE.MeshStandardMaterial({ map: asphalt, roughness: 0.88, metalness: 0.05 }));
+    // at night the road is damp: smoother, so it catches the lamps and the windows
+    const road = new THREE.Mesh(ribbon(e, -w, w, 0.02, 0.02, 0.08), new THREE.MeshStandardMaterial({ map: asphalt, roughness: L.night ? 0.62 : 0.88, metalness: L.night ? 0.12 : 0.04, envMapIntensity: L.night ? 0.22 : 0.35 }));
     road.receiveShadow = true;
     this.scene.add(road);
     // kerbs: white and dark blocks every 4 m
@@ -314,6 +349,83 @@ export class World {
     group.position.set(p0.x, p0.y, p0.z);
     group.rotation.y = across;
     this.scene.add(group);
+
+    // grandstands: stepped seating with a crowd of tiny lights, behind the wall on the start straight
+    const crowd = document.createElement("canvas");
+    crowd.width = 256;
+    crowd.height = 64;
+    const cg = crowd.getContext("2d")!;
+    cg.fillStyle = "#151b24";
+    cg.fillRect(0, 0, 256, 64);
+    const cr = rng(11);
+    for (let i = 0; i < 1400; i++) {
+      const pick = cr();
+      cg.fillStyle = pick < 0.45 ? "#e8eef5" : pick < 0.75 ? "#8bc8ff" : pick < 0.9 ? "#3a4a5e" : "#ffffff";
+      cg.fillRect(cr() * 256, cr() * 64, 2, 2);
+    }
+    const crowdTex = new THREE.CanvasTexture(crowd);
+    crowdTex.colorSpace = THREE.SRGBColorSpace;
+    crowdTex.wrapS = THREE.RepeatWrapping;
+    crowdTex.repeat.set(4, 1);
+    const standMat = new THREE.MeshStandardMaterial({ map: crowdTex, roughness: 0.8, emissive: 0xffffff, emissiveMap: crowdTex, emissiveIntensity: L.night ? 0.3 : 0.05 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x2a3240, roughness: 0.5, metalness: 0.4 });
+    const n = e.pts.length;
+    for (const side of [-1, 1]) {
+      for (const at of [n - 18, 6]) {
+        const p = e.pts[((at % n) + n) % n];
+        const q = e.nrm[((at % n) + n) % n];
+        const stand = new THREE.Group();
+        for (let row = 0; row < 5; row++) {
+          const step = new THREE.Mesh(new THREE.BoxGeometry(46, 1.4, 2.6), standMat);
+          step.position.set(0, row * 1.4 + 0.7, row * 2.4);
+          stand.add(step);
+        }
+        const roof = new THREE.Mesh(new THREE.BoxGeometry(48, 0.4, 14), roofMat);
+        roof.position.set(0, 11.5, 5.5);
+        roof.rotation.x = -0.12;
+        stand.add(roof);
+        const off = side * (w + 9);
+        stand.position.set(p.x + q.x * off, p.y, p.z + q.y * off);
+        // the seats rise away from the track: local +z points out along this side's normal
+        stand.rotation.y = Math.atan2(q.x * side, q.y * side);
+        this.scene.add(stand);
+      }
+    }
+    // marker boards before the line and after the long straights: 300, 200, 100, glowing
+    const board = (label: string) => {
+      const cv = document.createElement("canvas");
+      cv.width = 128;
+      cv.height = 64;
+      const bg = cv.getContext("2d")!;
+      bg.fillStyle = "#0b0f15";
+      bg.fillRect(0, 0, 128, 64);
+      bg.strokeStyle = "#8bc8ff";
+      bg.lineWidth = 6;
+      bg.strokeRect(3, 3, 122, 58);
+      bg.fillStyle = "#ffffff";
+      bg.font = "900 40px system-ui, sans-serif";
+      bg.textAlign = "center";
+      bg.textBaseline = "middle";
+      bg.fillText(label, 64, 34);
+      const tx = new THREE.CanvasTexture(cv);
+      tx.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshBasicMaterial({ map: tx });
+    };
+    const boardGeo = new THREE.PlaneGeometry(2.4, 1.2);
+    for (const [dist, label] of [[300, "300"], [200, "200"], [100, "100"]] as const) {
+      const i = ((n - Math.round(dist / 4)) % n + n) % n;
+      const p = e.pts[i];
+      const q = e.nrm[i];
+      const t = e.pts[(i + 1) % n].clone().sub(p);
+      for (const side of [-1, 1]) {
+        const m = new THREE.Mesh(boardGeo, board(label));
+        const off = side * (w + 4.4);
+        m.position.set(p.x + q.x * off, p.y + 1.1, p.z + q.y * off);
+        // facing the oncoming cars
+        m.rotation.y = Math.atan2(-t.x, -t.z);
+        this.scene.add(m);
+      }
+    }
   }
 
   private ground = 0;
@@ -384,6 +496,32 @@ export class World {
         }
         (inst.material as THREE.MeshStandardMaterial).map!.repeat.set(2, 6);
         this.scene.add(inst);
+      }
+      // the towers again, narrower and higher: setbacks and crowns, so the skyline isn't all boxes
+      {
+        const crownMat = new THREE.MeshStandardMaterial({ color: 0x141b26, roughness: 0.4, metalness: 0.6, emissive: 0x8bc8ff, emissiveIntensity: scene === "harbor-night" ? 0.08 : 0.03 });
+        const tops = new THREE.InstancedMesh(geo, crownMat, 90);
+        const beacons = new THREE.InstancedMesh(new THREE.SphereGeometry(0.9, 8, 6), new THREE.MeshBasicMaterial({ color: 0xff5040 }), 90);
+        const d = new THREE.Object3D();
+        let k = 0;
+        for (let i = 0; i < 90; i++) {
+          const sp = spot(240);
+          if (!sp) continue;
+          const h = 60 + r() * (scene === "skyline-dusk" ? 170 : 110);
+          const wdt = 10 + r() * 12;
+          d.position.set(sp[0], this.ground, sp[1]);
+          d.rotation.y = r() * Math.PI;
+          d.scale.set(wdt, h, wdt * (0.8 + r() * 0.4));
+          d.updateMatrix();
+          tops.setMatrixAt(k, d.matrix);
+          d.position.y = this.ground + h + 2;
+          d.scale.set(1, 1, 1);
+          d.updateMatrix();
+          beacons.setMatrixAt(k, d.matrix);
+          k++;
+        }
+        tops.count = beacons.count = k;
+        this.scene.add(tops, beacons);
       }
       // streetlights along the track
       const poleMat = new THREE.MeshStandardMaterial({ color: 0x202631 });
