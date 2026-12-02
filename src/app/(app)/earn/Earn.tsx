@@ -23,6 +23,10 @@ interface Vault {
   backing: { symbol: string; share: number }[] | null;
   /** Null when they're signed out, or it couldn't be read. */
   position: { value: number; withdrawable: number | null; earned: number | null } | null;
+  chainId: number;
+  chain: string;
+  chainKey: "base" | "ethereum";
+  explorer: string;
 }
 interface Overview {
   chainId: number;
@@ -30,7 +34,7 @@ interface Overview {
   limitUsd: number;
   terms: number;
   accepted: boolean;
-  wallet: { usdc: number | null; eth: number | null } | null;
+  wallet: { usdc: number | null; eth: number | null; chains?: Record<string, { usdc: number | null; eth: number | null }> } | null;
   /** Null when they're signed out, or any of it couldn't be read. */
   total: number | null;
   vaults: Vault[];
@@ -56,7 +60,11 @@ const RISKS = [
   "This isn't a bank deposit, and there's no deposit insurance.",
 ];
 
-/** Orvyn Earn: lend USDC on Base through Morpho vaults, from the person's own wallet. */
+/** The person's USDC and ETH on a vault's chain. */
+const walletOn = (data: Overview, v: Vault) => data.wallet?.chains?.[v.chainKey] ?? (v.chainKey === "base" ? data.wallet : null);
+const SCAN: Record<string, string> = { base: "BaseScan", ethereum: "Etherscan" };
+
+/** Orvyn Earn: lend USDC on Base and Ethereum through Morpho vaults, from the person's own wallet. */
 export function Earn() {
   const { accountId, signIn, busy } = useWallet();
   const [data, setData] = useState<Overview | null>(null);
@@ -97,8 +105,8 @@ export function Earn() {
           <b>{!accountId ? "$0.00" : money(data?.total)}</b>
           {accountId && data && data.total == null && <span>Couldn&apos;t read all of your balance. Your money is still in the vaults.</span>}
           {(failed || (accountId && data && data.total == null)) && <button type="button" className="nb-retry" onClick={() => void load()}>{failed ? "Couldn't load Earn. Try again" : "Try again"}</button>}
-          <span className="en-via"><span className="en-logo"><PlatformLogo id="usdc" size={18} label /></span><span className="en-logo"><PlatformLogo id="base" size={18} label /></span><span className="en-logo"><PlatformLogo id="morpho" size={18} label /></span></span>
-          <span>Lend USDC on Base through Morpho vaults. Your money goes straight from your wallet to the vault. Orvyn never holds it, and takes no fee.</span>
+          <span className="en-via"><span className="en-logo"><PlatformLogo id="usdc" size={18} label /></span><span className="en-logo"><PlatformLogo id="base" size={18} label /></span><span className="en-logo"><PlatformLogo id="ethereum" size={18} label /></span><span className="en-logo"><PlatformLogo id="morpho" size={18} label /></span></span>
+          <span>Lend USDC on Base or Ethereum through Morpho vaults. Your money goes straight from your wallet to the vault. Orvyn never holds it, and takes no fee.</span>
         </div>
         {!accountId && <div className="nb-actions"><button type="button" className="btn btn-sky" disabled={busy} onClick={() => signIn().catch(() => undefined)}>Sign in</button></div>}
       </section>
@@ -117,12 +125,12 @@ export function Earn() {
                 <h2 className="en-name">
                   <span className="logo-pair">
                     <PlatformLogo id="usdc" size={28} />
-                    <PlatformLogo id="base" size={28} />
+                    <PlatformLogo id={v.chainKey} size={28} />
                   </span>
                   {v.name}
                 </h2>
                 <p className="muted en-by">
-                  <PlatformLogo id="morpho" size={14} label /> vault · run by {v.curator} · {v.open ? "open for deposits" : "closed for deposits"}
+                  <PlatformLogo id="morpho" size={14} label /> vault on <PlatformLogo id={v.chainKey} size={14} label /> · run by {v.curator} · {v.open ? "open for deposits" : "closed for deposits"}
                 </p>
               </div>
               <div className="en-rate">
@@ -138,7 +146,7 @@ export function Earn() {
             </dl>
             <p className="muted">
               {v.backing ? <>Lends against: {v.backing.map((b) => `${b.symbol} ${pct(b.share, b.share < 0.01 ? 1 : 0)}`).join(", ")}.</> : "Couldn't load what it lends against."}{" "}
-              <a href={`${data.explorer}/address/${v.address}`} target="_blank" rel="noreferrer">See the vault on BaseScan</a>
+              <a href={`${v.explorer}/address/${v.address}`} target="_blank" rel="noreferrer">See the vault on {SCAN[v.chainKey] ?? "the explorer"}</a>
             </p>
             {accountId && (
               <div className="en-mine">
@@ -214,7 +222,7 @@ function Move({ kind, vault, data, onAccepted, onDone }: { kind: "deposit" | "wi
     run(async () => {
       const hashes = await sendCalls(review!.calls, review!.chainId);
       const what = all ? "everything" : `${amount.trim()} USDC`;
-      setDone({ text: deposit ? `Deposited ${what} into ${vault.name}.` : `Withdrew ${what} from ${vault.name} to your wallet.`, url: `${data.explorer}/tx/${hashes.at(-1)}` });
+      setDone({ text: deposit ? `Deposited ${what} into ${vault.name}.` : `Withdrew ${what} from ${vault.name} to your wallet.`, url: `${vault.explorer}/tx/${hashes.at(-1)}` });
       setReview(null);
       setAmount("");
       setAll(false);
@@ -232,7 +240,8 @@ function Move({ kind, vault, data, onAccepted, onDone }: { kind: "deposit" | "wi
       </div>
     );
 
-  const eth = data.wallet?.eth;
+  const mine = walletOn(data, vault);
+  const eth = mine?.eth;
   return (
     <div className="en-panel">
       <h3>{deposit ? "Deposit" : "Withdraw"}</h3>
@@ -241,7 +250,7 @@ function Move({ kind, vault, data, onAccepted, onDone }: { kind: "deposit" | "wi
           <dl className="nb-review">
             <div><dt>{deposit ? "You deposit" : all ? "You withdraw everything, about" : "You withdraw"}</dt><dd>{num(review.amount, 6)} USDC</dd></div>
             <div><dt>{deposit ? "Into" : "From"}</dt><dd>{vault.name}</dd></div>
-            <div><dt>{deposit ? "Shares go to" : "Money goes to"}</dt><dd>Your own wallet, on Base</dd></div>
+            <div><dt>{deposit ? "Shares go to" : "Money goes to"}</dt><dd>Your own wallet, on {vault.chain}</dd></div>
             {deposit && <div><dt>Vault fees now</dt><dd>{fees(review.performanceFee ?? 0, review.managementFee ?? 0)}</dd></div>}
             <div><dt>Orvyn fee</dt><dd>None</dd></div>
           </dl>
@@ -270,12 +279,13 @@ function Move({ kind, vault, data, onAccepted, onDone }: { kind: "deposit" | "wi
           )}
           <p className="faint">
             {deposit
-              ? `You have ${money(data.wallet?.usdc)} in USDC on Base. For now, you can have up to ${usd(data.limitUsd)} in Earn in total, including what it has earned.`
+              ? `You have ${money(mine?.usdc)} in USDC on ${vault.chain}. For now, you can have up to ${usd(data.limitUsd)} in Earn in total, including what it has earned.`
               : vault.position?.withdrawable != null
                 ? `You can withdraw ${money(vault.position.withdrawable)} now.`
                 : "Couldn't check how much you can withdraw. You can still try."}
           </p>
-          {eth === 0 && <p className="notice warn">You need a little ETH on Base to pay the network fee. <Link href="/bank">Add some in Neobank</Link></p>}
+          {eth === 0 && <p className="notice warn">You need a little ETH on {vault.chain} to pay the network fee. <Link href="/bank">Add some in Neobank</Link></p>}
+          {vault.chainKey === "ethereum" && <p className="faint">Network fees on Ethereum are paid in ETH and can be several dollars for each step, so small amounts may cost more in fees than they earn.</p>}
           <button type="submit" className="btn btn-primary" disabled={working || (!all && !(Number(amount) > 0))}>{working ? "Checking…" : "Review"}</button>
         </form>
       )}
