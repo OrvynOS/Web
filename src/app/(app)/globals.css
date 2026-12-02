@@ -1261,3 +1261,7 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
   .en-sum > .en-c { display: none; }
   .en-hero-side { justify-items: start; }
 }
+
+/* Finance's tabs */
+.fi-tabs { margin: 0 0 4px; background: var(--surface-1); }
+.fi-tabs button { height: 36px; padding: 0 16px; font-size: 14px; }

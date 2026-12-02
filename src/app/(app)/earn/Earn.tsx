@@ -83,8 +83,9 @@ const RISKS = [
 const walletOn = (data: Overview, v: Vault): Wallet | null => data.wallet?.chains?.[v.chainKey] ?? (v.chainKey === "base" ? data.wallet : null);
 const SCAN: Record<string, string> = { base: "BaseScan", ethereum: "Etherscan" };
 
-/** Orvyn Earn: lend USDC or ETH on Base and Ethereum through Morpho vaults, from the person's own wallet. */
-export function Earn() {
+/** Orvyn Earn: lend USDC or ETH on Base and Ethereum through Morpho vaults, from the person's own wallet.
+ * A tab of Finance (embedded), or a page of its own. */
+export function Earn({ embedded = false }: { embedded?: boolean }) {
   const { accountId, signIn, busy } = useWallet();
   const [data, setData] = useState<Overview | null>(null);
   const [failed, setFailed] = useState(false);
@@ -117,12 +118,14 @@ export function Earn() {
 
   return (
     <>
-      <section className="page-head">
-        <div>
-          <p className="eyebrow">Money</p>
-          <h1>Earn</h1>
-        </div>
-      </section>
+      {!embedded && (
+        <section className="page-head">
+          <div>
+            <p className="eyebrow">Money</p>
+            <h1>Earn</h1>
+          </div>
+        </section>
+      )}
       <section className="nb-hero">
         <div className="nb-balance">
           <span className="nb-label">In Earn</span>

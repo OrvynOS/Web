@@ -1,7 +1,6 @@
-import { Earn } from "./Earn";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Earn", description: "Lend USDC on Base through Morpho vaults, from your own wallet." };
-
+// Earn is a tab of Finance now.
 export default function EarnPage() {
-  return <Earn />;
+  redirect("/finance?tab=earn");
 }

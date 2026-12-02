@@ -47,7 +47,6 @@ function Icon({ children, size = 18 }: { children: ReactNode; size?: number }) {
 }
 
 const BANK: Item = { href: "/finance", label: "Finance", icon: I.bank };
-const EARN: Item = { href: "/earn", label: "Earn", icon: I.earn };
 const MARKET: Item = { href: "/marketplace", label: "Marketplace", icon: I.hire };
 const DEALS: Item = { href: "/hires", label: "My deals", icon: I.jobs };
 const AGENTS: Item = { href: "/agents", label: "Agents", icon: I.agents, match: (p) => p === "/" || p.startsWith("/agents") || p.startsWith("/a/") || p.startsWith("/create") };
@@ -57,7 +56,7 @@ const GAMES: Item = { href: "/games", label: "Games", icon: I.games };
 
 /** The app by what people come to do: money, trade, agents. */
 const NAV_GROUPS: { title: string; items: Item[] }[] = [
-  { title: "Money", items: [BANK, EARN, { href: "/credits", label: "Credits", icon: I.credits }] },
+  { title: "Money", items: [BANK, { href: "/credits", label: "Credits", icon: I.credits }] },
   { title: "Trade", items: [MARKET, DEALS] },
   { title: "Agents", items: [AGENTS, CHAT, CAPABILITIES] },
   { title: "More", items: [GAMES, { href: "/developers", label: "Developers", icon: I.developers }, { href: SOCIAL_URL, label: "Social", icon: I.social, external: true }, { href: DOCS_URL, label: "Docs", icon: I.docs, external: true }] },

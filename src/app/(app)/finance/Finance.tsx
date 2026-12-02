@@ -9,6 +9,14 @@ import { num, usd } from "@/components/format";
 import { Ico, TitleIcon } from "@/components/Ico";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { Preview } from "./Preview";
+import { Earn } from "../earn/Earn";
+
+type Tab = "wallet" | "earn" | "card";
+const TABS: { id: Tab; label: string }[] = [
+  { id: "wallet", label: "Wallet" },
+  { id: "earn", label: "Earn" },
+  { id: "card", label: "Card and account" },
+];
 
 interface Coin {
   symbol: string;
@@ -31,8 +39,50 @@ const STABLE = new Set(["USDC", "USDT"]);
 const show = (c: Coin) => (c.amount == null ? "—" : STABLE.has(c.symbol) ? usd(c.amount) : num(c.amount, 5));
 const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 
-/** Orvyn Finance: money on every network in one place, Earn, and the card and multi-currency account to come. */
+/** Orvyn Finance: the wallet (money on every network), Earn, and the card and multi-currency account to come. */
 export function Finance() {
+  // The tab is in the address (?tab=earn), so links and Back work.
+  const [tab, setTab] = useState<Tab>("wallet");
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (t === "earn" || t === "card") setTab(t);
+  }, []);
+  const go = (t: Tab) => {
+    setTab(t);
+    const url = new URL(window.location.href);
+    if (t === "wallet") url.searchParams.delete("tab");
+    else url.searchParams.set("tab", t);
+    window.history.replaceState(null, "", url);
+  };
+  return (
+    <>
+      <section className="page-head">
+        <div>
+          <p className="eyebrow">Money</p>
+          <h1>Finance</h1>
+        </div>
+      </section>
+      <div className="segmented fi-tabs" role="tablist" aria-label="Finance">
+        {TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} aria-checked={tab === t.id} onClick={() => go(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === "wallet" && <WalletTab onEarn={() => go("earn")} />}
+      {tab === "earn" && <Earn embedded />}
+      {tab === "card" && (
+        <>
+          <Preview />
+          <p className="faint">The card, multi-currency account and stocks will be provided by licensed partners, where they&apos;re available. Crypto and stocks can lose value.</p>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Money on every network: the balance, receive, send. */
+function WalletTab({ onEarn }: { onEarn: () => void }) {
   const { accountId, signIn, busy } = useWallet();
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
@@ -56,12 +106,6 @@ export function Finance() {
   const toggle = (p: "receive" | "send") => setPanel((now) => (now === p ? null : p));
   return (
     <>
-      <section className="page-head">
-        <div>
-          <p className="eyebrow">Orvyn</p>
-          <h1>Finance</h1>
-        </div>
-      </section>
       <section className="nb-hero">
         <div className="nb-balance">
           <span className="nb-label">Dollar balance <span className="nb-coins"><PlatformLogo id="usdc" size={16} /><PlatformLogo id="usdt" size={16} /></span></span>
@@ -75,7 +119,7 @@ export function Finance() {
             <>
               <button type="button" className="btn btn-sky" aria-expanded={panel === "receive"} onClick={() => toggle("receive")}><Ico n="up" size={16} className="nb-down" />Receive</button>
               <button type="button" className="btn nb-ghost" aria-expanded={panel === "send"} disabled={!b} onClick={() => toggle("send")}><Ico n="send" size={16} />Send</button>
-              <Link className="btn nb-ghost" href="/earn"><Ico n="chart" size={16} />Earn</Link>
+              <button type="button" className="btn nb-ghost" onClick={onEarn}><Ico n="chart" size={16} />Earn</button>
               <Link className="btn nb-ghost" href="/marketplace"><Ico n="store" size={16} />Spend</Link>
             </>
           ) : <button type="button" className="btn btn-sky" disabled={busy} onClick={() => signIn().catch(() => undefined)}>Sign in</button>}
@@ -110,8 +154,7 @@ export function Finance() {
         </section>
       )}
 
-      <Preview />
-      <p className="faint">Orvyn isn&apos;t a bank. Your balance is digital dollars in a wallet you control, and isn&apos;t covered by deposit insurance. The card, multi-currency account and stocks will be provided by licensed partners, where they&apos;re available. Crypto and stocks can lose value.</p>
+      <p className="faint">Orvyn isn&apos;t a bank. Your balance is digital dollars in a wallet you control, and isn&apos;t covered by deposit insurance.</p>
     </>
   );
 }
