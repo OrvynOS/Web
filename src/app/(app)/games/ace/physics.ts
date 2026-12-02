@@ -62,9 +62,10 @@ interface Exports {
 
 let mod: Promise<WebAssembly.Module> | null = null;
 
-export function encodeInput(pedal: 0 | 1 | 2, steer: number, nitro: boolean, drift: boolean) {
+/** One tick's input byte. `reset` (pedal 3) puts a car that's off the road or stopped back on the track. */
+export function encodeInput(pedal: 0 | 1 | 2, steer: number, nitro: boolean, drift: boolean, reset = false) {
   const s = Math.round(Math.max(-1, Math.min(1, steer)) * 7) + 7;
-  return (pedal & 3) | (s << 2) | (nitro ? 64 : 0) | (drift ? 128 : 0);
+  return (reset ? 3 : pedal & 3) | (s << 2) | (nitro ? 64 : 0) | (drift ? 128 : 0);
 }
 
 export function readFrame(f: Float64Array, i: number): CarFrame {

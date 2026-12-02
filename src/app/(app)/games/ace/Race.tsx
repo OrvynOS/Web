@@ -48,6 +48,8 @@ interface Hud {
   tags: { slot: number; x: number; y: number; name: string }[];
   /** The next corner worth calling, and whether we're going the wrong way. */
   guide: { turn: "left" | "right" | null; sharp: 0 | 1 | 2; dist: number; wrong: boolean };
+  /** Nearly stopped for 2 s mid-race, or going the wrong way: offer the reset. */
+  stuck: boolean;
 }
 
 /**
@@ -173,6 +175,7 @@ export function Race(props: Props) {
       let beeped = -1;
       const braking: boolean[] = list.map(() => false);
       const wrongFor = { since: null as number | null };
+      let slowSince: number | null = null;
       // joining (or rejoining) a race that's already running: drive our car through what the
       // server has from us so far, and pick up the clock from there
       if (joined) {
@@ -255,7 +258,9 @@ export function Race(props: Props) {
           let steps = 0;
           while (acc > 0 && steps < 240) {
             const d = ctl.read();
-            const byte = mySlot == null ? IDLE : encodeInput(d.throttle ? 1 : d.brake ? 2 : 0, d.steer, d.nitro, d.drift);
+            const byte = mySlot == null ? IDLE : encodeInput(d.throttle ? 1 : d.brake ? 2 : 0, d.steer, d.nitro, d.drift, d.reset);
+            // just put back: give the driver a moment before offering it again
+            if (d.reset) slowSince = now;
             if (mySlot != null) {
               braking[mySlot] = d.brake;
               log.push(byte);
@@ -335,6 +340,12 @@ export function Race(props: Props) {
           finished: mine?.finished ?? null,
           tags,
           guide: mine && tick >= COUNTDOWN && mine.finished == null ? guideFor(track, mine, wrongFor, now) : { turn: null, sharp: 0, dist: 0, wrong: false },
+          stuck: (() => {
+            if (!mine || tick < COUNTDOWN + 2 * HZ || mine.finished != null) return false;
+            if (Math.abs(mine.speed) < 4) slowSince ??= now;
+            else slowSince = null;
+            return (slowSince != null && now - slowSince > 2000) || wrongFor.since != null;
+          })(),
         });
         drawDots(track, frames, focus);
         // solo: when we cross the line, send our inputs for the server to replay
@@ -453,6 +464,13 @@ export function Race(props: Props) {
         </div>
       </div>
       {hud?.guide.wrong && !result && <div className="ace-wrong" role="alert">Wrong way</div>}
+      {hud?.stuck && !result && !paused && (
+        touch ? (
+          <button className="ace-reset" onClick={() => controls.current.askReset()}>Reset to the track</button>
+        ) : (
+          <div className="ace-reset-hint">Stuck? Press <kbd>R</kbd> to get back on the track</div>
+        )
+      )}
       {hud?.guide.turn && !hud.guide.wrong && !result && hud.guide.dist <= 150 && (
         <div className={`ace-corner ${hud.guide.turn} s${hud.guide.sharp}`} aria-live="polite">
           <svg viewBox="0 0 48 48" width="44" height="44" aria-hidden>
@@ -537,7 +555,7 @@ export function Race(props: Props) {
         </div>
       )}
       {!touch && hud && hud.tick < COUNTDOWN + 300 && !result && (
-        <div className="ace-keys">W/↑ accelerate · S/↓ brake · A D/← → steer · Shift nitro · Space drift</div>
+        <div className="ace-keys">W/↑ accelerate · S/↓ brake · A D/← → steer · Shift nitro · Space drift · R back on track</div>
       )}
       {error && (
         <div className="ace-overlay">

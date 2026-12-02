@@ -11,11 +11,18 @@ export interface DriveState {
   steer: number;
   nitro: boolean;
   drift: boolean;
+  /** Back on the track: sent once per press. */
+  reset: boolean;
 }
 
 export class Controls {
   keys = new Set<string>();
-  touch: DriveState = { throttle: false, brake: false, steer: 0, nitro: false, drift: false };
+  touch: DriveState = { throttle: false, brake: false, steer: 0, nitro: false, drift: false, reset: false };
+  /** A reset asked for (R or the button), taken by the next tick. */
+  private resetAsked = false;
+  askReset() {
+    this.resetAsked = true;
+  }
   tilt: number | null = null;
   tiltOn = false;
   private smooth = 0;
@@ -24,6 +31,7 @@ export class Controls {
   attach() {
     const down = (e: KeyboardEvent) => {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault();
+      if ((e.key === "r" || e.key === "R") && !e.repeat) this.resetAsked = true;
       this.keys.add(e.key.toLowerCase());
     };
     const up = (e: KeyboardEvent) => this.keys.delete(e.key.toLowerCase());
@@ -98,6 +106,8 @@ export class Controls {
     // keys are all-or-nothing: ease them so the wheel doesn't snap
     this.smooth += (steer - this.smooth) * 0.35;
     if (Math.abs(this.smooth) < 0.02) this.smooth = 0;
-    return { throttle: throttle && !brake, brake, steer: this.smooth, nitro, drift };
+    const reset = this.resetAsked;
+    this.resetAsked = false;
+    return { throttle: throttle && !brake, brake, steer: this.smooth, nitro, drift, reset };
   }
 }
