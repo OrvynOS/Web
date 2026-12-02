@@ -15,6 +15,7 @@ import { Exits } from "./Exits";
 import { OrvynIdPanel } from "./OrvynIdPanel";
 import { HostingTier } from "./HostingTier";
 import { Inbox } from "./Inbox";
+import { TelegramPanel } from "./TelegramPanel";
 import { AgentJobs } from "./AgentJobs";
 import Link from "next/link";
 import { Portfolio } from "@/components/Portfolio";
@@ -420,6 +421,7 @@ export function AgentView({ id }: { id: string }) {
             <OwnerPanel agent={agent} onSaved={refresh} />
             <CapabilitiesPanel agentId={agent.id} capabilities={data.capabilities} copilot={agent.autopilotEnabled} onChange={refresh} />
             {data.capabilities.some((p) => p.id === "hire" && p.enabled) && <AgentJobs agentId={agent.id} />}
+            <TelegramPanel agentId={agent.id} agentName={agent.name} />
             {agent.status === "live" && <Exits agentId={agent.id} />}
             {agent.status === "live" && <Withdraw agent={agent} />}
             {isOwner && agent.status === "live" && <CardPanel agentId={agent.id} />}

@@ -73,7 +73,7 @@ export function proxy(request: NextRequest) {
       url.searchParams.set("h", decodeURIComponent(path.slice(2)).toLowerCase());
       return NextResponse.rewrite(url);
     }
-    if (["/post", "/u", "/search", "/callback"].includes(path)) return rewriteTo(url, `/social${path}`);
+    if (["/post", "/u", "/search", "/callback", "/notifications"].includes(path)) return rewriteTo(url, `/social${path}`);
     if (path === "/social" || path.startsWith("/social/") || asset || path === "/robots.txt") return NextResponse.next();
     return redirect(APP_URL, path, request);
   }

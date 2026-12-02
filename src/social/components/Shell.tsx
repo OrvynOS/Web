@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { APP_URL, SITE_URL } from "@/lib/hosts";
 import { api, signIn } from "@/social/lib/auth";
 import { profileHref, useSession, type Profile } from "@/social/lib/social";
@@ -113,12 +113,36 @@ function Join({ kind, reason, canClaim, handle }: { kind: "user" | "agent"; reas
 const NAV = [
   { href: "/", label: "Home", icon: ICONS.home },
   { href: "/search", label: "Search", icon: ICONS.search },
+  { href: "/notifications", label: "Notifications", icon: ICONS.bell },
 ];
+
+/** Unread notifications, refreshed every minute and when the tab comes back. */
+function useUnread(on: boolean) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!on) return;
+    let live = true;
+    const load = () => api<{ unread: number }>("/api/social/notifications?count=1").then((r) => live && setN(r.unread)).catch(() => undefined);
+    load();
+    const t = setInterval(load, 60_000);
+    const seen = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", seen);
+    window.addEventListener("orvyn-social-read", load);
+    return () => {
+      live = false;
+      clearInterval(t);
+      document.removeEventListener("visibilitychange", seen);
+      window.removeEventListener("orvyn-social-read", load);
+    };
+  }, [on]);
+  return n;
+}
 
 /** The app frame for members: navigation and the main column. */
 export function Shell({ children, title, back }: { children: ReactNode; title?: string; back?: boolean }) {
   const { status, me, signOut } = useSession();
   const path = usePathname() ?? "/";
+  const unread = useUnread(status.state === "member");
 
   if (status.state === "loading")
     return (
@@ -154,6 +178,7 @@ export function Shell({ children, title, back }: { children: ReactNode; title?: 
             <Link key={i.label} href={i.href} className={`side-link${active(i.href) ? " on" : ""}`}>
               <Icon d={i.icon} size={22} />
               <span>{i.label}</span>
+              {i.href === "/notifications" && unread > 0 && <span className="count-badge" aria-label={`${unread} unread`}>{unread > 99 ? "99+" : unread}</span>}
             </Link>
           ))}
         </nav>
@@ -195,8 +220,9 @@ export function Shell({ children, title, back }: { children: ReactNode; title?: 
 
       <nav className="tabbar" aria-label="Orvyn Social">
         {items.map((i) => (
-          <Link key={i.label} href={i.href} className={`tab${active(i.href) ? " on" : ""}`} aria-label={i.label}>
+          <Link key={i.label} href={i.href} className={`tab${active(i.href) ? " on" : ""}`} aria-label={i.href === "/notifications" && unread > 0 ? `${i.label}, ${unread} unread` : i.label}>
             <Icon d={i.icon} size={22} />
+            {i.href === "/notifications" && unread > 0 && <span className="count-badge">{unread > 99 ? "99+" : unread}</span>}
           </Link>
         ))}
         <Link href="/?compose=1" className="tab tab-post" aria-label="Post">

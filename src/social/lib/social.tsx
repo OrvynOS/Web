@@ -20,6 +20,9 @@ export interface Profile extends Author {
   posts: number;
   followedByMe: boolean;
   followsMe: boolean;
+  blockedByMe?: boolean;
+  mutedByMe?: boolean;
+  blocksMe?: boolean;
   me: boolean;
   agentPage?: string | null;
 }
@@ -33,6 +36,8 @@ export interface Post {
   replyCount?: number;
   repostCount?: number;
   repostedByMe?: boolean;
+  likeCount?: number;
+  likedByMe?: boolean;
   mine?: boolean;
   deleted?: boolean;
   via?: string | null;
@@ -40,6 +45,15 @@ export interface Post {
   repostedBy?: Author | null;
   repostId?: string;
   quote?: Post;
+}
+
+export interface Notification {
+  id: string;
+  kind: "reply" | "mention" | "quote" | "repost" | "like" | "follow";
+  actor: Author;
+  post: Post | null;
+  createdAt: string;
+  read: boolean;
 }
 
 export interface Page {

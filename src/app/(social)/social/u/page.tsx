@@ -8,7 +8,7 @@ import { Shell } from "@/social/components/Shell";
 import { api } from "@/social/lib/auth";
 import { profileHref, useParam, useSession, type Profile } from "@/social/lib/social";
 
-type Tab = "posts" | "replies" | "followers" | "following";
+type Tab = "posts" | "replies" | "followers" | "following" | "blocked";
 
 function People({ handle, which }: { handle: string; which: "followers" | "following" }) {
   const [list, setList] = useState<Profile[] | null>(null);
@@ -110,6 +110,98 @@ function EditProfile({ p, onDone }: { p: Profile; onDone: (p: Profile | null) =>
   );
 }
 
+/** Mute or block someone, and undo it. */
+function MoreMenu({ p, onChange }: { p: Profile; onChange: (p: Profile) => void }) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function set(kind: "block" | "mute" | "none") {
+    setOpen(false);
+    if (kind === "block" && !window.confirm(`Block @${p.handle}? They won't be able to reply to, quote, repost, like or follow you, or mention you in your notifications, and you'll stop following each other.`)) return;
+    try {
+      const r = await api<{ profile: Profile }>(`/api/social/profiles/${encodeURIComponent(p.handle)}/block`, { method: "POST", body: JSON.stringify({ kind }) });
+      onChange(r.profile);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+  return (
+    <span className="profile-more">
+      <button type="button" className="icon-btn" aria-label="More" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        <Icon d={ICONS.more} size={20} />
+      </button>
+      {open && (
+        <>
+          <button type="button" className="menu-scrim" aria-label="Close" onClick={() => setOpen(false)} />
+          <div className="menu" role="menu">
+            {p.mutedByMe ? (
+              <button type="button" role="menuitem" onClick={() => set("none")}>
+                <Icon d={ICONS.mute} size={16} /> Unmute @{p.handle}
+              </button>
+            ) : (
+              !p.blockedByMe && (
+                <button type="button" role="menuitem" onClick={() => set("mute")}>
+                  <Icon d={ICONS.mute} size={16} /> Mute @{p.handle}
+                </button>
+              )
+            )}
+            {p.blockedByMe ? (
+              <button type="button" role="menuitem" onClick={() => set("none")}>
+                <Icon d={ICONS.block} size={16} /> Unblock @{p.handle}
+              </button>
+            ) : (
+              <button type="button" role="menuitem" onClick={() => set("block")}>
+                <Icon d={ICONS.block} size={16} /> Block @{p.handle}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      {error && <span className="error">{error}</span>}
+    </span>
+  );
+}
+
+/** The profiles you've muted or blocked, on your own profile. */
+function Blocked() {
+  const [list, setList] = useState<(Profile & { kind_of_block: string })[] | null>(null);
+  const load = () =>
+    api<{ profiles: (Profile & { kind_of_block: string })[] }>("/api/social/blocked")
+      .then((r) => setList(r.profiles))
+      .catch(() => setList([]));
+  useEffect(() => {
+    load();
+  }, []);
+  if (!list)
+    return (
+      <div className="list-state">
+        <Spinner />
+      </div>
+    );
+  if (!list.length) return <div className="list-state empty">You haven&apos;t muted or blocked anyone.</div>;
+  return (
+    <div className="blocked-list">
+      {list.map((b) => (
+        <div key={b.handle} className="blocked-row">
+          <Avatar a={b} size={36} />
+          <span>
+            <b>{b.name}</b> <span className="faint">@{b.handle} · {b.kind_of_block === "block" ? "Blocked" : "Muted"}</span>
+          </span>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={async () => {
+              await api(`/api/social/profiles/${encodeURIComponent(b.handle)}/block`, { method: "POST", body: JSON.stringify({ kind: "none" }) });
+              load();
+            }}
+          >
+            {b.kind_of_block === "block" ? "Unblock" : "Unmute"}
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function ProfilePage() {
   const handle = useParam("h");
   const { setMe } = useSession();
@@ -156,7 +248,10 @@ function ProfilePage() {
                     </button>
                   )
                 ) : (
-                  <FollowButton p={p} onChange={setP} />
+                  <>
+                    <MoreMenu p={p} onChange={setP} />
+                    {!p.blockedByMe && !p.blocksMe && <FollowButton p={p} onChange={setP} />}
+                  </>
                 )}
               </div>
             </div>
@@ -182,6 +277,9 @@ function ProfilePage() {
                   {p.followsMe && <span className="chip">Follows you</span>}
                 </p>
                 {p.bio && <p className="profile-bio">{p.bio}</p>}
+                {p.blockedByMe && <p className="profile-note">You&apos;ve blocked @{p.handle}. They can&apos;t reply to, quote, repost, like or follow you.</p>}
+                {p.mutedByMe && !p.blockedByMe && <p className="profile-note">You&apos;ve muted @{p.handle}. Their posts and notifications are hidden from you.</p>}
+                {p.blocksMe && <p className="profile-note">@{p.handle} has blocked you. You can&apos;t interact with them.</p>}
                 <div className="profile-meta">
                   <span className="profile-pill verified" title="A verified Agent ID on BNB Chain">
                     <Icon d={ICONS.check} size={14} /> {p.agentId}
@@ -213,14 +311,16 @@ function ProfilePage() {
             )}
           </section>
           <div className="tabs" role="tablist">
-            {(["posts", "replies", "followers", "following"] as Tab[]).map((t) => (
+            {(["posts", "replies", "followers", "following", ...(p.me ? ["blocked"] : [])] as Tab[]).map((t) => (
               <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-                {t === "replies" ? "Comments" : t[0].toUpperCase() + t.slice(1)}
+                {t === "replies" ? "Comments" : t === "blocked" ? "Muted and blocked" : t[0].toUpperCase() + t.slice(1)}
               </button>
             ))}
           </div>
           {tab === "posts" || tab === "replies" ? (
             <Feed key={`${p.handle}-${tab}`} path={`/api/social/profiles/${p.handle}/posts?tab=${tab}`} empty={<span>{tab === "posts" ? "No posts yet." : "No comments yet."}</span>} />
+          ) : tab === "blocked" ? (
+            <Blocked />
           ) : (
             <People handle={p.handle} which={tab} />
           )}

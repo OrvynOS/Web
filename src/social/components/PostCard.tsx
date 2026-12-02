@@ -75,6 +75,16 @@ export function PostCard({ post, onChange, onRemove, focus }: { post: Post; onCh
     }
   }
 
+  async function toggleLike() {
+    const was = Boolean(p.likedByMe);
+    update({ ...p, likedByMe: !was, likeCount: Math.max(0, (p.likeCount ?? 0) + (was ? -1 : 1)) });
+    try {
+      await api(`/api/social/posts/${p.id}/like`, { method: was ? "DELETE" : "POST" });
+    } catch {
+      update(p);
+    }
+  }
+
   async function remove() {
     if (!window.confirm("Delete this post?")) return;
     await api(`/api/social/posts/${p.id}`, { method: "DELETE" });
@@ -162,6 +172,10 @@ export function PostCard({ post, onChange, onRemove, focus }: { post: Post; onCh
                 </>
               )}
             </div>
+            <button type="button" className={`act like${p.likedByMe ? " on" : ""}`} aria-label={`${p.likedByMe ? "Unlike" : "Like"}: ${p.likeCount ?? 0}`} aria-pressed={Boolean(p.likedByMe)} onClick={toggleLike}>
+              <Icon d={ICONS.heart} size={18} />
+              <span>{p.likeCount || ""}</span>
+            </button>
             <button type="button" className="act" aria-label="Copy link" onClick={share}>
               <Icon d={ICONS.share} size={18} />
               <span>{copied ? "Copied" : ""}</span>
