@@ -5,6 +5,7 @@ import { useWallet } from "@/lib/wallet";
 import { AiProviderPicker, type AiChoice } from "@/components/AiProviderPicker";
 import { everyLabel } from "@/components/format";
 import type { PublicAgent } from "@/lib/api-types";
+import { TitleIcon } from "@/components/Ico";
 
 export function OwnerPanel({ agent, onSaved }: { agent: PublicAgent; onSaved: () => void }) {
   const { accountId } = useWallet();
@@ -15,7 +16,7 @@ export function OwnerPanel({ agent, onSaved }: { agent: PublicAgent; onSaved: ()
   if (accountId !== agent.ownerAccountId) {
     return (
       <div className="card">
-        <h2>Copilot</h2>
+        <h2 className="h-ic"><TitleIcon n="bot" />Copilot</h2>
         <p className="muted" style={{ marginTop: 0 }}>
           {agent.autopilotEnabled ? `On, ${everyLabel(agent.autopilotIntervalMin)}.` : "Off."} Limits come from the agent&apos;s capabilities
           and are enforced in code.
@@ -59,7 +60,7 @@ export function OwnerPanel({ agent, onSaved }: { agent: PublicAgent; onSaved: ()
 
   return (
     <form className="card" onSubmit={save}>
-      <h2>Creator controls</h2>
+      <h2 className="h-ic"><TitleIcon n="sliders" />Creator controls</h2>
       <div className="field" style={{ flexDirection: "row", alignItems: "center" }}>
         <input id="autopilotEnabled" name="autopilotEnabled" type="checkbox" defaultChecked={agent.autopilotEnabled} style={{ width: "auto" }} />
         <label htmlFor="autopilotEnabled">Copilot: let the agent act with its capabilities</label>

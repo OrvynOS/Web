@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePrivy } from "@privy-io/react-auth";
 import { CardSummaryView, SignUpForCardView, useSignUpForCard } from "@privy-io/react-auth/cards";
 import { PRIVY_ENABLED, useWallet } from "@/lib/wallet";
+import { TitleIcon } from "@/components/Ico";
 
 interface Card {
   cardId: string;
@@ -28,7 +29,7 @@ export function CardPanel({ agentId }: { agentId: string }) {
   if (!PRIVY_ENABLED) {
     return (
       <div className="card">
-        <h2>Virtual card</h2>
+        <h2 className="h-ic"><TitleIcon n="card" />Virtual card</h2>
         <p className="muted" style={{ margin: 0 }}>
           Orvyn Virtual Cards need Privy sign-in, which isn&apos;t configured on this instance.
         </p>
@@ -38,7 +39,7 @@ export function CardPanel({ agentId }: { agentId: string }) {
   if (method !== "privy") {
     return (
       <div className="card">
-        <h2>Virtual card</h2>
+        <h2 className="h-ic"><TitleIcon n="card" />Virtual card</h2>
         <p className="muted" style={{ margin: 0 }}>
           Sign in with email or social login (your Orvyn wallet) to set up a Visa card for this agent. The card is funded in USDC from that wallet.
         </p>
@@ -96,7 +97,7 @@ function CardManager({ agentId }: { agentId: string }) {
 
   return (
     <div className="card">
-      <h2>Virtual card{ENVIRONMENT === "sandbox" ? " (test mode)" : ""}</h2>
+      <h2 className="h-ic"><TitleIcon n="card" />Virtual card{ENVIRONMENT === "sandbox" ? " (test mode)" : ""}</h2>
       {isOpen && <SignUpForCardView />}
       {card === undefined ? (
         <p className="faint">Loading…</p>

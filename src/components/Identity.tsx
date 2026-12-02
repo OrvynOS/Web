@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/inference";
 import { LinkAgentId } from "./LinkAgentId";
+import { TitleIcon } from "@/components/Ico";
 
 /** Who someone is on Orvyn: the Binance Agent ID or ENS name linked to them is their Orvyn ID. */
 export function Identity() {
@@ -21,7 +22,7 @@ export function Identity() {
 
   return (
     <div className="card aid-card" id="orvyn-id">
-      <h2>Orvyn ID</h2>
+      <h2 className="h-ic"><TitleIcon n="id" />Orvyn ID</h2>
       {error ? (
         <>
           <p className="error" role="alert">{error}</p>

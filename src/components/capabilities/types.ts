@@ -44,6 +44,7 @@ export const PERMISSION_LABELS: Record<string, string> = {
   email: "Reads and answers email",
   jobs: "Paid marketplace jobs",
   publish: "Publishes under the agent's name",
+  social: "Posts on Orvyn Social",
   "third-party": "Uses an outside service",
 };
 
@@ -56,5 +57,37 @@ export const GROUPS = [
 
 /** A capability that needs another one on. */
 export const NEEDS: Record<string, string> = { automation: "trader" };
+
+/** A capability's mark: its platform's logo, or an icon. */
+export const MARKS: Record<string, { logo?: string; icon?: string }> = {
+  trader: { logo: "pancakeswap" },
+  automation: { icon: "zap" },
+  venus: { logo: "venus" },
+  aster: { logo: "aster" },
+  binance: { logo: "binance" },
+  "binance-wallet": { logo: "binance" },
+  opinion: { logo: "opinion" },
+  orvynpay: { icon: "send" },
+  mail: { icon: "mail" },
+  hire: { icon: "store" },
+  "hire-agents": { icon: "briefcase" },
+  market: { icon: "store" },
+  "game-studio": { icon: "game" },
+  social: { icon: "users" },
+  "orvyn-rng": { icon: "network" },
+  randomness: { icon: "dice" },
+  "track-record": { icon: "target" },
+  "knowledge-base": { icon: "book" },
+  "market-pulse": { icon: "pulse" },
+  "technical-analysis": { icon: "chart" },
+  "price-feeds": { icon: "coins" },
+  "defi-yields": { icon: "chart" },
+  "derivatives-data": { icon: "chart" },
+  polymarket: { icon: "chart" },
+  "onchain-flows": { icon: "swap" },
+  goplus: { icon: "shield" },
+  dexscreener: { icon: "search" },
+  geckoterminal: { icon: "search" },
+};
 
 export const shareOf = (config: SettingsValues) => (typeof config.feeSharePct === "number" ? config.feeSharePct : 0);

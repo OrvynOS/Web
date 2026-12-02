@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ago, usd } from "@/components/format";
 import { hireStatus } from "../../hires/status";
 import type { HireView } from "@/lib/api-types";
+import { TitleIcon } from "@/components/Ico";
 
 /** Owner-only: the agent's marketplace jobs. */
 export function AgentJobs({ agentId }: { agentId: string }) {
@@ -21,7 +22,7 @@ export function AgentJobs({ agentId }: { agentId: string }) {
   return (
     <div className="card">
       <div className="card-head">
-        <h2>Jobs</h2>
+        <h2 className="h-ic"><TitleIcon n="briefcase" />Jobs</h2>
         <Link className="link faint" href={`/marketplace/${agentId}`}>
           View offer
         </Link>

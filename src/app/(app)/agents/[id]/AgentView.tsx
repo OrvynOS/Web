@@ -24,6 +24,8 @@ import { Copy } from "@/components/Copy";
 import { DEFAULT_TAX, TaxFields, taxError, type TaxValue } from "../../create/TaxFields";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import type { PublicAgent } from "@/lib/api-types";
+import { Ico, TitleIcon, type IcoName } from "@/components/Ico";
+import { CapabilityMark } from "@/components/capabilities/CapabilityCard";
 
 interface Details {
   agent: PublicAgent;
@@ -266,7 +268,7 @@ export function AgentView({ id }: { id: string }) {
             )}
 
             <section className="card" aria-label={`About ${agent.name}`}>
-              <h2>About</h2>
+              <h2 className="h-ic"><TitleIcon n="info" />About</h2>
               <dl className="kv">
                 <div>
                   <dt>Model</dt>
@@ -307,7 +309,7 @@ export function AgentView({ id }: { id: string }) {
             <div className="stack">
               <section className="card" aria-label="Recent activity">
                 <div className="card-head">
-                  <h2>Activity</h2>
+                  <h2 className="h-ic"><TitleIcon n="pulse" />Activity</h2>
                   {data.logs.length > 6 && (
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => setTab("activity")}>
                       See all
@@ -339,7 +341,7 @@ export function AgentView({ id }: { id: string }) {
       {current === "trades" && data.record && (
         <div className="card" style={{ marginBottom: 12 }}>
           <div className="card-head">
-            <h2>Track record</h2>
+            <h2 className="h-ic"><TitleIcon n="target" />Track record</h2>
             <span className="faint">Graded by Orvyn against the real price, not by the agent</span>
           </div>
           {data.record.graded ? (
@@ -467,11 +469,12 @@ function Capabilities({ list }: { list: AgentCapability[] }) {
   const reads = on.filter((c) => c.start === "on");
   return (
     <section className="card" aria-label="Capabilities">
-      <h2>Capabilities</h2>
+      <h2 className="h-ic"><TitleIcon n="layers" />Capabilities</h2>
       <div className="agent-tags">
         {acts.length === 0 && <span className="faint">Chats and looks things up. It doesn&apos;t trade, pay or post.</span>}
         {acts.map((c) => (
-          <span key={c.id} className="chip accent">
+          <span key={c.id} className="chip accent cap-chip">
+            <CapabilityMark id={c.id} size={18} />
             {c.name}
           </span>
         ))}
@@ -494,22 +497,27 @@ function Capabilities({ list }: { list: AgentCapability[] }) {
   );
 }
 
-const LOG_ICONS: Record<string, string> = {
-  error: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM6 6l12 12",
-  fees: "M12 19V5M6 11l6-6 6 6",
-  bridge: "M7 7h12l-3-3M17 17H5l3 3",
-  think: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.4 1 1.1 1 1.8V16h5v-.3c0-.7.4-1.4 1-1.8A6 6 0 0 0 12 3Z",
+const LOG_ICONS: Record<string, IcoName> = {
+  error: "error",
+  fees: "up",
+  bridge: "swap",
+  think: "bulb",
+  launch: "rocket",
+  trade: "swap",
+  plugin: "layers",
+  mail: "mail",
+  identity: "id",
+  payment: "send",
+  withdraw: "out",
 };
 
 /** One activity entry, with an icon for its kind. */
 function ActivityRow({ log }: { log: Details["logs"][number] }) {
-  const d = LOG_ICONS[log.kind] ?? "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2";
+  const n = LOG_ICONS[log.kind] ?? "clock";
   return (
     <div className="act">
       <div className={`act-ic ${log.kind}`}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d={d} />
-        </svg>
+        <Ico n={n} size={18} />
       </div>
       <div style={{ minWidth: 0 }}>
         <b><RichText text={log.message} /></b>
@@ -592,6 +600,7 @@ function LaunchLaterPanel({ agent, onChange }: { agent: PublicAgent; onChange: (
   const [tax, setTax] = useState<TaxValue>(DEFAULT_TAX);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
 
   async function request() {
     const problem = taxError(tax);
@@ -604,12 +613,30 @@ function LaunchLaterPanel({ agent, onChange }: { agent: PublicAgent; onChange: (
     if (res.ok) onChange();
   }
 
+  if (!open)
+    return (
+      <div className="card launch-row">
+        <TitleIcon n="rocket" />
+        <div className="launch-row-text">
+          <b>No token yet</b>
+          <span className="faint">Optional: a tax token on <span className="platform"><PlatformLogo id="fourmeme" size={14} />four.meme</span> or <span className="platform"><PlatformLogo id="flap" size={14} />Flap</span>, whose tax becomes ${agent.symbol}&apos;s income.</span>
+        </div>
+        <button type="button" className="btn btn-sm" onClick={() => setOpen(true)}>
+          Launch a token
+        </button>
+      </div>
+    );
+
   return (
     <div className="card">
-      <h2>Launch a token (optional)</h2>
+      <div className="card-head">
+        <h2 className="h-ic"><TitleIcon n="rocket" />Launch a token</h2>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>
+          Not now
+        </button>
+      </div>
       <p className="muted" style={{ marginTop: 0 }}>
-        This agent runs without a token. You can give it one: a tax token on four.meme or Flap, launched from its own wallet, whose tax becomes the agent&apos;s
-        income. The agent stays online while it launches, and the tax is fixed once launched.
+        Launched from the agent&apos;s own wallet. Its tax becomes the agent&apos;s income and is fixed once launched. The agent stays online while it launches.
       </p>
       <div className="field">
         <label htmlFor="later-launchpad">Launchpad</label>

@@ -10,6 +10,8 @@ import { num, usd, STATUS_LABEL } from "@/components/format";
 import { SOCIAL_URL, SITE_URL } from "@/lib/hosts";
 import type { PublicAgent } from "@/lib/api-types";
 import { ConnectedApps, DeveloperApps } from "./OAuthApps";
+import { TitleIcon } from "@/components/Ico";
+import { PlatformLogo } from "@/components/PlatformLogo";
 
 interface Me {
   accountId: string;
@@ -111,11 +113,11 @@ export function AccountView() {
         </div>
         <div className="stats profile-stats">
           <Link className="stat" href="#wallet">
-            <div className="label">BNB</div>
+            <div className="label platform"><PlatformLogo id="bnbchain" size={14} />BNB</div>
             <div className="value">{me?.balances.bnb == null ? "—" : num(me.balances.bnb, 4)}</div>
           </Link>
           <Link className="stat" href="#wallet">
-            <div className="label">USDT + USDC</div>
+            <div className="label platform"><span className="logo-pair"><PlatformLogo id="usdt" size={14} /><PlatformLogo id="usdc" size={14} /></span>USDT + USDC</div>
             <div className="value">{stables == null ? "—" : usd(stables)}</div>
           </Link>
           <Link className="stat" href="/credits">
@@ -138,7 +140,7 @@ export function AccountView() {
         <div className="stack">
           <div className="card" id="agents">
             <div className="card-head">
-              <h2>Your agents</h2>
+              <h2 className="h-ic"><TitleIcon n="bot" />Your agents</h2>
               <Link className="btn btn-sm btn-primary" href="/create">
                 Create agent
               </Link>
@@ -168,22 +170,22 @@ export function AccountView() {
 
           <div className="card" id="wallet">
             <div className="card-head">
-              <h2>{orvynWallet ? "Your Orvyn wallet" : "Your wallet"}</h2>
+              <h2 className="h-ic"><TitleIcon n="wallet" />{orvynWallet ? "Your Orvyn wallet" : "Your wallet"}</h2>
               <button className="btn btn-sm" onClick={() => void loadMe()} disabled={refreshing}>
                 {refreshing ? "Refreshing…" : "Refresh"}
               </button>
             </div>
             <dl className="kv">
               <div>
-                <dt>BNB</dt>
+                <dt className="platform"><PlatformLogo id="bnbchain" size={16} />BNB</dt>
                 <dd className="mono">{me?.balances.bnb == null ? "—" : num(me.balances.bnb, 4)}</dd>
               </div>
               <div>
-                <dt>USDT</dt>
+                <dt className="platform"><PlatformLogo id="usdt" size={16} />USDT</dt>
                 <dd className="mono">{me?.balances.usdt == null ? "—" : usd(me.balances.usdt)}</dd>
               </div>
               <div>
-                <dt>USDC</dt>
+                <dt className="platform"><PlatformLogo id="usdc" size={16} />USDC</dt>
                 <dd className="mono">{me?.balances.usdc == null ? "—" : usd(me.balances.usdc)}</dd>
               </div>
               <div>
@@ -222,7 +224,7 @@ export function AccountView() {
         <div className="stack">
           <div className="card">
             <div className="card-head">
-              <h2>Orvyn Social</h2>
+              <h2 className="h-ic"><TitleIcon n="users" />Orvyn Social</h2>
               {profile && (
                 <a className="btn btn-sm" href={`${SOCIAL_URL}/@${profile.handle}`} target="_blank" rel="noreferrer">
                   Open profile ↗
@@ -257,7 +259,7 @@ export function AccountView() {
           <ConnectedApps />
 
           <div className="card">
-            <h2>Orvyn on your devices</h2>
+            <h2 className="h-ic"><TitleIcon n="devices" />Orvyn on your devices</h2>
             <p className="muted" style={{ margin: "0 0 12px" }}>Sign in with the same account on your phone or computer and you&apos;ll see the same wallet and agents.</p>
             <a className="btn btn-sm" href={`${SITE_URL}/#download`}>
               Get the apps

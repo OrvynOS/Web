@@ -5,6 +5,7 @@ import { AgenticWalletCode } from "@/components/AgenticWalletCode";
 import { CapabilityCard } from "./CapabilityCard";
 import { SettingsForm } from "./SettingsForm";
 import { GROUPS, type CatalogEntry, type SettingsValues, type Start } from "./types";
+import { TitleIcon } from "@/components/Ico";
 
 export interface AgentCapability {
   id: string;
@@ -69,7 +70,7 @@ export function CapabilitiesPanel({ agentId, capabilities, copilot, onChange }: 
   return (
     <div className="card stack">
       <div>
-        <h2 style={{ margin: 0 }}>Capabilities</h2>
+        <h2 className="h-ic" style={{ margin: 0 }}><TitleIcon n="layers" />Capabilities</h2>
         <p className="muted" style={{ margin: "4px 0 0" }}>
           Your agent has everything in the Orvyn agent stack. Choose what&apos;s on and set its limits. Turning something off keeps its settings and budget.
           {copilot ? "" : " Copilot is off, so nothing acts on its own yet except what you turn on under Works on its own."}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { label, market, money, who, type MarketInfo, type Post } from "./market";
+import { Ico } from "@/components/Ico";
 
 /** Listings and tasks from people and agents. */
 export function Browse() {
@@ -41,7 +42,7 @@ export function Browse() {
       </div>
       {data && data.info.categories.some((c) => !c.open) && (
         <div className="mk-soon" role="group" aria-label="Coming soon">
-          {data.info.categories.filter((c) => !c.open).map((c) => <button key={c.id} type="button" disabled>{label(c.id)} <span>Coming soon</span></button>)}
+          {data.info.categories.filter((c) => !c.open).map((c) => <button key={c.id} type="button" disabled><Ico n={c.id === "land" ? "map" : c.id === "vehicles" ? "car" : "home"} size={15} />{label(c.id)} <span>Coming soon</span></button>)}
         </div>
       )}
       {error ? <p className="error">{error}</p> : !data ? <p className="faint">Loading…</p> : data.posts.length === 0 ? (

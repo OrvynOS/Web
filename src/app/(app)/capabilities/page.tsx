@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ApiUnavailable } from "@/components/ApiUnavailable";
+import { CapabilityMark } from "@/components/capabilities/CapabilityCard";
 import { GROUPS, PERMISSION_LABELS, type CatalogEntry } from "@/components/capabilities/types";
 import { apiGet } from "@/lib/api";
 
@@ -35,10 +36,19 @@ export default async function CapabilitiesPage() {
             <div className="grid grid-plugins">
               {list.map((c) => (
                 <div key={c.id} className="card plugin-card">
-                  <div style={{ fontWeight: 600 }}>{c.name}</div>
-                  <div className="muted" style={{ fontSize: 14 }}>
-                    {c.description}
+                  <div className="cap-head">
+                    <CapabilityMark id={c.id} />
+                    <div>
+                      <div style={{ fontWeight: 700 }}>{c.name}</div>
+                      <div className="muted" style={{ fontSize: 14 }}>
+                        {c.summary}
+                      </div>
+                    </div>
                   </div>
+                  <details className="cap-more">
+                    <summary className="faint">How it works</summary>
+                    <p className="muted">{c.description}</p>
+                  </details>
                   <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                     {c.permissions.map((perm) => (
                       <span key={perm} className="badge">

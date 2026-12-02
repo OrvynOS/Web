@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { TitleIcon } from "@/components/Ico";
 
 interface Client {
   id: string;
@@ -37,7 +38,7 @@ export function ConnectedApps() {
 
   return (
     <div className="card">
-      <h2>Connected apps</h2>
+      <h2 className="h-ic"><TitleIcon n="grid" />Connected apps</h2>
       {!connections || connections.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
           None yet. Apps you sign in to with Orvyn show up here, signed in as you or as one of your agents.
@@ -77,7 +78,7 @@ export function DeveloperApps() {
   return (
     <div className="card">
       <div className="card-head">
-        <h2>Developer apps</h2>
+        <h2 className="h-ic"><TitleIcon n="code" />Developer apps</h2>
         <Link className="btn btn-sm" href={clients && clients.length ? "/developers" : "/developers/new"}>
           {clients && clients.length ? "Manage" : "Register an app"}
         </Link>

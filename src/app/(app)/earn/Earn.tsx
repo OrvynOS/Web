@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { num, usd } from "@/components/format";
 import { api } from "@/lib/inference";
 import { useWallet, type UnsignedCall } from "@/lib/wallet";
+import { TitleIcon } from "@/components/Ico";
+import { PlatformLogo } from "@/components/PlatformLogo";
 
 interface Vault {
   id: string;
@@ -95,6 +97,7 @@ export function Earn() {
           <b>{!accountId ? "$0.00" : money(data?.total)}</b>
           {accountId && data && data.total == null && <span>Couldn&apos;t read all of your balance. Your money is still in the vaults.</span>}
           {(failed || (accountId && data && data.total == null)) && <button type="button" className="nb-retry" onClick={() => void load()}>{failed ? "Couldn't load Earn. Try again" : "Try again"}</button>}
+          <span className="en-via"><span className="en-logo"><PlatformLogo id="usdc" size={18} label /></span><span className="en-logo"><PlatformLogo id="base" size={18} label /></span><span className="en-logo"><PlatformLogo id="morpho" size={18} label /></span></span>
           <span>Lend USDC on Base through Morpho vaults. Your money goes straight from your wallet to the vault. Orvyn never holds it, and takes no fee.</span>
         </div>
         {!accountId && <div className="nb-actions"><button type="button" className="btn btn-sky" disabled={busy} onClick={() => signIn().catch(() => undefined)}>Sign in</button></div>}
@@ -111,8 +114,16 @@ export function Earn() {
           <section key={v.id} className="card en-vault" aria-label={v.name}>
             <div className="en-top">
               <div>
-                <h2>{v.name}</h2>
-                <p className="muted">Run by {v.curator}. {v.open ? "Open for deposits" : "Closed for deposits"}.</p>
+                <h2 className="en-name">
+                  <span className="logo-pair">
+                    <PlatformLogo id="usdc" size={28} />
+                    <PlatformLogo id="base" size={28} />
+                  </span>
+                  {v.name}
+                </h2>
+                <p className="muted en-by">
+                  <PlatformLogo id="morpho" size={14} label /> vault · run by {v.curator} · {v.open ? "open for deposits" : "closed for deposits"}
+                </p>
               </div>
               <div className="en-rate">
                 <b>{pct(v.rate30d)}</b>
@@ -152,7 +163,7 @@ export function Earn() {
 
       {data && (
         <section className="card en-risks">
-          <h2>What could go wrong</h2>
+          <h2 className="h-ic"><TitleIcon n="alert" />What could go wrong</h2>
           <ul>
             <li><b>You could lose money.</b> Bad loans, code bugs, wrong price data, a curator&apos;s poor decisions or USDC losing its $1 value could cost you some or all of it.</li>
             <li><b>You may have to wait.</b> The vaults lend most of their money out. If too many people withdraw at once, you may have to wait for borrowers to repay.</li>

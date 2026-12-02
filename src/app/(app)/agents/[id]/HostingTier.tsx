@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useWallet, type UnsignedCall } from "@/lib/wallet";
 import type { PublicAgent } from "@/lib/api-types";
+import { TitleIcon } from "@/components/Ico";
 
 interface TierOption {
   id: "basic" | "pro" | "studio";
@@ -83,7 +84,7 @@ export function HostingTier({ agent, isOwner, onChange }: { agent: PublicAgent; 
   return (
     <section className="card stack" style={{ gap: 10 }}>
       <div className="card-head">
-        <h2>Environment</h2>
+        <h2 className="h-ic"><TitleIcon n="server" />Environment</h2>
         <span className="badge">{current?.name ?? env.tier}</span>
       </div>
       <dl className="kv" style={{ margin: 0, display: "grid", gridTemplateColumns: "auto 1fr", gap: "4px 12px" }}>

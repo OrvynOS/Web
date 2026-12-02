@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useWallet } from "@/lib/wallet";
 import type { PublicAgent } from "@/lib/api-types";
+import { TitleIcon } from "@/components/Ico";
 
 interface Asset {
   key: string;
@@ -88,7 +89,7 @@ export function Withdraw({ agent }: { agent: PublicAgent }) {
 
   return (
     <div className="card stack" style={{ gap: 12 }}>
-      <h2 style={{ margin: 0 }}>Withdraw</h2>
+      <h2 className="h-ic" style={{ margin: 0 }}><TitleIcon n="out" />Withdraw</h2>
       <p className="muted" style={{ margin: 0 }}>
         Move funds out of {agent.name}&apos;s wallet, on BNB Chain, Ethereum or Base. Your wallet signs each withdrawal, and it&apos;s shown in the agent&apos;s public activity.
       </p>

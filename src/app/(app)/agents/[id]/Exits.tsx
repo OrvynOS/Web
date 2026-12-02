@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { PlatformLogo } from "@/components/PlatformLogo";
+import { TitleIcon } from "@/components/Ico";
 
 interface SpotExit {
   id: number;
@@ -50,7 +51,7 @@ export function Exits({ agentId }: { agentId: string }) {
   if (spot === null || (open.length === 0 && done.length === 0)) {
     return (
       <div className="card">
-        <h2>Exits</h2>
+        <h2 className="h-ic"><TitleIcon n="shield" />Exits</h2>
         <p className="faint" style={{ margin: 0 }}>
           {spot === null ? "Loading…" : "No open stop-loss or take-profit. Trader places them on every buy, from its Stop-loss and Take-profit settings."}
         </p>

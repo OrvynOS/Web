@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { PublicAgent } from "@/lib/api-types";
 import { LinkAgentId } from "@/components/LinkAgentId";
+import { TitleIcon } from "@/components/Ico";
 
 /**
  * Owner view: the agent's identity. Linking a Binance Agent ID (name.ai), by signing in to the
@@ -25,7 +26,7 @@ export function OrvynIdPanel({ agent, onChange }: { agent: PublicAgent; onChange
 
   return (
     <div className="card stack" style={{ gap: 10 }}>
-      <h2 style={{ margin: 0 }}>Identity</h2>
+      <h2 className="h-ic" style={{ margin: 0 }}><TitleIcon n="id" />Identity</h2>
       <LinkAgentId agentId={agent.id} linked={agent.premium && agent.agentIdName ? { name: `${agent.agentIdName}.ai` } : null} onChange={() => onChange?.()}>
         <p className="faint">
           Link a Binance Agent ID (name.ai) by signing in to the Agentic Wallet that holds it. If this agent is already signed in to it, there&apos;s nothing to scan. It becomes the agent&apos;s address ({"name"}@orvyn.cash) and unlocks

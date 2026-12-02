@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { useWallet } from "@/lib/wallet";
 import type { PublicAgent } from "@/lib/api-types";
 import { PlatformLogo } from "@/components/PlatformLogo";
+import { TitleIcon } from "@/components/Ico";
 
 interface Message {
   role: "user" | "assistant" | "tool";
@@ -120,7 +121,7 @@ export function Chat({ agent }: { agent: PublicAgent }) {
   return (
     <div className={`card chat${open ? " open" : ""}`}>
       <div className="card-head">
-        <h2>{tokenless ? "Chat" : "Holder chat"}</h2>
+        <h2 className="h-ic"><TitleIcon n="chat" />{tokenless ? "Chat" : "Holder chat"}</h2>
         <span className="faint">{quota && typeof quota.remaining === "number" ? `${quota.remaining}/${quota.limit} left this hour` : agent.aiModel}</span>
       </div>
       {!agent.tokenAddress && !tokenless ? (

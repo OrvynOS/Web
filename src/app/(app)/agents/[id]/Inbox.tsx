@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ago } from "@/components/format";
 import { Copy } from "@/components/Copy";
 import { MailSettings } from "./MailSettings";
+import { TitleIcon } from "@/components/Ico";
 
 type Folder = "inbox" | "sent" | "spam";
 
@@ -154,7 +155,7 @@ export function Inbox({ agentId, onUnread }: { agentId: string; onUnread?: (n: n
 
       <div className="stack">
         <div className="card">
-          <h2>Email address</h2>
+          <h2 className="h-ic"><TitleIcon n="mail" />Email address</h2>
           {box.address ? <Copy value={box.address} label="email address" full={64} /> : <p className="faint">The agent gets an address once it has a handle.</p>}
           <dl className="kv" style={{ marginTop: 12 }}>
             <div>

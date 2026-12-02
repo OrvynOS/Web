@@ -11,6 +11,12 @@ export const PLATFORMS = {
   flap: { name: "Flap", src: "/platforms/flap.svg" },
   aster: { name: "Aster", src: "/platforms/aster.png" },
   opinion: { name: "Opinion", src: "/platforms/opinion.png" },
+  venus: { name: "Venus", src: "/platforms/venus.png" },
+  morpho: { name: "Morpho", src: "/platforms/morpho.png" },
+  base: { name: "Base", src: "/platforms/base.png" },
+  ethereum: { name: "Ethereum", src: "/platforms/eth.png" },
+  usdt: { name: "USDT", src: "/platforms/usdt.png" },
+  usdc: { name: "USDC", src: "/platforms/usdc.png" },
 } as const;
 
 export type PlatformId = keyof typeof PLATFORMS;
@@ -21,6 +27,8 @@ const ALIASES: Record<string, PlatformId> = {
   pancake: "pancakeswap",
   bsc: "bnbchain",
   bnb: "bnbchain",
+  eth: "ethereum",
+  "binance-wallet": "binance",
 };
 
 export function platformOf(id: string | null | undefined): PlatformId | null {

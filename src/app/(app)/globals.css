@@ -383,7 +383,7 @@ svg:focus-visible { box-shadow: 0 0 0 2px var(--accent); border-radius: 8px; }
 
 /* Chat */
 .chat { display: flex; flex-direction: column; }
-.chat.open { height: 540px; }
+.chat.open { height: auto; min-height: 320px; max-height: 540px; }
 .chat-log { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
 .msg { padding: 8px 12px; border-radius: 12px; max-width: 88%; white-space: pre-wrap; word-wrap: break-word; font-size: 14px; line-height: 1.5; }
 .msg.user { align-self: flex-end; background: var(--sky); color: var(--on-sky); border-bottom-right-radius: 6px; }
@@ -739,7 +739,7 @@ a.dev-app:hover { background: var(--surface-2); }
   .tabs { width: 100%; }
   .tab { flex: 1; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .chat.open { height: 460px; }
+  .chat.open { max-height: 460px; }
 
   /* 16px inputs stop phones zooming in */
   input, textarea, select { font-size: 15px; }
@@ -1178,3 +1178,31 @@ table.stack .lead .muted { display: none; }
 .more summary::-webkit-details-marker { display: none; }
 .more-menu { position: absolute; right: 0; top: calc(100% + 10px); z-index: 60; width: 210px; padding: 8px; border-radius: 16px; background: var(--surface-1); border: 1px solid var(--line-strong); display: grid; gap: 2px; }
 .more-menu .side-link { height: 42px; }
+
+/* ---------- Icons on titles, capability marks, logos (UI pass, 2026-12-02) ---------- */
+.h-ic { display: flex; align-items: center; gap: 10px; }
+.title-ic { width: 28px; height: 28px; flex: none; border-radius: 9px; display: inline-grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--sky) 22%, transparent); }
+.cap-mark { flex: none; border-radius: 10px; display: inline-grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--sky) 18%, transparent); overflow: hidden; }
+.cap-mark .platform-logo, .cap-mark img { display: block; }
+.cap-head { display: flex; gap: 12px; align-items: flex-start; }
+.cap-more summary { cursor: pointer; font-size: 13px; }
+.cap-more p { margin: 8px 0 0; font-size: 13.5px; }
+.cap-chip { gap: 6px; padding-left: 4px; }
+.cap-chip .cap-mark { border-radius: 999px; }
+.logo-pair { display: inline-flex; align-items: center; }
+.logo-pair > * + * { margin-left: -5px; }
+.launch-row { display: flex; align-items: center; gap: 12px; padding-top: 14px; padding-bottom: 14px; }
+.launch-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.launch-row-text .platform { display: inline-flex; vertical-align: -2px; }
+.en-name { display: flex; align-items: center; gap: 10px; }
+.en-by { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mk-soon button { display: inline-flex; align-items: center; gap: 6px; }
+dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 640px) {
+  .launch-row { flex-wrap: wrap; }
+  .launch-row .btn { width: 100%; }
+}
+
+.en-via { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 2px; }
+.en-logo { display: inline-flex; align-items: center; height: 30px; padding: 0 10px 0 6px; border-radius: 999px; background: color-mix(in srgb, #fff 12%, transparent); color: #fff; font-size: 13px; font-weight: 700; }
+.nb-hero .en-logo .platform { gap: 6px; }

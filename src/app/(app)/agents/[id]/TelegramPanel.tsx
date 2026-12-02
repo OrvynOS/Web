@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { TitleIcon } from "@/components/Ico";
 
 interface TelegramView {
   connected: boolean;
@@ -63,7 +64,7 @@ export function TelegramPanel({ agentId, agentName }: { agentId: string; agentNa
   return (
     <div className="card stack" style={{ gap: 12 }}>
       <div>
-        <h2 style={{ margin: 0 }}>Telegram</h2>
+        <h2 className="h-ic" style={{ margin: 0 }}><TitleIcon n="send" />Telegram</h2>
         <p className="muted" style={{ margin: "4px 0 0" }}>
           Talk to {agentName} on Telegram through your own bot. It answers like holder chat: it looks things up, and it can&apos;t trade or move funds from Telegram.
         </p>

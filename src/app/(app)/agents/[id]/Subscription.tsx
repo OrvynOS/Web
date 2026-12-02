@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useWallet } from "@/lib/wallet";
 import type { PublicAgent } from "@/lib/api-types";
 import { PlatformLogo } from "@/components/PlatformLogo";
+import { TitleIcon } from "@/components/Ico";
 
 interface BillingConfig {
   enabled: boolean;
@@ -65,7 +66,7 @@ export function Subscription({ agent, onChange }: { agent: PublicAgent; onChange
   }, []);
 
   if (!config || !config.enabled) return null;
-  if (config.error || !config.tokens || !config.prices) return <div className="card"><h2>Subscription</h2><p className="error">Registry unavailable: {config.error}</p></div>;
+  if (config.error || !config.tokens || !config.prices) return <div className="card"><h2 className="h-ic"><TitleIcon n="calendar" />Subscription</h2><p className="error">Registry unavailable: {config.error}</p></div>;
 
   // $ORVYN (2.5% off) once it's live and the registry prices it.
   const orvynPriced = Boolean(config.tokens.orvyn && config.prices[config.tokens.orvyn.toLowerCase()]);
