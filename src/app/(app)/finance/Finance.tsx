@@ -6,6 +6,8 @@ import { useWallet, type UnsignedCall } from "@/lib/wallet";
 import { api } from "@/lib/inference";
 import { Copy } from "@/components/Copy";
 import { num, usd } from "@/components/format";
+import { Ico, TitleIcon } from "@/components/Ico";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { Preview } from "./Preview";
 
 interface Coin {
@@ -29,8 +31,8 @@ const STABLE = new Set(["USDC", "USDT"]);
 const show = (c: Coin) => (c.amount == null ? "—" : STABLE.has(c.symbol) ? usd(c.amount) : num(c.amount, 5));
 const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 
-/** Orvyn Neobank: money on every network in one place, with the card and multi-currency account to come. */
-export function Bank() {
+/** Orvyn Finance: money on every network in one place, Earn, and the card and multi-currency account to come. */
+export function Finance() {
   const { accountId, signIn, busy } = useWallet();
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
@@ -57,12 +59,12 @@ export function Bank() {
       <section className="page-head">
         <div>
           <p className="eyebrow">Orvyn</p>
-          <h1>Neobank</h1>
+          <h1>Finance</h1>
         </div>
       </section>
       <section className="nb-hero">
         <div className="nb-balance">
-          <span>Dollar balance</span>
+          <span className="nb-label">Dollar balance <span className="nb-coins"><PlatformLogo id="usdc" size={16} /><PlatformLogo id="usdt" size={16} /></span></span>
           {/* a balance that couldn't be read is never shown as zero */}
           <b>{!accountId ? "$0.00" : b?.dollars == null ? "—" : usd(b.dollars)}</b>
           {b && b.unread.length > 0 && <span>{b.dollars == null ? "Couldn't read your balance." : `Not counting ${list(b.unread)}, which couldn't be read.`}</span>}
@@ -71,10 +73,10 @@ export function Bank() {
         <div className="nb-actions">
           {accountId ? (
             <>
-              <button type="button" className="btn btn-sky" aria-expanded={panel === "receive"} onClick={() => toggle("receive")}>Receive</button>
-              <button type="button" className="btn nb-ghost" aria-expanded={panel === "send"} disabled={!b} onClick={() => toggle("send")}>Send</button>
-              <Link className="btn nb-ghost" href="/marketplace">Spend in the marketplace</Link>
-              <Link className="btn nb-ghost" href="/earn">Earn</Link>
+              <button type="button" className="btn btn-sky" aria-expanded={panel === "receive"} onClick={() => toggle("receive")}><Ico n="up" size={16} className="nb-down" />Receive</button>
+              <button type="button" className="btn nb-ghost" aria-expanded={panel === "send"} disabled={!b} onClick={() => toggle("send")}><Ico n="send" size={16} />Send</button>
+              <Link className="btn nb-ghost" href="/earn"><Ico n="chart" size={16} />Earn</Link>
+              <Link className="btn nb-ghost" href="/marketplace"><Ico n="store" size={16} />Spend</Link>
             </>
           ) : <button type="button" className="btn btn-sky" disabled={busy} onClick={() => signIn().catch(() => undefined)}>Sign in</button>}
         </div>
@@ -82,11 +84,11 @@ export function Bank() {
 
       {panel === "receive" && accountId && (
         <section className="card nb-panel">
-          <h2>Receive</h2>
+          <h2 className="h-ic"><TitleIcon n="wallet" />Receive</h2>
           <p className="mono nb-address"><Copy value={accountId} label="wallet address" head={14} tail={12} /></p>
           <p className="muted">It&apos;s the same address on all three networks. Send only these coins, on these networks:</p>
           <ul className="nb-networks">
-            {(b?.chains ?? []).map((c) => <li key={c.key}><b>{c.label}</b><span>{list(c.coins.map((x) => x.symbol))}</span></li>)}
+            {(b?.chains ?? []).map((c) => <li key={c.key}><b><PlatformLogo id={c.key} size={18} />{c.label}</b><span className="nb-coins">{c.coins.map((x) => <PlatformLogo key={x.symbol} id={x.symbol.toLowerCase()} size={18} />)}</span><span>{list(c.coins.map((x) => x.symbol))}</span></li>)}
           </ul>
           <p className="faint">On BNB Chain, choose BNB Smart Chain (BEP-20). If you signed in with a smart contract wallet, only use networks where it&apos;s set up.</p>
         </section>
@@ -95,12 +97,12 @@ export function Bank() {
 
       {b && (
         <section className="card nb-panel">
-          <h2>Your money</h2>
+          <h2 className="h-ic"><TitleIcon n="coins" />Your money</h2>
           <div className="nb-chains">
             {b.chains.map((c) => (
-              <div key={c.key}>
-                <h3>{c.label}</h3>
-                <dl>{c.coins.map((x) => <div key={x.symbol}><dt>{x.symbol}</dt><dd>{show(x)}</dd></div>)}</dl>
+              <div key={c.key} className="nb-chain">
+                <h3><PlatformLogo id={c.key} size={20} />{c.label}</h3>
+                <dl>{c.coins.map((x) => <div key={x.symbol}><dt><PlatformLogo id={x.symbol.toLowerCase()} size={18} />{x.symbol}</dt><dd>{show(x)}</dd></div>)}</dl>
               </div>
             ))}
           </div>
@@ -154,7 +156,7 @@ function Send({ chains, onSent }: { chains: Chain[]; onSent: () => Promise<void>
 
   return (
     <section className="card nb-panel">
-      <h2>Send</h2>
+      <h2 className="h-ic"><TitleIcon n="send" />Send</h2>
       {review ? (
         <>
           <dl className="nb-review">

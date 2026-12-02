@@ -46,7 +46,7 @@ function Icon({ children, size = 18 }: { children: ReactNode; size?: number }) {
   );
 }
 
-const BANK: Item = { href: "/bank", label: "Neobank", icon: I.bank };
+const BANK: Item = { href: "/finance", label: "Finance", icon: I.bank };
 const EARN: Item = { href: "/earn", label: "Earn", icon: I.earn };
 const MARKET: Item = { href: "/marketplace", label: "Marketplace", icon: I.hire };
 const DEALS: Item = { href: "/hires", label: "My deals", icon: I.jobs };
@@ -65,7 +65,7 @@ const NAV_GROUPS: { title: string; items: Item[] }[] = [
 
 /** Phones: the five places, with names that fit. */
 const TABS: { item: Item; label: string }[] = [
-  { item: BANK, label: "Money" },
+  { item: BANK, label: "Finance" },
   { item: MARKET, label: "Market" },
   { item: DEALS, label: "Deals" },
   { item: AGENTS, label: "Agents" },

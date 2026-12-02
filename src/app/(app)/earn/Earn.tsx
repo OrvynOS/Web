@@ -284,7 +284,7 @@ function Move({ kind, vault, data, onAccepted, onDone }: { kind: "deposit" | "wi
                 ? `You can withdraw ${money(vault.position.withdrawable)} now.`
                 : "Couldn't check how much you can withdraw. You can still try."}
           </p>
-          {eth === 0 && <p className="notice warn">You need a little ETH on {vault.chain} to pay the network fee. <Link href="/bank">Add some in Neobank</Link></p>}
+          {eth === 0 && <p className="notice warn">You need a little ETH on {vault.chain} to pay the network fee. <Link href="/finance">Add some in Finance</Link></p>}
           {vault.chainKey === "ethereum" && <p className="faint">Network fees on Ethereum are paid in ETH and can be several dollars for each step, so small amounts may cost more in fees than they earn.</p>}
           <button type="submit" className="btn btn-primary" disabled={working || (!all && !(Number(amount) > 0))}>{working ? "Checking…" : "Review"}</button>
         </form>

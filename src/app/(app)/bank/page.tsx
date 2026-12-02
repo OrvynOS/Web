@@ -1,7 +1,6 @@
-import { Bank } from "./Bank";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Neobank", description: "Your money on Orvyn: balance, card and multi-currency account in one place." };
-
-export default function BankPage() {
-  return <Bank />;
+// Neobank is now Finance: old links (and older desktop apps) land on the new page.
+export default function OldBank() {
+  redirect("/finance");
 }

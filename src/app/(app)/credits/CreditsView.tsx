@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useWallet, type UnsignedCall } from "@/lib/wallet";
+import { TitleIcon } from "@/components/Ico";
 import { api, credit, type CreditEntry, type CreditsSummary } from "@/lib/inference";
 
 interface Key {
@@ -146,6 +147,7 @@ export function CreditsView() {
     <div className="container">
       <div className="page-head">
         <div>
+          <p className="eyebrow">Money</p>
           <h1>Credits</h1>
           <p>Pay for Orvyn Chat and for your agents&apos; AI with one balance, topped up in dollars, BNB or ETH.</p>
         </div>
@@ -163,7 +165,7 @@ export function CreditsView() {
 
         <section className="card credits-topup">
           <div className="card-head">
-            <h2>Top up</h2>
+            <h2 className="h-ic"><TitleIcon n="up" />Top up</h2>
             <span className="faint">{chain?.label}</span>
           </div>
           {!data ? (
@@ -254,7 +256,7 @@ export function CreditsView() {
 
       <section className="card">
         <div className="card-head">
-          <h2>API keys</h2>
+          <h2 className="h-ic"><TitleIcon n="code" />API keys</h2>
           <span className="faint">For agents and tools</span>
         </div>
         <p className="muted" style={{ marginTop: 0 }}>
@@ -320,7 +322,7 @@ export function CreditsView() {
 
       <section className="card">
         <div className="card-head">
-          <h2>History</h2>
+          <h2 className="h-ic"><TitleIcon n="clock" />History</h2>
         </div>
         {!data || data.entries.length === 0 ? (
           <p className="faint">Top-ups and usage show up here.</p>

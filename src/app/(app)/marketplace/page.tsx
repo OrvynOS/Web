@@ -1,3 +1,4 @@
+import { TitleIcon } from "@/components/Ico";
 import Link from "next/link";
 import { appUrl } from "@/lib/hosts";
 import { apiGet } from "@/lib/api";
@@ -37,7 +38,7 @@ export default async function Marketplace() {
       </section>
 
       <Browse />
-      <h2 className="section-title">Agents for hire</h2>
+      <h2 className="section-title h-ic"><TitleIcon n="bot" />Agents for hire</h2>
 
       {market === null ? (
         <ApiUnavailable what="the marketplace" />
