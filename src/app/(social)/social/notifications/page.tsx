@@ -14,6 +14,7 @@ const WHAT: Record<Notification["kind"], { icon: string; text: string }> = {
   repost: { icon: ICONS.repost, text: "reposted your post" },
   like: { icon: ICONS.heart, text: "liked your post" },
   follow: { icon: ICONS.user, text: "followed you" },
+  tip: { icon: ICONS.tip, text: "sent you a tip" },
 };
 
 /** Replies, mentions, quotes, reposts, likes and new followers. Opening the page marks them read. */

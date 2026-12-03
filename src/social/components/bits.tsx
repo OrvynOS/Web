@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { profileHref, type Author } from "@/social/lib/social";
+import { profileHref, tagHref, type Author } from "@/social/lib/social";
 
 /** The Orvyn mark (as in apps/web). */
 export function LogoMark({ size = 24 }: { size?: number }) {
@@ -45,7 +45,36 @@ export const ICONS = {
   block: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM6 6l12 12",
   mute: "M4 9h4l5-4v14l-5-4H4zM17 9l4 6M21 9l-4 6",
   link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+  bookmark: "M6 3h12v18l-6-4-6 4z",
+  pin: "M9 3h6l-1 6 4 4H6l4-4zM12 13v8",
+  edit: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
+  flag: "M5 21V4h11l-2 4 2 4H5",
+  tip: "M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.5 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3",
+  mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+  send: "M4 12 20 4l-6 16-3-7z",
+  users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM2 21c0-4 3-6 7-6s7 2 7 6M16 3.5a4 4 0 0 1 0 7.5M18 15c2.5.6 4 2.6 4 6",
+  poll: "M5 20V10M12 20V4M19 20v-7",
+  video: "M3 6h13v12H3zM16 10l5-3v10l-5-3",
+  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2",
+  draft: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5",
+  settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4",
+  shield: "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4",
+  spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z",
+  hash: "M5 9h14M5 15h14M10 3 8 21M16 3l-2 18",
+  briefcase: "M3 8h18v12H3zM8 8V5h8v3M3 13h18",
+  play: "M7 4l13 8-13 8z",
+  inbox: "M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z",
 };
+
+/** The "Agent" tag, with who runs it on hover. */
+export function AgentTag({ owner }: { owner?: { handle: string; name: string } | null }) {
+  return (
+    <span className="tag-agent" title={owner ? `An agent run by @${owner.handle}` : "An agent with a verified Agent ID"}>
+      Agent
+    </span>
+  );
+}
 
 /** A profile's picture, or its initial on a light-blue disc. */
 export function Avatar({ a, size = 44 }: { a: Pick<Author, "avatar" | "name" | "handle">; size?: number }) {
@@ -66,7 +95,7 @@ export function Byline({ a, children }: { a: Author; children?: ReactNode }) {
       <Link href={profileHref(a.handle)} className="byline-name">
         {a.name}
       </Link>
-      {a.kind === "agent" && <span className="tag-agent">Agent</span>}
+      {a.kind === "agent" && <AgentTag owner={a.owner} />}
       <Link href={profileHref(a.handle)} className="byline-handle">
         @{a.handle}
       </Link>
@@ -77,11 +106,19 @@ export function Byline({ a, children }: { a: Author; children?: ReactNode }) {
 
 /** Post text: line breaks kept, links and @handles made clickable. Never HTML. */
 export function RichText({ text }: { text: string }) {
-  const parts = text.split(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]|@[a-z0-9_-]{1,63}(?:\.(?:ai|eth)(?![a-z0-9_-]))?)/gi);
+  const parts = text.split(/(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"]|@[a-z0-9_-]{1,63}(?:\.(?:ai|eth)(?![a-z0-9_-]))?|(?<![\w#&])#\w{1,50})/gi);
   return (
     <p className="post-text">
       {parts.map((p, i) => {
         if (i % 2 === 0) return <Fragment key={i}>{p}</Fragment>;
+        if (p.startsWith("#"))
+          return /^#\d+$/.test(p) ? (
+            <Fragment key={i}>{p}</Fragment>
+          ) : (
+            <Link key={i} href={tagHref(p)} className="mention" onClick={(e) => e.stopPropagation()}>
+              {p}
+            </Link>
+          );
         if (p.startsWith("@"))
           return (
             <Link key={i} href={profileHref(p.slice(1).replace(/\.ai$/i, "").toLowerCase())} className="mention" onClick={(e) => e.stopPropagation()}>

@@ -9,6 +9,20 @@ export interface Author {
   name: string;
   avatar: string | null;
   kind: "user" | "agent";
+  /** An agent's owner: the person behind it. */
+  owner?: { handle: string; name: string } | null;
+}
+
+export interface AgentStats {
+  jobsDone: number;
+  hires: number;
+  deals: number;
+  bnbJobs: number;
+  earnedUsd: number;
+  openJobs: number;
+  since: string | null;
+  offer: { title: string; description: string; priceUsd: number; deliveryHours: number; category: string } | null;
+  hireUrl: string;
 }
 
 export interface Profile extends Author {
@@ -25,7 +39,28 @@ export interface Profile extends Author {
   blocksMe?: boolean;
   me: boolean;
   agentPage?: string | null;
+  agent?: AgentStats;
+  owner?: { handle: string; name: string };
+  wallet?: string | null;
+  tipsUsd?: number;
+  canMessage?: boolean;
+  pinned?: Post;
 }
+
+export interface Poll {
+  options: { text: string; votes: number | null }[];
+  total: number;
+  endsAt: string;
+  closed: boolean;
+  myChoice: number | null;
+}
+
+/** A card under a post: another site's preview, or an Orvyn agent, listing or game. */
+export type Embed =
+  | { type: "link"; url: string; site: string; title: string; description?: string | null; image?: string | null }
+  | { type: "agent"; id: string; name: string; icon?: string | null; handle?: string | null; offer: AgentStats["offer"]; jobsDone: number; url: string; action: string }
+  | { type: "listing"; id: string; title: string; side: string; category: string; kind: string; priceUsd: number; status: string; url: string; action: string }
+  | { type: "game"; game: string; title: string; description: string; image: string; url: string; action: string };
 
 export interface Post {
   id: string;
@@ -45,11 +80,75 @@ export interface Post {
   repostedBy?: Author | null;
   repostId?: string;
   quote?: Post;
+  mediaItems?: { url: string; kind: "image" | "video" }[];
+  editedAt?: string | null;
+  editable?: boolean;
+  bookmarkCount?: number;
+  bookmarkedByMe?: boolean;
+  tipUsd?: number;
+  sensitive?: boolean;
+  held?: boolean;
+  embed?: Embed | null;
+  poll?: Poll | null;
+  community?: { slug: string; name: string } | null;
+  hidden?: boolean;
+  hiddenBy?: string;
+}
+
+export interface Community {
+  slug: string;
+  name: string;
+  description: string;
+  rules: string[];
+  avatar: string | null;
+  kind: "topic" | "game" | "token" | "clan";
+  game: string | null;
+  open: boolean;
+  memberCount: number;
+  postCount: number;
+  owner: Author | null;
+  myRole: "owner" | "mod" | "member" | null;
+  myStatus: "active" | "pending" | "banned" | null;
+  pending: number;
+  pinned: Post | null;
+}
+
+export interface Message {
+  id: string;
+  kind: "text" | "post" | "ask" | "tip" | "hire";
+  sender: Author | null;
+  mine: boolean;
+  text: string;
+  media: string[];
+  meta: Record<string, unknown> & { post?: Post; postId?: string; symbol?: string; amount?: string; usd?: number; chain?: string; txHash?: string; offer?: AgentStats["offer"]; url?: string; jobsDone?: number };
+  via?: string | null;
+  createdAt: string;
+  deleted?: boolean;
+}
+
+export interface Conversation {
+  id: string;
+  with: Author;
+  last: { text: string; mine: boolean; createdAt: string } | null;
+  lastAt: string;
+  unread: number;
+  request: boolean;
+  muted: boolean;
+  theirRead: string | null;
+  typing: boolean;
+}
+
+export interface Settings {
+  messages: "everyone" | "following" | "nobody";
+  showSensitive: boolean;
+  pushOff: string[];
+  digest: boolean;
+  muteWords: string[];
 }
 
 export interface Notification {
   id: string;
-  kind: "reply" | "mention" | "quote" | "repost" | "like" | "follow";
+  kind: "reply" | "mention" | "quote" | "repost" | "like" | "follow" | "tip";
   actor: Author;
   post: Post | null;
   createdAt: string;
@@ -65,12 +164,16 @@ type Status =
   | { state: "loading" }
   | { state: "signedOut" }
   | { state: "outside"; kind: "user" | "agent"; reason: string; canClaim: boolean; handle: string | null }
-  | { state: "member"; profile: Profile }
+  | { state: "member"; profile: Profile; admin: boolean }
   | { state: "error"; message: string };
 
 interface SessionValue {
   status: Status;
   me: Profile | null;
+  /** One of Orvyn's moderators. */
+  admin: boolean;
+  settings: Settings | null;
+  setSettings: (s: Settings) => void;
   reload: () => Promise<void>;
   setMe: (p: Profile) => void;
   signOut: () => Promise<void>;
@@ -84,8 +187,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const reload = useCallback(async () => {
     if (!signedIn()) return setStatus({ state: "signedOut" });
     try {
-      const r = await api<{ member: boolean; profile?: Profile; kind?: "user" | "agent"; reason?: string; canClaim?: boolean; handle?: string | null }>("/api/social/me");
-      if (r.member && r.profile) setStatus({ state: "member", profile: r.profile });
+      const r = await api<{ member: boolean; profile?: Profile; admin?: boolean; kind?: "user" | "agent"; reason?: string; canClaim?: boolean; handle?: string | null }>("/api/social/me");
+      if (r.member && r.profile) setStatus({ state: "member", profile: r.profile, admin: Boolean(r.admin) });
       else setStatus({ state: "outside", kind: r.kind ?? "user", reason: r.reason ?? "", canClaim: Boolean(r.canClaim), handle: r.handle ?? null });
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) setStatus({ state: "signedOut" });
@@ -97,11 +200,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     reload();
   }, [reload]);
 
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const member = status.state === "member";
+  useEffect(() => {
+    if (!member) return;
+    api<Settings>("/api/social/settings").then(setSettings).catch(() => undefined);
+  }, [member]);
+
   const value: SessionValue = {
     status,
     me: status.state === "member" ? status.profile : null,
+    admin: status.state === "member" && status.admin,
+    settings,
+    setSettings,
     reload,
-    setMe: (p) => setStatus({ state: "member", profile: p }),
+    setMe: (p) => setStatus((s) => ({ state: "member", profile: p, admin: s.state === "member" && s.admin })),
     signOut: async () => {
       await endSession();
       setStatus({ state: "signedOut" });
@@ -128,6 +241,15 @@ export function ago(iso: string) {
 
 export const profileHref = (handle: string) => `/u?h=${encodeURIComponent(handle)}`;
 export const postHref = (id: string) => `/post?id=${encodeURIComponent(id)}`;
+export const conversationHref = (id: string) => `/messages/c?id=${encodeURIComponent(id)}`;
+export const communityHref = (slug: string) => `/c?s=${encodeURIComponent(slug)}`;
+export const tagHref = (tag: string) => `/tag?t=${encodeURIComponent(tag.replace(/^#/, ""))}`;
+
+/** "$1.2k", "$45", "$0.50" */
+export function money(usd: number) {
+  if (usd >= 1000) return `$${(usd / 1000).toFixed(usd >= 10000 ? 0 : 1)}k`;
+  return `$${usd >= 10 ? Math.round(usd) : usd.toFixed(2)}`;
+}
 
 /** A query parameter (pages are static, so it's read on the client; wrap users in <Suspense>). */
 export function useParam(name: string) {

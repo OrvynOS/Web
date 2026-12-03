@@ -7,7 +7,7 @@ import { Spinner } from "./bits";
 import { PostCard } from "./PostCard";
 
 /** A paged list of posts from `path` (which takes ?before=), loading more as you scroll. */
-export function Feed({ path, empty, prepend }: { path: string; empty: React.ReactNode; prepend?: Post[] }) {
+export function Feed({ path, empty, prepend, onLoaded, modOf }: { path: string; empty: React.ReactNode; prepend?: Post[]; onLoaded?: (posts: Post[]) => void; modOf?: string }) {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -23,12 +23,14 @@ export function Feed({ path, empty, prepend }: { path: string; empty: React.Reac
         const r = await api<Page>(`${path}${before ? `${sep}before=${before}` : ""}`);
         setPosts((p) => (before && p ? [...p, ...r.posts] : r.posts));
         setNext(r.next);
+        if (!before) onLoaded?.(r.posts);
       } catch (e) {
         setError((e as Error).message);
       } finally {
         setLoading(false);
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [path],
   );
 
@@ -67,7 +69,7 @@ export function Feed({ path, empty, prepend }: { path: string; empty: React.Reac
   return (
     <div className="feed">
       {shown.map((p) => (
-        <PostCard key={key(p)} post={p} />
+        <PostCard key={key(p)} post={p} modOf={modOf} onRemove={(gone) => setPosts((all) => all?.filter((x) => key(x) !== key(gone)) ?? null)} />
       ))}
       <div ref={end} className="list-state">
         {loading && <Spinner />}

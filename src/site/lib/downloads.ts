@@ -58,7 +58,8 @@ export async function downloads(): Promise<Download[]> {
     { os: "windows", name: "Windows", detail: "Installer (.exe)", ...pick(desktop, DESKTOP, /\.exe$/i) },
     { os: "apple", name: "macOS", detail: "Apple silicon (.dmg)", ...pick(desktop, DESKTOP, /\.dmg$/i) },
     { os: "linux", name: "Linux", detail: "AppImage", ...pick(desktop, DESKTOP, /\.AppImage$/i) },
-    { os: "android", name: "Android", detail: "APK", ...pick(mobile, MOBILE, /\.apk$/i) },
+    // most phones (arm64) get the smaller APK; the full one (every phone type) if it isn't there
+    { os: "android", name: "Android", detail: "APK", ...(mobile?.assets.some((a) => /-arm64\.apk$/i.test(a.name)) ? pick(mobile, MOBILE, /-arm64\.apk$/i) : pick(mobile, MOBILE, /\.apk$/i)) },
     { os: "iphone", name: "iPhone", detail: "Coming to the App Store", href: null, size: null, version: null },
   ];
 }

@@ -37,6 +37,37 @@ interface Me {
 
 const STABLE = new Set(["USDC", "USDT"]);
 const show = (c: Coin) => (c.amount == null ? "—" : STABLE.has(c.symbol) ? usd(c.amount) : num(c.amount, 5));
+/** A tip from Orvyn Social: /finance?tip=1&to=<wallet>&handle=<who>&chain=&symbol=&amount=&post=&note= */
+interface Tip {
+  to: string;
+  handle: string;
+  chain: string;
+  symbol: string;
+  amount: string;
+  post: string | null;
+  note: string;
+}
+function tipFromUrl(): Tip | null {
+  const q = new URLSearchParams(window.location.search);
+  if (q.get("tip") !== "1" || !q.get("to") || !q.get("handle")) return null;
+  return { to: q.get("to")!, handle: q.get("handle")!, chain: q.get("chain") ?? "bsc", symbol: q.get("symbol") ?? "USDC", amount: q.get("amount") ?? "", post: q.get("post"), note: q.get("note") ?? "" };
+}
+
+/** Record a sent tip on Orvyn Social: it's checked on chain, so wait for it to confirm. */
+async function recordTip(t: Tip, chain: string, txHash: string) {
+  for (let i = 0; i < 24; i++) {
+    try {
+      await api("/api/social/tips", { method: "POST", body: JSON.stringify({ chain, txHash, to: t.handle, postId: t.post ?? undefined, note: t.note }) });
+      return true;
+    } catch (e) {
+      // 409: not confirmed yet
+      if (!/confirmed/i.test((e as Error).message)) throw e;
+      await new Promise((r) => setTimeout(r, 5000));
+    }
+  }
+  return false;
+}
+
 const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 
 /** Orvyn Finance: the wallet (money on every network), Earn, and the card and multi-currency account to come. */
@@ -87,6 +118,14 @@ function WalletTab({ onEarn }: { onEarn: () => void }) {
   const [me, setMe] = useState<Me | null>(null);
   const [failed, setFailed] = useState(false);
   const [panel, setPanel] = useState<"receive" | "send" | null>(null);
+  const [tip, setTip] = useState<Tip | null>(null);
+  useEffect(() => {
+    const t = tipFromUrl();
+    if (t) {
+      setTip(t);
+      setPanel("send");
+    }
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -98,7 +137,7 @@ function WalletTab({ onEarn }: { onEarn: () => void }) {
   }, []);
   useEffect(() => {
     setMe(null);
-    setPanel(null);
+    setPanel((p) => (tipFromUrl() ? p : null));
     if (accountId) void load();
   }, [accountId, load]);
 
@@ -137,7 +176,7 @@ function WalletTab({ onEarn }: { onEarn: () => void }) {
           <p className="faint">On BNB Chain, choose BNB Smart Chain (BEP-20). If you signed in with a smart contract wallet, only use networks where it&apos;s set up.</p>
         </section>
       )}
-      {panel === "send" && accountId && b && <Send chains={b.chains} onSent={load} />}
+      {panel === "send" && accountId && b && <Send chains={b.chains} onSent={load} tip={tip} />}
 
       {b && (
         <section className="card nb-panel">
@@ -160,14 +199,14 @@ function WalletTab({ onEarn }: { onEarn: () => void }) {
 }
 
 /** Send a coin from the person's own wallet: fill it in, check it, then approve it in the wallet. */
-function Send({ chains, onSent }: { chains: Chain[]; onSent: () => Promise<void> }) {
+function Send({ chains, onSent, tip }: { chains: Chain[]; onSent: () => Promise<void>; tip?: Tip | null }) {
   const { sendCalls } = useWallet();
-  const [key, setKey] = useState((chains.find((c) => c.coins.some((x) => STABLE.has(x.symbol) && (x.amount ?? 0) > 0)) ?? chains[0]).key);
+  const [key, setKey] = useState(tip && chains.some((c) => c.key === tip.chain) ? tip.chain : (chains.find((c) => c.coins.some((x) => STABLE.has(x.symbol) && (x.amount ?? 0) > 0)) ?? chains[0]).key);
   const chain = chains.find((c) => c.key === key) ?? chains[0];
-  const [symbol, setSymbol] = useState("USDC");
+  const [symbol, setSymbol] = useState(tip?.symbol ?? "USDC");
   const coin = chain.coins.find((c) => c.symbol === symbol) ?? chain.coins[0];
-  const [amount, setAmount] = useState("");
-  const [to, setTo] = useState("");
+  const [amount, setAmount] = useState(tip?.amount ?? "");
+  const [to, setTo] = useState(tip?.to ?? "");
   const [review, setReview] = useState<{ calls: UnsignedCall[]; chainId: number } | null>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -191,15 +230,21 @@ function Send({ chains, onSent }: { chains: Chain[]; onSent: () => Promise<void>
   });
   const send = () => run(async () => {
     const [hash] = await sendCalls(review!.calls, review!.chainId);
-    setSent({ url: `${chain.explorer}/tx/${hash}`, text: `Sent ${amount.trim()} ${coin.symbol} on ${chain.label}.` });
+    const tipping = tip && to.trim().toLowerCase() === tip.to.toLowerCase();
+    setSent({ url: `${chain.explorer}/tx/${hash}`, text: tipping ? `Sent ${amount.trim()} ${coin.symbol} to @${tip.handle}. It shows on Orvyn Social once ${chain.label} confirms it.` : `Sent ${amount.trim()} ${coin.symbol} on ${chain.label}.` });
     setReview(null);
     setAmount("");
     await onSent();
+    if (tipping) {
+      // the tip is counted on Orvyn Social once it's confirmed; the money has already gone
+      void recordTip(tip, chain.key, hash).catch(() => undefined);
+    }
   });
 
   return (
     <section className="card nb-panel">
-      <h2 className="h-ic"><TitleIcon n="send" />Send</h2>
+      <h2 className="h-ic"><TitleIcon n="send" />{tip ? `Tip @${tip.handle}` : "Send"}</h2>
+      {tip && !sent && <p className="muted">From Orvyn Social{tip.post ? ", for their post" : ""}. It goes straight from your wallet to theirs{tip.note ? `, with your note: "${tip.note}"` : ""}.</p>}
       {review ? (
         <>
           <dl className="nb-review">

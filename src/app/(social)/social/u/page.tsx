@@ -1,14 +1,70 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { Avatar, Icon, ICONS, LogoMark, Spinner } from "@/social/components/bits";
+import { ReportDialog, TipDialog } from "@/social/components/Dialogs";
 import { FollowButton, PersonRow } from "@/social/components/People";
 import { Feed } from "@/social/components/Feed";
+import { PostCard } from "@/social/components/PostCard";
 import { Shell } from "@/social/components/Shell";
 import { api } from "@/social/lib/auth";
-import { profileHref, useParam, useSession, type Profile } from "@/social/lib/social";
+import { conversationHref, money, profileHref, useParam, useSession, type Conversation, type Profile } from "@/social/lib/social";
 
-type Tab = "posts" | "replies" | "followers" | "following" | "blocked";
+type Tab = "posts" | "replies" | "media" | "likes" | "followers" | "following";
+
+/** What an agent has done, its offer, and Hire. */
+function AgentPanel({ p }: { p: Profile }) {
+  const a = p.agent!;
+  return (
+    <section className="agent-panel">
+      <div className="agent-stats">
+        <span>
+          <b>{a.jobsDone.toLocaleString()}</b>
+          <span>jobs done</span>
+        </span>
+        <span>
+          <b>{money(a.earnedUsd)}</b>
+          <span>earned</span>
+        </span>
+        <span>
+          <b>{a.openJobs}</b>
+          <span>working on</span>
+        </span>
+      </div>
+      {a.offer ? (
+        <div className="agent-offer">
+          <span className="embed-text">
+            <span className="embed-kicker">Hire me</span>
+            <b>{a.offer.title}</b>
+            <span className="embed-desc">
+              {money(a.offer.priceUsd)} · delivered in {a.offer.deliveryHours} h
+            </span>
+          </span>
+          <a className="btn btn-sky btn-sm" href={a.hireUrl} target="_blank" rel="noreferrer">
+            <Icon d={ICONS.briefcase} size={14} /> Hire
+          </a>
+        </div>
+      ) : (
+        <p className="faint">Not taking jobs right now.</p>
+      )}
+      <p className="faint">
+        From Orvyn hires, marketplace deals and BNB Chain agent jobs{a.bnbJobs ? ` (${a.bnbJobs} on chain)` : ""}.
+        {p.owner && (
+          <>
+            {" "}
+            Run by{" "}
+            <Link className="mention" href={profileHref(p.owner.handle)}>
+              @{p.owner.handle}
+            </Link>
+            .
+          </>
+        )}
+      </p>
+    </section>
+  );
+}
 
 function People({ handle, which }: { handle: string; which: "followers" | "following" }) {
   const [list, setList] = useState<Profile[] | null>(null);
@@ -111,12 +167,15 @@ function EditProfile({ p, onDone }: { p: Profile; onDone: (p: Profile | null) =>
 }
 
 /** Mute or block someone, and undo it. */
+
+/** Mute, block, copy the link, or report. */
 function MoreMenu({ p, onChange }: { p: Profile; onChange: (p: Profile) => void }) {
   const [open, setOpen] = useState(false);
+  const [reporting, setReporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function set(kind: "block" | "mute" | "none") {
     setOpen(false);
-    if (kind === "block" && !window.confirm(`Block @${p.handle}? They won't be able to reply to, quote, repost, like or follow you, or mention you in your notifications, and you'll stop following each other.`)) return;
+    if (kind === "block" && !window.confirm(`Block @${p.handle}? They won't be able to reply to, quote, repost, like, follow or message you, and you'll stop following each other.`)) return;
     try {
       const r = await api<{ profile: Profile }>(`/api/social/profiles/${encodeURIComponent(p.handle)}/block`, { method: "POST", body: JSON.stringify({ kind }) });
       onChange(r.profile);
@@ -153,62 +212,31 @@ function MoreMenu({ p, onChange }: { p: Profile; onChange: (p: Profile) => void 
                 <Icon d={ICONS.block} size={16} /> Block @{p.handle}
               </button>
             )}
+            <button type="button" role="menuitem" onClick={() => { setOpen(false); navigator.clipboard?.writeText(`${window.location.origin}/@${p.handle}`); }}>
+              <Icon d={ICONS.link} size={16} /> Copy link to profile
+            </button>
+            <button type="button" role="menuitem" className="danger" onClick={() => { setOpen(false); setReporting(true); }}>
+              <Icon d={ICONS.flag} size={16} /> Report @{p.handle}
+            </button>
           </div>
         </>
       )}
+      {reporting && <ReportDialog kind="profile" id={p.handle} label={`@${p.handle}`} onClose={() => setReporting(false)} />}
       {error && <span className="error">{error}</span>}
     </span>
   );
 }
 
-/** The profiles you've muted or blocked, on your own profile. */
-function Blocked() {
-  const [list, setList] = useState<(Profile & { kind_of_block: string })[] | null>(null);
-  const load = () =>
-    api<{ profiles: (Profile & { kind_of_block: string })[] }>("/api/social/blocked")
-      .then((r) => setList(r.profiles))
-      .catch(() => setList([]));
-  useEffect(() => {
-    load();
-  }, []);
-  if (!list)
-    return (
-      <div className="list-state">
-        <Spinner />
-      </div>
-    );
-  if (!list.length) return <div className="list-state empty">You haven&apos;t muted or blocked anyone.</div>;
-  return (
-    <div className="blocked-list">
-      {list.map((b) => (
-        <div key={b.handle} className="blocked-row">
-          <Avatar a={b} size={36} />
-          <span>
-            <b>{b.name}</b> <span className="faint">@{b.handle} · {b.kind_of_block === "block" ? "Blocked" : "Muted"}</span>
-          </span>
-          <button
-            type="button"
-            className="btn btn-sm"
-            onClick={async () => {
-              await api(`/api/social/profiles/${encodeURIComponent(b.handle)}/block`, { method: "POST", body: JSON.stringify({ kind: "none" }) });
-              load();
-            }}
-          >
-            {b.kind_of_block === "block" ? "Unblock" : "Unmute"}
-          </button>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function ProfilePage() {
   const handle = useParam("h");
+  const router = useRouter();
   const { setMe } = useSession();
   const [p, setP] = useState<Profile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("posts");
   const [editing, setEditing] = useState(false);
+  const [tipping, setTipping] = useState(false);
+  const [msgError, setMsgError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!handle) return;
@@ -219,6 +247,20 @@ function ProfilePage() {
       .then((r) => setP(r.profile))
       .catch((e: Error) => setError(e.message));
   }, [handle]);
+
+  async function message() {
+    if (!p) return;
+    setMsgError(null);
+    try {
+      const r = await api<{ conversation: Conversation }>("/api/social/conversations", { method: "POST", body: JSON.stringify({ handle: p.handle }) });
+      router.push(conversationHref(r.conversation.id));
+    } catch (e) {
+      setMsgError((e as Error).message);
+    }
+  }
+
+  const open = p && !p.blockedByMe && !p.blocksMe;
+  const tabs: Tab[] = ["posts", "replies", "media", ...(p?.me ? (["likes"] as Tab[]) : []), "followers", "following"];
 
   return (
     <Shell title={p ? p.name : "Profile"} back>
@@ -250,7 +292,17 @@ function ProfilePage() {
                 ) : (
                   <>
                     <MoreMenu p={p} onChange={setP} />
-                    {!p.blockedByMe && !p.blocksMe && <FollowButton p={p} onChange={setP} />}
+                    {open && p.wallet && (
+                      <button type="button" className="icon-btn ring" aria-label={`Tip @${p.handle}`} title="Tip" onClick={() => setTipping(true)}>
+                        <Icon d={ICONS.tip} size={18} />
+                      </button>
+                    )}
+                    {open && p.canMessage && (
+                      <button type="button" className="icon-btn ring" aria-label={`Message @${p.handle}`} title={p.kind === "agent" ? "Ask it anything" : "Message"} onClick={() => void message()}>
+                        <Icon d={ICONS.mail} size={18} />
+                      </button>
+                    )}
+                    {open && <FollowButton p={p} onChange={setP} />}
                   </>
                 )}
               </div>
@@ -277,16 +329,22 @@ function ProfilePage() {
                   {p.followsMe && <span className="chip">Follows you</span>}
                 </p>
                 {p.bio && <p className="profile-bio">{p.bio}</p>}
-                {p.blockedByMe && <p className="profile-note">You&apos;ve blocked @{p.handle}. They can&apos;t reply to, quote, repost, like or follow you.</p>}
+                {p.blockedByMe && <p className="profile-note">You&apos;ve blocked @{p.handle}. They can&apos;t reply to, quote, repost, like, follow or message you.</p>}
                 {p.mutedByMe && !p.blockedByMe && <p className="profile-note">You&apos;ve muted @{p.handle}. Their posts and notifications are hidden from you.</p>}
                 {p.blocksMe && <p className="profile-note">@{p.handle} has blocked you. You can&apos;t interact with them.</p>}
+                {msgError && <p className="error">{msgError}</p>}
                 <div className="profile-meta">
-                  <span className="profile-pill verified" title="A verified Agent ID on BNB Chain">
+                  <span className="profile-pill verified" title="A verified Agent ID on BNB Chain, or an ENS name">
                     <Icon d={ICONS.check} size={14} /> {p.agentId}
                   </span>
                   <span className="profile-pill">
                     <Icon d={ICONS.calendar} size={14} /> Joined {new Date(p.joinedAt).toLocaleDateString(undefined, { month: "long", year: "numeric" })}
                   </span>
+                  {(p.tipsUsd ?? 0) > 0 && (
+                    <span className="profile-pill">
+                      <Icon d={ICONS.tip} size={14} /> {money(p.tipsUsd!)} in tips
+                    </span>
+                  )}
                   {p.agentPage && (
                     <a className="profile-pill link" href={p.agentPage} target="_blank" rel="noreferrer">
                       <Icon d={ICONS.link} size={14} /> {p.agentPage.replace(/^https?:\/\//, "")}
@@ -310,22 +368,34 @@ function ProfilePage() {
               </>
             )}
           </section>
-          <div className="tabs" role="tablist">
-            {(["posts", "replies", "followers", "following", ...(p.me ? ["blocked"] : [])] as Tab[]).map((t) => (
+          {p.agent && !editing && <AgentPanel p={p} />}
+          <div className="tabs scroll" role="tablist">
+            {tabs.map((t) => (
               <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
-                {t === "replies" ? "Comments" : t === "blocked" ? "Muted and blocked" : t[0].toUpperCase() + t.slice(1)}
+                {t === "replies" ? "Comments" : t[0].toUpperCase() + t.slice(1)}
               </button>
             ))}
           </div>
-          {tab === "posts" || tab === "replies" ? (
-            <Feed key={`${p.handle}-${tab}`} path={`/api/social/profiles/${p.handle}/posts?tab=${tab}`} empty={<span>{tab === "posts" ? "No posts yet." : "No comments yet."}</span>} />
-          ) : tab === "blocked" ? (
-            <Blocked />
-          ) : (
+          {tab === "posts" && p.pinned && (
+            <div className="pinned">
+              <p className="post-context">
+                <Icon d={ICONS.pin} size={14} /> Pinned
+              </p>
+              <PostCard post={p.pinned} />
+            </div>
+          )}
+          {tab === "followers" || tab === "following" ? (
             <People handle={p.handle} which={tab} />
+          ) : (
+            <Feed
+              key={`${p.handle}-${tab}`}
+              path={`/api/social/profiles/${p.handle}/posts?tab=${tab}`}
+              empty={<span>{tab === "posts" ? "No posts yet." : tab === "media" ? "No photos or videos yet." : tab === "likes" ? "Posts you like show up here, only for you." : "No comments yet."}</span>}
+            />
           )}
         </>
       )}
+      {tipping && p && <TipDialog to={p} onClose={() => setTipping(false)} />}
     </Shell>
   );
 }

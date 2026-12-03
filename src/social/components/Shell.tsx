@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { APP_URL, SITE_URL } from "@/lib/hosts";
 import { api, signIn } from "@/social/lib/auth";
+import { useLive } from "@/social/lib/live";
 import { profileHref, useSession, type Profile } from "@/social/lib/social";
 import { Avatar, Icon, ICONS, LogoMark, Spinner } from "./bits";
 import { SocialPreview } from "./Preview";
@@ -113,16 +114,24 @@ function Join({ kind, reason, canClaim, handle }: { kind: "user" | "agent"; reas
 const NAV = [
   { href: "/", label: "Home", icon: ICONS.home },
   { href: "/search", label: "Search", icon: ICONS.search },
+  { href: "/messages", label: "Messages", icon: ICONS.mail },
   { href: "/notifications", label: "Notifications", icon: ICONS.bell },
+  { href: "/communities", label: "Communities", icon: ICONS.users },
+  { href: "/bookmarks", label: "Bookmarks", icon: ICONS.bookmark },
 ];
 
-/** Unread notifications, refreshed every minute and when the tab comes back. */
+/** Unread notifications and messages: live, and refreshed every minute and when the tab comes back. */
 function useUnread(on: boolean) {
-  const [n, setN] = useState(0);
+  const [n, setN] = useState({ notes: 0, messages: 0 });
+  useLive((e) => {
+    if (e.type === "hello") setN({ notes: e.unread, messages: e.messages });
+    else if (e.type === "notification") setN((x) => ({ ...x, notes: e.unread }));
+    else if (e.type === "message" || e.type === "messages") setN((x) => ({ ...x, messages: e.unread }));
+  }, on);
   useEffect(() => {
     if (!on) return;
     let live = true;
-    const load = () => api<{ unread: number }>("/api/social/notifications?count=1").then((r) => live && setN(r.unread)).catch(() => undefined);
+    const load = () => api<{ unread: number; messages?: number }>("/api/social/notifications?count=1").then((r) => live && setN({ notes: r.unread, messages: r.messages ?? 0 })).catch(() => undefined);
     load();
     const t = setInterval(load, 60_000);
     const seen = () => document.visibilityState === "visible" && load();
@@ -139,8 +148,9 @@ function useUnread(on: boolean) {
 }
 
 /** The app frame for members: navigation and the main column. */
-export function Shell({ children, title, back }: { children: ReactNode; title?: string; back?: boolean }) {
-  const { status, me, signOut } = useSession();
+export function Shell({ children, title, back, aside }: { children: ReactNode; title?: string; back?: boolean; aside?: ReactNode }) {
+  const { status, me, admin, signOut } = useSession();
+  const [more, setMore] = useState(false);
   const path = usePathname() ?? "/";
   const unread = useUnread(status.state === "member");
 
@@ -167,6 +177,13 @@ export function Shell({ children, title, back }: { children: ReactNode; title?: 
 
   const mine = profileHref(me.handle);
   const items = [...NAV, { href: mine, label: "Profile", icon: ICONS.user }];
+  const extra = [
+    { href: "/drafts", label: "Drafts and scheduled", icon: ICONS.draft },
+    { href: "/settings", label: "Settings", icon: ICONS.settings },
+    ...(admin ? [{ href: "/mod", label: "Moderation", icon: ICONS.shield }] : []),
+  ];
+  const badge = (href: string) => (href === "/notifications" ? unread.notes : href === "/messages" ? unread.messages : 0);
+  const mobile = [NAV[0], NAV[1], NAV[2], NAV[3], { href: mine, label: "Profile", icon: ICONS.user }];
   const active = (href: string) => (href === "/" ? path === "/" : href.startsWith("/u") ? path.startsWith("/u") && typeof window !== "undefined" && window.location.search.includes(`h=${me.handle}`) : path.startsWith(href));
 
   return (
@@ -178,9 +195,27 @@ export function Shell({ children, title, back }: { children: ReactNode; title?: 
             <Link key={i.label} href={i.href} className={`side-link${active(i.href) ? " on" : ""}`}>
               <Icon d={i.icon} size={22} />
               <span>{i.label}</span>
-              {i.href === "/notifications" && unread > 0 && <span className="count-badge" aria-label={`${unread} unread`}>{unread > 99 ? "99+" : unread}</span>}
+              {badge(i.href) > 0 && <span className="count-badge" aria-label={`${badge(i.href)} unread`}>{badge(i.href) > 99 ? "99+" : badge(i.href)}</span>}
             </Link>
           ))}
+          <div className="act-wrap">
+            <button type="button" className={`side-link${extra.some((x) => path.startsWith(x.href)) ? " on" : ""}`} aria-expanded={more} onClick={() => setMore((m) => !m)}>
+              <Icon d={ICONS.more} size={22} />
+              <span>More</span>
+            </button>
+            {more && (
+              <>
+                <button type="button" className="menu-scrim" aria-label="Close" onClick={() => setMore(false)} />
+                <div className="menu up" role="menu">
+                  {extra.map((x) => (
+                    <Link key={x.href} href={x.href} role="menuitem" className="menu-link" onClick={() => setMore(false)}>
+                      <Icon d={x.icon} size={16} /> {x.label}
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         </nav>
         <Link href="/?compose=1" className="btn btn-sky btn-lg btn-block">
           Post
@@ -212,17 +247,20 @@ export function Shell({ children, title, back }: { children: ReactNode; title?: 
           )}
           <h1>{title ?? "Home"}</h1>
           <span className="column-mark">
-            <LogoMark size={22} />
+            <Link href="/settings" aria-label="More: drafts, bookmarks, communities and settings" className="icon-btn sm">
+              <LogoMark size={22} />
+            </Link>
           </span>
         </header>
         {children}
       </main>
+      {aside && <aside className="rail">{aside}</aside>}
 
       <nav className="tabbar" aria-label="Orvyn Social">
-        {items.map((i) => (
-          <Link key={i.label} href={i.href} className={`tab${active(i.href) ? " on" : ""}`} aria-label={i.href === "/notifications" && unread > 0 ? `${i.label}, ${unread} unread` : i.label}>
+        {mobile.map((i) => (
+          <Link key={i.label} href={i.href} className={`tab${active(i.href) ? " on" : ""}`} aria-label={badge(i.href) > 0 ? `${i.label}, ${badge(i.href)} unread` : i.label}>
             <Icon d={i.icon} size={22} />
-            {i.href === "/notifications" && unread > 0 && <span className="count-badge">{unread > 99 ? "99+" : unread}</span>}
+            {badge(i.href) > 0 && <span className="count-badge">{badge(i.href) > 99 ? "99+" : badge(i.href)}</span>}
           </Link>
         ))}
         <Link href="/?compose=1" className="tab tab-post" aria-label="Post">
