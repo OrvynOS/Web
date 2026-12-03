@@ -122,8 +122,9 @@ function features(k, p) {
     k.fill(k.ellipse(-62, 92, 4, 3), alpha("#ffffff", 0.45));
   } else {
     k.fill(poly([[-50, 76], [-66, 99], [-46, 104]]), alpha(deep, 0.55));
-    if (male || nose === "bridge") k.fill(poly(curve([[-24, 30], [-34, 66], [-48, 80], [-34, 84], [-18, 52]], 8)), alpha(deep, nose === "bridge" ? 0.4 : 0.28));
-    if (nose === "bridge") k.line([[-30, 36], [-46, 70], [-58, 86]], 3, alpha(line, 0.55), PROFILE.taper);
+    // a defined bridge is a soft shadow plane with light along its ridge, never a hard line
+    if (male || nose === "bridge") k.fill(poly(curve([[-24, 30], [-34, 66], [-48, 80], [-34, 84], [-18, 52]], 8)), alpha(deep, nose === "bridge" ? 0.3 : 0.28));
+    if (nose === "bridge") k.line([[-16, 40], [-22, 58], [-30, 72]], 5, alpha("#ffffff", 0.22), PROFILE.taper);
     k.line([[-60, 84], [-68, 99], [-55, 103]], male ? 4.5 : 3.2, line);
   }
   // freckles across the nose and cheeks; a beauty mark

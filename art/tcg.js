@@ -15,11 +15,91 @@ const S = "#8fd3ff";
 const SKINS = ["fair", "warm", "tan", "pale"];
 const agent = (hair, wear, o = {}) => someone({ hair, wear, ...o, skin: o.skin ?? SKINS[0] });
 
+/** Each card's own night: a sky, and one of five airs. Still only ink, white and the Signal's blue. */
+const SKIES = [
+  ["#04080f", "#123a5c"],
+  ["#071524", "#2c6c99"],
+  ["#061019", "#0d2133"],
+  ["#0a1a2b", "#3d86bb"],
+  ["#050b14", "#1c4a70"],
+];
+const AIRS = ["clear", "aurora", "grid", "rain", "data"];
+
+/** Light curtains across the top of the sky. */
+function aurora(k, r) {
+  for (let i = 0; i < 4; i++) {
+    const y = r.in(120, 380);
+    const pts = [[-100, y + r.in(-60, 60)], [r.in(200, 400), y + r.in(-90, 40)], [r.in(600, 800), y + r.in(-40, 90)], [1100, y + r.in(-60, 60)]];
+    k.fill(ribbon(pts, r.in(40, 110), PROFILE.ink), alpha(i % 2 ? S : W, r.in(0.05, 0.11)));
+  }
+}
+
+/** A lit floor running to the horizon. */
+function grid(k, r, horizon) {
+  const c = k.ctx;
+  c.save();
+  c.strokeStyle = alpha(S, 0.18);
+  c.lineWidth = 2;
+  const vx = r.in(380, 620);
+  for (let i = -12; i <= 12; i++) {
+    c.beginPath();
+    c.moveTo(vx, horizon - 260);
+    c.lineTo(vx + i * 160, 1000);
+    c.stroke();
+  }
+  for (let j = 1; j < 9; j++) {
+    const y = horizon - 260 + Math.pow(j / 8, 2) * 260;
+    c.globalAlpha = j / 9;
+    c.beginPath();
+    c.moveTo(0, y);
+    c.lineTo(1000, y);
+    c.stroke();
+  }
+  c.restore();
+}
+
+/** Fine slanted rain. */
+function rain(k, r) {
+  const c = k.ctx;
+  c.save();
+  c.lineWidth = 1.6;
+  const slant = r.in(0.12, 0.3);
+  for (let i = 0; i < 140; i++) {
+    const [x, y, len] = [r.in(-100, 1100), r.in(-50, 1000), r.in(30, 80)];
+    c.strokeStyle = alpha(W, r.in(0.06, 0.18));
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x - len * slant, y + len);
+    c.stroke();
+  }
+  c.restore();
+}
+
+/** Columns of falling data. */
+function data(k, r) {
+  for (let col = 0; col < 26; col++) {
+    const x = r.in(0, 1000);
+    const top = r.in(-100, 500);
+    const n = Math.floor(r.in(5, 16));
+    for (let i = 0; i < n; i++) {
+      const y = top + i * 26;
+      k.fill(poly([[x, y], [x + 12, y], [x + 12, y + 16], [x, y + 16]]), alpha(i === n - 1 ? W : S, i === n - 1 ? 0.5 : 0.06 + (i / n) * 0.14));
+    }
+  }
+}
+
 /** A sky with the Signal in it, and a city if there's a ground. */
 function world(k, seed, { disc = [640, 380, 210], city = 0, stars = 90, on = 0.3, horizon = 1000 } = {}) {
-  k.backdrop();
-  k.stars(stars, seed, 800);
-  if (disc) k.signal(...disc, { seed });
+  const r = rng("world-" + seed);
+  k.backdrop(...r.pick(SKIES));
+  const air = r.pick(AIRS);
+  k.stars(air === "clear" ? stars * 1.4 : stars * 0.6, seed, 800);
+  if (air === "aurora") aurora(k, r);
+  if (air === "data") data(k, r);
+  // the full disc on about half the cards; the rest see only its rings and light
+  if (disc) k.signal(...disc, { seed, rings: Math.floor(r.in(2, 5)), disc: r() < 0.5 });
+  if (air === "grid" && !city) grid(k, r, horizon);
+  if (air === "rain") rain(k, r);
   if (city) {
     k.city(horizon, city, seed + "far", { fill: mix(k.pal.deep, k.pal.mid, 0.45), on: on * 0.4, window: alpha(S, 0.5).slice(0, 7), min: 30, max: 70 });
     k.city(horizon, city * 0.62, seed + "near", { fill: k.pal.ink, on, edge: alpha(S, 0.5) });

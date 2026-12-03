@@ -429,6 +429,11 @@ export const CAST = {
       }, { r: 0.4 });
       // the hand that holds it
       const fist = { fill: this.skin, shade: mix(mix(this.skin, "#d4607a", 0.3), "#5a2a4a", 0.16), by: 10, ink: mix(this.skin, "#2a0f1c", 0.75), line: 4 };
+      // the forearm, raised from the elbow (below the frame) to the fist, so the hand belongs to an arm
+      k.cel(blob([[238, 470], [300, 452], [352, 496], [472, 1000], [318, 1000], [300, 760]]), { fill: this.skin, shade: fist.shade, by: 18, ink: fist.ink, line: 4 });
+      // the muscle along it, and the wrist's crease
+      k.line([[330, 560], [372, 700], [402, 860]], 4.5, alpha(fist.ink, 0.35), PROFILE.taper);
+      k.line([[262, 500], [298, 492], [334, 506]], 3, alpha(fist.ink, 0.4), PROFILE.taper);
       // a little smaller than it was, so it sits in proportion with the arm
       const c = k.ctx;
       c.save();
