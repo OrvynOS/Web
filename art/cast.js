@@ -14,7 +14,7 @@ export const CAST = {
   akane: {
     light: "ember", tilt: -0.09,
     skin: SKIN.fair, hair: "#d8263c", hairShade: "#8f142d", hairLight: "#ff9a8c", streak: { hair: "#fff4ea", hairShade: "#e0a99c", hairLight: "#ffffff" }, iris: "#ff8a1f",
-    mouth: "grin", brow: -0.7, eye: { tilt: 0.7, look: [-0.04, 0] },
+    mouth: "grin", brow: -0.7, eye: { tilt: 0.7, look: [-0.04, 0], shape: "round" }, nose: "dot",
     back(k) {
       const dark = dusk(this);
       mass(k, [[-140, -110], [-110, -250], [30, -290], [160, -230], [184, -60], [170, 60], [110, 120], [0, 100], [-110, 60]], this, { dark: 0.45 });
@@ -67,9 +67,9 @@ export const CAST = {
   },
 
   ryuji: {
-    light: "ember", tilt: 0.05, flip: true, male: true, face: "sharp",
+    light: "ember", tilt: 0.05, flip: true, male: true, face: "narrow", nose: "bridge", browShape: "straight",
     skin: SKIN.pale, hair: "#232029", hairShade: "#0d0b12", hairLight: "#8a6f80", iris: "#e02a34",
-    mouth: "stern", brow: -0.9, eye: { tilt: 0.9, open: 0.86 },
+    mouth: "stern", brow: -0.9, eye: { tilt: 0.9, open: 0.86, shape: "sharp" },
     back(k) {
       mass(k, [[-130, -110], [-100, -250], [30, -285], [160, -230], [184, -60], [160, 60], [90, 100], [-80, 60]], this, { dark: 0.3 });
       locks(k, [[[[160, -60], [250, 60], [270, 260], [330, 470]], 92, { long: true }], [[[160, -40], [222, 90], [226, 290], [262, 500]], 80, { long: true }], [[[150, -90], [276, -10], [330, 150], [404, 300]], 70, { long: true }]], this, { shine: 0.3 });
@@ -115,7 +115,7 @@ export const CAST = {
   mizuki: {
     light: "tide", tilt: -0.05,
     skin: SKIN.fair, hair: "#b7d2f2", hairShade: "#6d92cb", hairLight: "#ffffff", iris: "#2f9df0",
-    mouth: "smile", brow: 0.5, eye: { tilt: 0.1, look: [-0.02, 0] },
+    mouth: "smile", brow: 0.5, eye: { tilt: 0.1, look: [-0.02, 0], shape: "round" }, browShape: "thin",
     back(k) {
       mass(k, [[-140, -110], [-110, -250], [30, -295], [165, -235], [200, -60], [232, 200], [262, 480], [270, 900], [-190, 900], [-178, 420], [-160, 120]], this, { dark: 0.35 });
       locks(k, [[[[150, -120], [240, 100], [250, 420], [320, 760]], 110, { long: true }], [[[-100, -60], [-178, 160], [-176, 430], [-250, 740]], 96, { long: true }]], dusk(this), { shine: 0 });
@@ -179,9 +179,9 @@ export const CAST = {
   },
 
   shion: {
-    light: "tide", tilt: 0.04, flip: true,
+    light: "tide", tilt: 0.04, flip: true, face: "narrow", browShape: "thin", mole: [96, 80],
     skin: SKIN.pale, hair: "#2c3870", hairShade: "#141a3d", hairLight: "#8da8f5", iris: "#2757d6",
-    mouth: "calm", brow: -0.1, eye: { tilt: 0.3, open: 0.84 },
+    mouth: "calm", brow: -0.1, eye: { tilt: 0.3, open: 0.92, shape: "sleepy" },
     behind(k) {
       // the ribbon's tails
       for (const [pts, w] of [[[[170, -190], [300, -110], [300, 40], [380, 160]], 54], [[[170, -200], [330, -220], [420, -120], [500, -110]], 48]]) k.cel(ribbon(pts, w, (t) => 0.5 + t * 0.5), { fill: "#ffffff", shade: "#a9bde6", by: 12 });
@@ -259,7 +259,7 @@ export const CAST = {
   },
 
   hayate: {
-    light: "gale", tilt: -0.1, male: true,
+    light: "gale", tilt: -0.1, male: true, face: "round", freckles: true, nose: "dot",
     skin: SKIN.warm, hair: "#a9e6b8", hairShade: "#4fa383", hairLight: "#ffffff", iris: "#25b56c",
     mouth: "grin", brow: 0.5, eyeSize: [86, 68], eye: { tilt: 0.2 },
     back(k) {
@@ -318,9 +318,9 @@ export const CAST = {
   },
 
   sora: {
-    light: "gale", tilt: 0.07, flip: true,
+    light: "gale", tilt: 0.07, flip: true, face: "narrow",
     skin: SKIN.pale, hair: "#f6fbff", hairShade: "#a6bfdc", hairLight: "#d3ecff", tips: ["#8ed3ff", "#58bdfa", "#3fa9ee"], iris: "#7f93ab",
-    mouth: "smirk", brow: -0.2, eye: { tilt: 0.7, open: 0.88 },
+    mouth: "smirk", brow: -0.2, eye: { tilt: 0.7, open: 0.9, shape: "almond" },
     back(k) {
       const dark = dusk(this);
       mass(k, [[-140, -110], [-110, -250], [30, -290], [165, -235], [204, -60], [220, 120], [170, 230], [40, 220], [-120, 200], [-164, 80]], this, { dark: 0.3 });
@@ -367,7 +367,7 @@ export const CAST = {
   gouki: {
     light: "terra", tilt: 0.02, male: true, face: "broad", scale: 1.2, at: [490, 480], neck: 2, chest: 430,
     skin: SKIN.tan, hair: "#6b4327", hairShade: "#351f12", hairLight: "#c08d5c", iris: "#9a5f2a",
-    mouth: "smile", brow: 0.3, browWidth: 1.35, eyeSize: [78, 52],
+    mouth: "smile", brow: 0.3, browWidth: 1.35, eyeSize: [78, 52], browShape: "straight", nose: "bridge", eye: { shape: "almond" },
     back(k) {
       mass(k, [[-132, -100], [-104, -230], [30, -268], [152, -216], [172, -60], [156, 20], [80, 40], [-80, 0]], this, { dark: 0.35 });
     },
@@ -443,7 +443,7 @@ export const CAST = {
   rin: {
     light: "terra", tilt: -0.07,
     skin: SKIN.warm, hair: "#9a5a33", hairShade: "#542c18", hairLight: "#f0b98a", iris: "#3f9d4f",
-    mouth: "open", brow: 0.7, eye: { tilt: 0.1 },
+    mouth: "open", brow: 0.7, eye: { tilt: 0.1, shape: "round" }, face: "round", freckles: true, nose: "dot",
     back(k) {
       mass(k, [[-140, -110], [-110, -250], [30, -290], [165, -235], [196, -60], [196, 90], [140, 190], [30, 190], [-120, 130], [-158, 40]], this, { dark: 0.4 });
       locks(k, [[[[130, -100], [230, 10], [190, 130], [236, 220]], 90], [[[-90, -60], [-170, 60], [-140, 160], [-182, 236]], 80]], dusk(this), { shine: 0 });

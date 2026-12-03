@@ -7,6 +7,8 @@ export const FACE = {
   soft: [[-112, -150], [-128, -60], [-121, -8], [-127, 42], [-112, 98], [-78, 158], [-40, 198], [-14, 203], [40, 180], [98, 128], [136, 62], [148, -10], [140, -150], [20, -240]],
   sharp: [[-112, -150], [-128, -60], [-119, -8], [-125, 42], [-110, 108], [-76, 176], [-42, 218], [-12, 222], [46, 196], [106, 136], [138, 66], [148, -10], [140, -150], [20, -240]],
   broad: [[-116, -150], [-133, -60], [-124, -8], [-133, 44], [-126, 116], [-98, 190], [-54, 230], [0, 232], [76, 212], [134, 146], [152, 66], [154, -10], [144, -150], [20, -240]],
+  narrow: [[-106, -150], [-120, -60], [-114, -8], [-118, 46], [-104, 116], [-70, 186], [-36, 226], [-12, 232], [38, 206], [92, 146], [126, 70], [138, -10], [132, -150], [20, -240]],
+  round: [[-116, -150], [-131, -60], [-126, -8], [-131, 44], [-120, 100], [-92, 150], [-50, 184], [-14, 190], [46, 172], [106, 122], [142, 60], [150, -10], [142, -150], [20, -240]],
 };
 export const SKIN = { fair: "#ffe7d9", warm: "#f7d2b5", tan: "#d9a27c", pale: "#fbeeea" };
 const skinShade = (p) => p.skinShade ?? mix(mix(p.skin, "#d4607a", 0.3), "#5a2a4a", 0.16);
@@ -30,9 +32,13 @@ function eye(k, x, y, w, h, o, side) {
     return;
   }
   k.at(x, y, () => {
-    const up = -tilt * 14;
-    const top = [[-w * 0.5, h * 0.12], [-w * 0.38, -H * 0.27], [-w * 0.06, -H * 0.47], [w * 0.32, -H * 0.38 + up * 0.5], [w * 0.53, up]];
-    const low = [[w * 0.53, up], [w * 0.38, H * 0.3], [w * 0.04, H * 0.44], [-w * 0.32, H * 0.36], [-w * 0.5, h * 0.12]];
+    const shape = o.shape ?? "round";
+    const up = -tilt * 14 * (shape === "sharp" ? 1.6 : 1);
+    // round: tall and open; sharp: flatter, lifted at the outer corner; almond: long and even;
+    // sleepy: the upper lid comes down over the iris
+    const [tTop, tMid, tLow, tLow2] = { round: [0.27, 0.47, 0.44, 0.36], sharp: [0.2, 0.36, 0.3, 0.24], almond: [0.24, 0.4, 0.38, 0.3], sleepy: [0.12, 0.3, 0.42, 0.34] }[shape] ?? [0.27, 0.47, 0.44, 0.36];
+    const top = [[-w * 0.5, h * 0.12], [-w * 0.38, -H * tTop], [-w * 0.06, -H * tMid], [w * 0.32, -H * (tMid - 0.09) + up * 0.5], [w * 0.53, up]];
+    const low = [[w * 0.53, up], [w * 0.38, H * (tLow2 - 0.06)], [w * 0.04, H * tLow], [-w * 0.32, H * tLow2], [-w * 0.5, h * 0.12]];
     const white = poly([...curve(top, 12), ...curve(low, 12)]);
     k.fill(white, "#f7fafc");
     k.clip(white, () => {
@@ -91,10 +97,13 @@ function brows(k, p) {
   const b = p.brow ?? 0;
   const y = p.male ? 34 : 22;
   const c = mix(p.hair, "#0a0a12", p.male ? 0.5 : 0.4);
-  const w = (p.male ? 16 : 10) * (p.browWidth ?? 1);
+  const kind = p.browShape ?? "arched";
+  const w = (p.male ? 16 : 10) * (p.browWidth ?? 1) * (kind === "thin" ? 0.6 : 1);
+  const arch = kind === "straight" ? 0.2 : kind === "thin" ? 1.25 : 1;
   const shape = (t) => Math.min(1, 0.35 + t * 3) * Math.pow(1 - t, 0.45);
-  k.fill(ribbon([[0, y - 62 - b * 9], [44, y - 79], [102, y - 70 + b * 11]], w, shape), c);
-  k.fill(ribbon([[-56, y - 61 - b * 9], [-86, y - 77], [-121, y - 68 + b * 9]], w * 0.85, shape), c);
+  const mid = (y0, lift) => y0 - lift * arch;
+  k.fill(ribbon([[0, y - 62 - b * 9], [44, mid(y - 62, 17)], [102, y - 70 + b * 11]], w, shape), c);
+  k.fill(ribbon([[-56, y - 61 - b * 9], [-86, mid(y - 61, 16)], [-121, y - 68 + b * 9]], w * 0.85, shape), c);
 }
 
 /** Eyes, nose, mouth and blush. mouth: grin | open | smile | smirk | stern | calm */
@@ -107,9 +116,26 @@ function features(k, p) {
   eye(k, 47, 24, w, h, { ...e, look, lash: male ? 0.6 : 1 }, 1);
   eye(k, -84, 24, w * 0.74, h * 0.97, { ...e, look: [-look[0], look[1]], lash: male ? 0.5 : 0.72 }, -1);
   const deep = mix(skin, "#a0454c", 0.5);
-  k.fill(poly([[-50, 76], [-66, 99], [-46, 104]]), alpha(deep, 0.55));
-  if (male) k.fill(poly(curve([[-24, 30], [-34, 66], [-48, 80], [-34, 84], [-18, 52]], 8)), alpha(deep, 0.28));
-  k.line([[-60, 84], [-68, 99], [-55, 103]], male ? 4.5 : 3.2, line);
+  const nose = p.nose ?? "line";
+  if (nose === "dot") {
+    k.fill(k.ellipse(-58, 98, 7, 4), alpha(deep, 0.6));
+    k.fill(k.ellipse(-62, 92, 4, 3), alpha("#ffffff", 0.45));
+  } else {
+    k.fill(poly([[-50, 76], [-66, 99], [-46, 104]]), alpha(deep, 0.55));
+    if (male || nose === "bridge") k.fill(poly(curve([[-24, 30], [-34, 66], [-48, 80], [-34, 84], [-18, 52]], 8)), alpha(deep, nose === "bridge" ? 0.4 : 0.28));
+    if (nose === "bridge") k.line([[-30, 36], [-46, 70], [-58, 86]], 3, alpha(line, 0.55), PROFILE.taper);
+    k.line([[-60, 84], [-68, 99], [-55, 103]], male ? 4.5 : 3.2, line);
+  }
+  // freckles across the nose and cheeks; a beauty mark
+  if (p.freckles) {
+    const r = rng(`freckles${p.hair}`);
+    for (let i = 0; i < 26; i++) {
+      const side = i % 2 ? 1 : -1;
+      const x = side > 0 ? r.in(-10, 90) : r.in(-130, -60);
+      k.fill(k.ellipse(x, r.in(66, 108), r.in(2, 3.6), r.in(1.6, 3)), alpha(mix(p.skin, "#7a3a24", 0.7), r.in(0.45, 0.8)));
+    }
+  }
+  if (p.mole) k.fill(k.ellipse(p.mole[0], p.mole[1], 4.5, 4.5), mix(p.skin, "#2a1018", 0.85));
   if (!male)
     for (const [x, a] of [[70, 1], [-102, 0.7]]) {
       k.ctx.save();
