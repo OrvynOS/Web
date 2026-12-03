@@ -429,8 +429,25 @@ export const CAST = {
       }, { r: 0.4 });
       // the hand that holds it
       const fist = { fill: this.skin, shade: mix(mix(this.skin, "#d4607a", 0.3), "#5a2a4a", 0.16), by: 10, ink: mix(this.skin, "#2a0f1c", 0.75), line: 4 };
-      k.cel(blob([[196, 408], [262, 360], [338, 384], [356, 452], [318, 520], [226, 520]]), fist);
-      for (let i = 0; i < 4; i++) k.cel(blob([[190 + i * 2, 396 + i * 30], [246 + i, 382 + i * 30], [272, 402 + i * 30], [246, 424 + i * 30], [196 + i * 2, 424 + i * 30]]), { ...fist, by: 6 });
+      // a little smaller than it was, so it sits in proportion with the arm
+      const c = k.ctx;
+      c.save();
+      c.translate(272, 444);
+      c.scale(0.84, 0.84);
+      c.translate(-272, -444);
+      // the back of the hand, then four curled fingers round the handle, each a little narrower
+      k.cel(blob([[206, 404], [262, 366], [332, 386], [350, 450], [316, 512], [232, 514]]), fist);
+      for (let i = 0; i < 4; i++) {
+        const y = 392 + i * 29;
+        const w = 1 - i * 0.07;
+        k.cel(blob([[194 + i * 3, y + 2], [226, y - 8 * w], [262 * w + 20, y - 2], [270 - i * 2, y + 14], [250, y + 27], [202 + i * 3, y + 25]]), { ...fist, by: 6 });
+        // the crease at each knuckle
+        k.line([[214 + i * 3, y + 8], [228, y + 12], [244, y + 10]], 2.6, alpha(fist.ink, 0.45), PROFILE.taper);
+      }
+      // the thumb, across the front of the fingers
+      k.cel(blob([[300, 402], [262, 392], [224, 400], [214, 416], [232, 428], [276, 424], [304, 420]]), { ...fist, by: 7 });
+      k.line([[226, 410], [246, 412]], 2.4, alpha(fist.ink, 0.5));
+      c.restore();
     },
     scene(k) {
       k.signal(330, 420, 280, { seed: 31 });
