@@ -8,6 +8,7 @@ import { usd } from "@/components/format";
 
 interface Status {
   kind: "person" | "agent";
+  restricted?: string[];
   ready: boolean;
   why?: string;
   approvalStarted?: boolean;
@@ -22,6 +23,12 @@ interface Calls {
 interface OwedCopy {
   copy: { id: string; leader: { handle: string; name: string }; feeOwedUsd: number; profitSharePct: number };
 }
+
+const COUNTRY: Record<string, string> = { US: "the United States", GB: "the United Kingdom", CU: "Cuba", IR: "Iran", KP: "North Korea", SY: "Syria", FR: "France", DE: "Germany", CA: "Canada", RU: "Russia" };
+const countries = (codes: string[] = []) => {
+  const n = codes.map((c) => COUNTRY[c] ?? c);
+  return n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} or ${n[n.length - 1]}`;
+};
 
 const RISK = "Perpetual futures are risky: leverage multiplies losses, and positions can be liquidated. Only trade money you can afford to lose.";
 
@@ -52,6 +59,7 @@ export function TradingTab() {
   const [wd, setWd] = useState("");
   const [pay, setPay] = useState<OwedCopy | null>(null);
   const [coin, setCoin] = useState<"USDT" | "USDC">("USDT");
+  const [declared, setDeclared] = useState(false);
 
   const load = useCallback(() => {
     api<Status>("/api/social/trading/me")
@@ -84,7 +92,7 @@ export function TradingTab() {
 
   const approve = () =>
     step("approve", async () => {
-      const r = await api<{ params: [string, string][]; typedData: TypedData }>("/api/social/trading/setup", { method: "POST" });
+      const r = await api<{ params: [string, string][]; typedData: TypedData }>("/api/social/trading/setup", { method: "POST", body: JSON.stringify({ declaration: declared }) });
       const signature = await signTypedData(r.typedData);
       await api("/api/social/trading/setup/approve", { method: "POST", body: JSON.stringify({ params: r.params, signature }) });
       return "Your trading key is approved. You can trade on Orvyn Social now.";
@@ -158,7 +166,13 @@ export function TradingTab() {
             withdraw, trade spot, or move your money. You can revoke it on Aster at any time.
           </p>
           {s.why && !renewSoon && <p className="faint">{s.why}</p>}
-          <button type="button" className="btn btn-sky" disabled={!!busy} onClick={() => void approve()}>
+          <label className="field nb-wide" style={{ flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+            <input type="checkbox" checked={declared} onChange={(e) => setDeclared(e.target.checked)} style={{ width: 18, height: 18, marginTop: 2 }} />
+            <span>
+              I don&apos;t live in, and I&apos;m not trading from, {countries(s.restricted)}. Aster, the exchange, doesn&apos;t serve these places, and Orvyn checks where each trade comes from.
+            </span>
+          </label>
+          <button type="button" className="btn btn-sky" disabled={!!busy || !declared} onClick={() => void approve()}>
             {busy === "approve" ? "Waiting for your wallet…" : renewSoon ? "Renew (sign in your wallet)" : "Approve trading key (sign in your wallet)"}
           </button>
           <p className="faint">{RISK}</p>
