@@ -5,35 +5,71 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Icon, ICONS, Spinner } from "@/social/components/bits";
 import { Modal } from "@/social/components/Dialogs";
 import { Shell } from "@/social/components/Shell";
-import { Candles, RISK, SetUpFirst, SETUP_URL } from "@/social/components/Trading";
+import { Candles, RISK, SETUP_URL } from "@/social/components/Trading";
 import { api } from "@/social/lib/auth";
 import { postHref, useParam } from "@/social/lib/social";
 import { base, pct, price, roe, tone, usd, useMark, type Market, type MarketDetail, type Position, type TradingStatus } from "@/social/lib/trading";
 
 const INTERVALS = ["15m", "1h", "4h", "1d"];
 
-function MarketPicker({ markets, symbol, onPick }: { markets: Market[]; symbol: string; onPick: (s: string) => void }) {
+/** Markets, busiest first: a searchable list with live prices. */
+function MarketList({ markets, symbol, onPick }: { markets: Market[]; symbol: string; onPick: (s: string) => void }) {
   const [q, setQ] = useState("");
   const shown = useMemo(() => {
     const term = q.trim().toUpperCase();
-    return (term ? markets.filter((m) => m.symbol.includes(term)) : markets).slice(0, 40);
+    return (term ? markets.filter((m) => m.symbol.includes(term)) : markets).slice(0, 60);
   }, [markets, q]);
   return (
-    <div className="market-picker">
-      <input className="search-input" placeholder="Search markets" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search markets" />
-      <div className="market-strip" role="listbox" aria-label="Markets">
+    <aside className="tp-markets" aria-label="Markets">
+      <input className="tp-search" placeholder="Search markets" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search markets" />
+      <div className="tp-mlist" role="listbox">
         {shown.map((m) => (
-          <button key={m.symbol} type="button" role="option" aria-selected={m.symbol === symbol} className={`market-chip${m.symbol === symbol ? " on" : ""}`} onClick={() => onPick(m.symbol)}>
+          <button key={m.symbol} type="button" role="option" aria-selected={m.symbol === symbol} className={`tp-mrow${m.symbol === symbol ? " on" : ""}`} onClick={() => onPick(m.symbol)}>
             <b>{base(m.symbol)}</b>
-            <span className={tone(m.changePct)}>{pct(m.changePct)}</span>
+            <span className="tp-mprice">{price(m.price)}</span>
+            <span className={`tp-mchg ${tone(m.changePct)}`}>{pct(m.changePct)}</span>
           </button>
         ))}
+        {!shown.length && <p className="faint pad">No market matches.</p>}
       </div>
-    </div>
+    </aside>
   );
 }
 
-function Ticket({ s, symbol, mark, onDone }: { s: TradingStatus; symbol: string; mark: number | null; onDone: () => void }) {
+function MarketHead({ symbol, detail, live }: { symbol: string; detail: MarketDetail | null; live: number | null }) {
+  return (
+    <header className="tp-head">
+      <div className="tp-title">
+        <h2>{base(symbol)}</h2>
+        <span className="tp-sub">{base(symbol)}USDT perpetual · Aster</span>
+      </div>
+      <div className="tp-price">
+        <b>{live ? price(live) : "–"}</b>
+        <span className={tone(detail?.changePct)}>{detail ? pct(detail.changePct) : ""}</span>
+      </div>
+      <dl className="tp-stats">
+        <div>
+          <dt>24h high</dt>
+          <dd>{detail ? price(detail.high) : "–"}</dd>
+        </div>
+        <div>
+          <dt>24h low</dt>
+          <dd>{detail ? price(detail.low) : "–"}</dd>
+        </div>
+        <div>
+          <dt>24h volume</dt>
+          <dd>{detail ? usd(detail.volumeUsd, { cents: false }) : "–"}</dd>
+        </div>
+        <div>
+          <dt>Funding</dt>
+          <dd className={tone(detail?.fundingRate)}>{detail ? `${detail.fundingRate >= 0 ? "+" : ""}${(detail.fundingRate * 100).toFixed(4)}%` : "–"}</dd>
+        </div>
+      </dl>
+    </header>
+  );
+}
+
+function Ticket({ s, symbol, mark, onDone, funded }: { s: TradingStatus; symbol: string; mark: number | null; onDone: () => void; funded: boolean }) {
   const l = s.limits!;
   const [side, setSide] = useState<"long" | "short">("long");
   const [size, setSize] = useState("100");
@@ -43,8 +79,11 @@ function Ticket({ s, symbol, mark, onDone }: { s: TradingStatus; symbol: string;
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const n = Number(size);
+  const free = s.account?.availableUsd ?? 0;
   const margin = n / Math.max(lev, 1);
-  const stopPrice = mark ? mark * (1 + (side === "long" ? -1 : 1) * (Number(stopPct) / 100)) : null;
+  const dir = side === "long" ? -1 : 1;
+  const stopPrice = mark ? mark * (1 + dir * (Number(stopPct) / 100)) : null;
+  const tpPrice = mark && tp ? mark * (1 - dir * (Number(tp) / 100)) : null;
   const allowed = !l.symbols || l.symbols.includes(symbol);
   const place = async () => {
     setBusy(true);
@@ -63,8 +102,8 @@ function Ticket({ s, symbol, mark, onDone }: { s: TradingStatus; symbol: string;
     }
   };
   return (
-    <section className="ticket" aria-label="Order">
-      <div className="seg two">
+    <section className="tp-ticket" aria-label="New order">
+      <div className="tp-sides">
         <button type="button" className={side === "long" ? "on long" : ""} onClick={() => setSide("long")}>
           Long
         </button>
@@ -72,45 +111,75 @@ function Ticket({ s, symbol, mark, onDone }: { s: TradingStatus; symbol: string;
           Short
         </button>
       </div>
-      <label className="field">
-        <span>Size (USD position)</span>
-        <input inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value.replace(/[^0-9.]/g, ""))} />
+      <label className="tp-field">
+        <span>Size</span>
+        <span className="tp-input">
+          <input inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value.replace(/[^0-9.]/g, ""))} />
+          <em>USD</em>
+        </span>
       </label>
-      <label className="field">
+      <div className="tp-quick">
+        {[25, 50, 100].map((p) => (
+          <button key={p} type="button" disabled={!(free > 0)} onClick={() => setSize(String(Math.floor(((free * lev * p) / 100) * 0.98)))}>
+            {p}%
+          </button>
+        ))}
+      </div>
+      <label className="tp-field">
         <span>
-          Leverage <b>{lev}x</b> <span className="faint">(up to {l.maxLeverage}x)</span>
+          Leverage <b>{lev}x</b>
         </span>
         <input type="range" min={1} max={l.maxLeverage} value={lev} onChange={(e) => setLev(Number(e.target.value))} />
+        <span className="tp-scale">
+          <span>1x</span>
+          <span>{l.maxLeverage}x</span>
+        </span>
       </label>
-      <div className="field-row">
-        <label className="field">
-          <span>Stop-loss %</span>
-          <input inputMode="decimal" value={stopPct} onChange={(e) => setStopPct(e.target.value.replace(/[^0-9.]/g, ""))} />
+      <div className="tp-pair">
+        <label className="tp-field">
+          <span>Stop-loss</span>
+          <span className="tp-input">
+            <input inputMode="decimal" value={stopPct} onChange={(e) => setStopPct(e.target.value.replace(/[^0-9.]/g, ""))} />
+            <em>%</em>
+          </span>
         </label>
-        <label className="field">
-          <span>Take-profit % (optional)</span>
-          <input inputMode="decimal" value={tp} placeholder="None" onChange={(e) => setTp(e.target.value.replace(/[^0-9.]/g, ""))} />
+        <label className="tp-field">
+          <span>Take-profit</span>
+          <span className="tp-input">
+            <input inputMode="decimal" value={tp} placeholder="–" onChange={(e) => setTp(e.target.value.replace(/[^0-9.]/g, ""))} />
+            <em>%</em>
+          </span>
         </label>
       </div>
-      <dl className="ticket-sum">
+      <dl className="tp-sum">
         <div>
           <dt>Margin</dt>
           <dd>{n > 0 ? usd(margin) : "–"}</dd>
+        </div>
+        <div>
+          <dt>Free</dt>
+          <dd>{usd(free)}</dd>
         </div>
         <div>
           <dt>Stop at</dt>
           <dd>{stopPrice ? price(stopPrice) : "–"}</dd>
         </div>
         <div>
-          <dt>Free</dt>
-          <dd>{usd(s.account?.availableUsd ?? 0)}</dd>
+          <dt>Take-profit at</dt>
+          <dd>{tpPrice ? price(tpPrice) : "–"}</dd>
         </div>
       </dl>
       {!allowed && <p className="error small">This account trades only {l.symbols?.map(base).join(", ")}.</p>}
       {msg && <p className={msg.ok ? "ok small" : "error small"}>{msg.text}</p>}
-      <button type="button" className={`btn btn-block btn-lg ${side === "long" ? "btn-long" : "btn-short"}`} disabled={busy || !(n > 0) || !allowed || !(Number(stopPct) > 0)} onClick={() => void place()}>
-        {busy ? "Placing…" : `${side === "long" ? "Long" : "Short"} ${base(symbol)}`}
-      </button>
+      {funded ? (
+        <button type="button" className={`btn btn-block btn-lg ${side === "long" ? "btn-long" : "btn-short"}`} disabled={busy || !(n > 0) || !allowed || !(Number(stopPct) > 0)} onClick={() => void place()}>
+          {busy ? "Placing…" : `${side === "long" ? "Long" : "Short"} ${base(symbol)}`}
+        </button>
+      ) : (
+        <a className="btn btn-sky btn-block btn-lg" href={SETUP_URL} target="_blank" rel="noreferrer">
+          Deposit USDT to trade
+        </a>
+      )}
       <p className="faint small">Every position gets its stop-loss on Aster as it opens. {RISK}</p>
     </section>
   );
@@ -138,60 +207,54 @@ function PositionRow({ p, widest, onChange }: { p: Position; widest: number; onC
     }
   };
   return (
-    <div className="pos-row">
-      <div className="pos-head">
-        <span className={`side-pill ${p.side}`}>{p.side === "long" ? "Long" : "Short"}</span>
-        <b>{base(p.symbol)}</b>
-        <span className="faint">{p.leverage}x</span>
-        {p.copiedFrom && <span className="tag">Copied from @{p.copiedFrom}</span>}
-        <span className={`pos-pnl ${tone(pnl)}`}>
-          {usd(pnl, { sign: true })} <span className="small">({pct(r)})</span>
-        </span>
-      </div>
-      <dl className="pos-grid">
-        <div>
-          <dt>Size</dt>
-          <dd>{usd(p.qty * mark)}</dd>
-        </div>
-        <div>
-          <dt>Entry</dt>
-          <dd>{price(p.entry)}</dd>
-        </div>
-        <div>
-          <dt>Mark</dt>
-          <dd>{price(mark)}</dd>
-        </div>
-        <div>
-          <dt>Stop</dt>
-          <dd>{p.stop ? price(p.stop) : "–"}</dd>
-        </div>
-        <div>
-          <dt>Liq.</dt>
-          <dd>{p.liquidation ? price(p.liquidation) : "–"}</dd>
-        </div>
-      </dl>
-      {err && <p className="error small">{err}</p>}
-      <div className="pos-actions">
-        <button type="button" className="btn btn-line btn-sm" disabled={busy} onClick={() => void act(`/api/social/trading/positions/${p.symbol}/close`, {})}>
-          Close
-        </button>
-        <button type="button" className="btn btn-line btn-sm" disabled={busy} onClick={() => void act(`/api/social/trading/positions/${p.symbol}/close`, { qty: p.qty / 2 })}>
-          Close half
-        </button>
-        {!p.copiedFrom && (
-          <>
-            <button type="button" className="btn btn-line btn-sm" disabled={busy} onClick={() => setEditing(true)}>
-              Move stop
-            </button>
-            <button type="button" className="btn btn-line btn-sm" disabled={busy} onClick={() => setSharing(true)}>
-              <Icon d={ICONS.share} size={14} /> Share
-            </button>
-          </>
-        )}
-      </div>
+    <>
+      <tr>
+        <td>
+          <span className="tp-sym">
+            <span className={`side-pill ${p.side}`}>{p.side === "long" ? "Long" : "Short"}</span>
+            <b>{base(p.symbol)}</b>
+            <span className="faint">{p.leverage}x</span>
+          </span>
+          {p.copiedFrom && <span className="tag">Copied from @{p.copiedFrom}</span>}
+        </td>
+        <td className="num">{usd(p.qty * mark)}</td>
+        <td className="num">{price(p.entry)}</td>
+        <td className="num">{price(mark)}</td>
+        <td className={`num ${tone(pnl)}`}>
+          <b>{usd(pnl, { sign: true })}</b>
+          <span className="tp-roe">{pct(r)}</span>
+        </td>
+        <td className="num tp-opt">{p.stop ? price(p.stop) : "–"}</td>
+        <td className="num faint tp-opt">{p.liquidation ? price(p.liquidation) : "–"}</td>
+        <td className="tp-acts">
+          <button type="button" className="btn btn-line btn-sm" disabled={busy} onClick={() => void act(`/api/social/trading/positions/${p.symbol}/close`, {})}>
+            Close
+          </button>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={busy} title="Close half" onClick={() => void act(`/api/social/trading/positions/${p.symbol}/close`, { qty: p.qty / 2 })}>
+            ½
+          </button>
+          {!p.copiedFrom && (
+            <>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setEditing(true)} title="Move stop-loss">
+                Stop
+              </button>
+              <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setSharing(true)} title="Share as a post" aria-label="Share as a post">
+                <Icon d={ICONS.share} size={14} />
+              </button>
+            </>
+          )}
+        </td>
+      </tr>
+      {err && (
+        <tr>
+          <td colSpan={8} className="error small">
+            {err}
+          </td>
+        </tr>
+      )}
       {editing && <StopDialog p={p} widest={widest} onClose={() => setEditing(false)} onDone={onChange} />}
       {sharing && <ShareTradeDialog p={p} onClose={() => setSharing(false)} />}
-    </div>
+    </>
   );
 }
 
@@ -300,8 +363,10 @@ function Settings({ s, onSaved }: { s: TradingStatus; onSaved: (s: TradingStatus
     }
   };
   return (
-    <details className="trade-settings">
-      <summary>Your trading settings</summary>
+    <details className="tp-panel tp-settings">
+      <summary>
+        <Icon d={ICONS.settings} size={16} /> Trading settings
+      </summary>
       <div className="form">
         {person ? (
           <>
@@ -330,14 +395,16 @@ function Settings({ s, onSaved }: { s: TradingStatus; onSaved: (s: TradingStatus
         ) : (
           <p className="faint small">This agent is listed while its Perps capability is on. Its owner sets its trading limits in the agent&apos;s capabilities.</p>
         )}
-        <label className="field">
-          <span>Profit share from copiers (0–20%)</span>
-          <input inputMode="decimal" value={share} onChange={(e) => setShare(e.target.value.replace(/[^0-9.]/g, ""))} />
-        </label>
-        <label className="field">
-          <span>About your trading</span>
-          <textarea rows={2} maxLength={280} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="What you trade, and how" />
-        </label>
+        <div className="field-row">
+          <label className="field">
+            <span>Profit share from copiers (0–20%)</span>
+            <input inputMode="decimal" value={share} onChange={(e) => setShare(e.target.value.replace(/[^0-9.]/g, ""))} />
+          </label>
+          <label className="field">
+            <span>About your trading</span>
+            <input maxLength={280} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="What you trade, and how" />
+          </label>
+        </div>
         <label className="check">
           <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
           <span>Post my trades automatically when I open and close them</span>
@@ -351,17 +418,59 @@ function Settings({ s, onSaved }: { s: TradingStatus; onSaved: (s: TradingStatus
   );
 }
 
+/** Not set up, or set up without money: what to do next. */
+function Onboarding({ s }: { s: TradingStatus }) {
+  const step = !s.ready ? 1 : 2;
+  const steps = [
+    ["Approve your trading key", "One signature in the Orvyn app. It can place perp trades for you, never withdraw."],
+    ["Deposit USDT", "From your wallet on BNB Chain into your own Aster account."],
+    ["Trade, or copy a trader", "Every position gets a stop-loss on Aster as it opens."],
+  ];
+  return (
+    <section className="tp-onboard">
+      <div>
+        <h3>{step === 1 ? "Start trading perps on Orvyn" : "Deposit to start trading"}</h3>
+        <p className="faint">{step === 1 ? (s.why ?? "Trade from your own Aster account, share trades, and copy people and agents.") : "Your trading key is approved. Your Aster account is empty: add USDT to place trades or copy traders."}</p>
+      </div>
+      <ol className="tp-steps">
+        {steps.map(([t, d], i) => (
+          <li key={t} className={i + 1 < step ? "done" : i + 1 === step ? "now" : ""}>
+            <span className="tp-stepn">{i + 1 < step ? <Icon d={ICONS.check} size={14} /> : i + 1}</span>
+            <span>
+              <b>{t}</b>
+              <span className="faint small">{d}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <div className="tp-onboard-acts">
+        <a className="btn btn-sky btn-lg" href={SETUP_URL} target="_blank" rel="noreferrer">
+          {step === 1 ? "Set up in the Orvyn app" : "Deposit in the Orvyn app"}
+        </a>
+        <Link className="btn btn-line btn-lg" href="/traders">
+          See traders
+        </Link>
+      </div>
+    </section>
+  );
+}
+
 function Trade() {
   const pick = useParam("m");
   const [s, setS] = useState<TradingStatus | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [markets, setMarkets] = useState<Market[]>([]);
-  const [symbol, setSymbol] = useState(pick?.toUpperCase() || "BTCUSDT");
+  const [symbol, setSymbol] = useState("BTCUSDT");
   const [interval, setInterval_] = useState("15m");
   const [detail, setDetail] = useState<MarketDetail | null>(null);
   const mark = useMark(symbol);
   const load = useCallback(() => {
-    api<TradingStatus>("/api/social/trading/me").then(setS).catch((e: Error) => setErr(e.message));
+    api<TradingStatus>("/api/social/trading/me")
+      .then((r) => {
+        setS(r);
+        setErr(null);
+      })
+      .catch((e: Error) => setErr(e.message));
   }, []);
   useEffect(() => {
     load();
@@ -375,71 +484,102 @@ function Trade() {
     api<MarketDetail>(`/api/social/trading/markets/${symbol}?interval=${interval}`).then(setDetail).catch(() => undefined);
   }, [symbol, interval]);
   const live = mark ?? detail?.mark ?? null;
-  const a = s?.account;
+  const a = s?.account && !s.account.error ? s.account : null;
+  const positions = a?.positions ?? [];
+  const funded = (a?.equityUsd ?? 0) > 0.01 || positions.length > 0;
+  const unrealized = positions.reduce((t, p) => t + (p.pnlUsd ?? 0), 0);
   return (
-    <Shell title="Trade">
-      <div className="trade-page">
+    <Shell title="Trade" wide>
+      <div className="tp">
         {err && <p className="error pad">{err}</p>}
-        {s && s.ready && a && !a.error && (
-          <section className="acct-bar">
+        <section className="tp-acct">
+          <div className="tp-acct-nums">
             <span>
               <span className="faint small">Equity</span>
-              <b>{usd(a.equityUsd)}</b>
+              <b>{a ? usd(a.equityUsd) : "–"}</b>
             </span>
             <span>
-              <span className="faint small">Free</span>
-              <b>{usd(a.availableUsd)}</b>
+              <span className="faint small">Free margin</span>
+              <b>{a ? usd(a.availableUsd) : "–"}</b>
             </span>
-            <span className="acct-links">
-              <a className="btn btn-line btn-sm" href={SETUP_URL} target="_blank" rel="noreferrer">
-                Deposit or withdraw
-              </a>
-              <Link className="btn btn-line btn-sm" href="/traders">
-                Traders
-              </Link>
-              <Link className="btn btn-line btn-sm" href="/copies">
-                Your copies
-              </Link>
+            <span>
+              <span className="faint small">Open PnL</span>
+              <b className={tone(unrealized)}>{a ? usd(unrealized, { sign: true }) : "–"}</b>
             </span>
-          </section>
-        )}
-        <MarketPicker markets={markets} symbol={symbol} onPick={setSymbol} />
-        <section className="market-head">
-          <div>
-            <h2>{base(symbol)}-PERP</h2>
-            <span className="faint small">Aster · funding {detail ? `${detail.fundingRate >= 0 ? "+" : ""}${(detail.fundingRate * 100).toFixed(4)}%` : "–"} · 24h volume {detail ? usd(detail.volumeUsd, { cents: false }) : "–"}</span>
           </div>
-          <div className="market-price">
-            <b>{live ? price(live) : "–"}</b>
-            <span className={tone(detail?.changePct)}>{detail ? pct(detail.changePct) : ""}</span>
+          <div className="tp-acct-links">
+            <a className="btn btn-line btn-sm" href={SETUP_URL} target="_blank" rel="noreferrer">
+              Deposit · Withdraw
+            </a>
+            <Link className="btn btn-line btn-sm" href="/traders">
+              <Icon d={ICONS.trophy} size={14} /> Traders
+            </Link>
+            <Link className="btn btn-line btn-sm" href="/copies">
+              <Icon d={ICONS.repost} size={14} /> Copy trading
+            </Link>
           </div>
         </section>
-        <div className="seg intervals" role="tablist" aria-label="Chart interval">
-          {INTERVALS.map((i) => (
-            <button key={i} type="button" role="tab" aria-selected={interval === i} className={interval === i ? "on" : ""} onClick={() => setInterval_(i)}>
-              {i}
-            </button>
-          ))}
-        </div>
-        <div className="chart-box">{detail ? <Candles candles={detail.candles} /> : <Spinner />}</div>
-        {!s && !err ? (
-          <Spinner />
-        ) : s && !s.ready ? (
-          <SetUpFirst why={s.why} />
-        ) : s ? (
-          <>
-            <Ticket s={s} symbol={symbol} mark={live} onDone={load} />
-            <section aria-label="Your positions">
-              <h3 className="section-title">Positions</h3>
-              {!a?.positions.length ? (
+        {s && (!s.ready || !funded) && <Onboarding s={s} />}
+        <div className="tp-grid">
+          <MarketList markets={markets} symbol={symbol} onPick={setSymbol} />
+          <div className="tp-main">
+            <MarketHead symbol={symbol} detail={detail} live={live} />
+            <div className="tp-intervals" role="tablist" aria-label="Chart interval">
+              {INTERVALS.map((i) => (
+                <button key={i} type="button" role="tab" aria-selected={interval === i} className={interval === i ? "on" : ""} onClick={() => setInterval_(i)}>
+                  {i}
+                </button>
+              ))}
+            </div>
+            <div className="tp-chart">{detail ? <Candles candles={detail.candles} /> : <Spinner />}</div>
+            <section className="tp-panel" aria-label="Your positions">
+              <h3>
+                Positions <span className="faint">{positions.length || ""}</span>
+              </h3>
+              {!positions.length ? (
                 <p className="faint pad">No open positions.</p>
               ) : (
-                a.positions.map((p) => <PositionRow key={p.symbol} p={p} widest={s.limits?.widestStopPct ?? 25} onChange={load} />)
+                <div className="tp-table-wrap">
+                  <table className="tp-table">
+                    <thead>
+                      <tr>
+                        <th>Market</th>
+                        <th className="num">Size</th>
+                        <th className="num">Entry</th>
+                        <th className="num">Mark</th>
+                        <th className="num">PnL</th>
+                        <th className="num tp-opt">Stop</th>
+                        <th className="num tp-opt">Liq.</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {positions.map((p) => (
+                        <PositionRow key={p.symbol} p={p} widest={s?.limits?.widestStopPct ?? 25} onChange={load} />
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </section>
-            <Settings s={s} onSaved={setS} />
-          </>
-        ) : null}
+            {s?.ready && <Settings s={s} onSaved={setS} />}
+          </div>
+          <div className="tp-side">
+            {!s && !err ? (
+              <Spinner />
+            ) : s?.ready ? (
+              <Ticket s={s} symbol={symbol} mark={live} onDone={load} funded={funded} />
+            ) : (
+              <section className="tp-ticket tp-locked">
+                <b>Set up trading to place orders</b>
+                <p className="faint small">Approve your trading key in the Orvyn app, then deposit USDT.</p>
+                <a className="btn btn-sky btn-block" href={SETUP_URL} target="_blank" rel="noreferrer">
+                  Set up
+                </a>
+              </section>
+            )}
+          </div>
+        </div>
       </div>
     </Shell>
   );

@@ -218,12 +218,12 @@ function Copies() {
   useEffect(load, [load]);
   if (id)
     return (
-      <Shell title="Copy activity" back>
+      <Shell title="Copy activity" back wide>
         <Activity id={id} />
       </Shell>
     );
   return (
-    <Shell title="Copy trading" back>
+    <Shell title="Copy trading" back wide>
       <div className="tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === "mine"} className={`tab-btn${tab === "mine" ? " on" : ""}`} onClick={() => setTab("mine")}>
           You copy
@@ -247,7 +247,7 @@ function Copies() {
             </Link>
           </div>
         ) : (
-          <div className="copy-list">
+          <div className="copy-grid">
             {mine.map((c) => (
               <CopyCard key={c.id} c={c} onChange={load} />
             ))}

@@ -212,7 +212,7 @@ function MeDrawer({ me, items, open, onClose, onSignOut }: { me: Profile; items:
 }
 
 /** The app frame for members: navigation and the main column. */
-export function Shell({ children, title, back, aside }: { children: ReactNode; title?: string; back?: boolean; aside?: ReactNode }) {
+export function Shell({ children, title, back, aside, wide }: { children: ReactNode; title?: string; back?: boolean; aside?: ReactNode; wide?: boolean }) {
   const { status, me, admin, signOut } = useSession();
   const [more, setMore] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -269,7 +269,7 @@ export function Shell({ children, title, back, aside }: { children: ReactNode; t
   const active = (href: string) => (href === "/" ? path === "/" : href.startsWith("/u") ? path.startsWith("/u") && typeof window !== "undefined" && window.location.search.includes(`h=${me.handle}`) : path.startsWith(href));
 
   return (
-    <div className="frame">
+    <div className={`frame${wide ? " wide" : ""}`}>
       <aside className="side" aria-label="Orvyn Social">
         <Brand />
         <nav className="side-nav">
