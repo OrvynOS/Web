@@ -234,6 +234,11 @@ function ProfilePage() {
   const [p, setP] = useState<Profile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("posts");
+  const tabParam = useParam("tab");
+  useEffect(() => {
+    const tabs: Tab[] = ["posts", "replies", "media", "likes", "followers", "following"];
+    if (tabParam && tabs.includes(tabParam as Tab)) setTab(tabParam as Tab);
+  }, [tabParam]);
   const [editing, setEditing] = useState(false);
   const [tipping, setTipping] = useState(false);
   const [msgError, setMsgError] = useState<string | null>(null);

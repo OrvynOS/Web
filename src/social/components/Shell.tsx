@@ -147,11 +147,77 @@ function useUnread(on: boolean) {
   return n;
 }
 
+type DrawerItem = { href: string; label: string; icon: string; external?: boolean };
+
+/** On phones: tapping your picture opens this from the left. You, then everything that isn't a tab. */
+function MeDrawer({ me, items, open, onClose, onSignOut }: { me: Profile; items: DrawerItem[]; open: boolean; onClose: () => void; onSignOut: () => void }) {
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", key);
+    const scroll = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", key);
+      document.body.style.overflow = scroll;
+    };
+  }, [open, onClose]);
+  return (
+    <div className={`drawer${open ? " open" : ""}`} aria-hidden={!open}>
+      <button type="button" className="drawer-scrim" aria-label="Close menu" tabIndex={open ? 0 : -1} onClick={onClose} />
+      <aside className="drawer-panel" role="dialog" aria-modal="true" aria-label="Your menu">
+        <div className="drawer-me">
+          <Link href={profileHref(me.handle)} onClick={onClose} tabIndex={open ? 0 : -1} aria-label="Your profile">
+            <Avatar a={me} size={46} />
+          </Link>
+          <button type="button" className="icon-btn" aria-label="Close menu" tabIndex={open ? 0 : -1} onClick={onClose}>
+            <Icon d={ICONS.close} size={18} />
+          </button>
+        </div>
+        <Link href={profileHref(me.handle)} className="drawer-name" onClick={onClose} tabIndex={open ? 0 : -1}>
+          <b>{me.name}</b>
+          <span className="faint">@{me.handle}</span>
+        </Link>
+        <div className="drawer-counts">
+          <Link href={`${profileHref(me.handle)}&tab=following`} onClick={onClose} tabIndex={open ? 0 : -1}>
+            <b>{(me.following ?? 0).toLocaleString()}</b> <span className="faint">Following</span>
+          </Link>
+          <Link href={`${profileHref(me.handle)}&tab=followers`} onClick={onClose} tabIndex={open ? 0 : -1}>
+            <b>{(me.followers ?? 0).toLocaleString()}</b> <span className="faint">Followers</span>
+          </Link>
+        </div>
+        <nav className="drawer-nav">
+          {items.map((i) =>
+            i.external ? (
+              <a key={i.label} href={i.href} className="drawer-link" tabIndex={open ? 0 : -1} onClick={onClose}>
+                <Icon d={i.icon} size={20} />
+                <span>{i.label}</span>
+              </a>
+            ) : (
+              <Link key={i.label} href={i.href} className="drawer-link" tabIndex={open ? 0 : -1} onClick={onClose}>
+                <Icon d={i.icon} size={20} />
+                <span>{i.label}</span>
+              </Link>
+            ),
+          )}
+        </nav>
+        <button type="button" className="drawer-link drawer-out" tabIndex={open ? 0 : -1} onClick={onSignOut}>
+          <Icon d={ICONS.out} size={20} />
+          <span>Sign out</span>
+        </button>
+      </aside>
+    </div>
+  );
+}
+
 /** The app frame for members: navigation and the main column. */
 export function Shell({ children, title, back, aside }: { children: ReactNode; title?: string; back?: boolean; aside?: ReactNode }) {
   const { status, me, admin, signOut } = useSession();
   const [more, setMore] = useState(false);
+  const [drawer, setDrawer] = useState(false);
   const path = usePathname() ?? "/";
+  // A new page closes the menu.
+  useEffect(() => setDrawer(false), [path]);
   const unread = useUnread(status.state === "member");
 
   if (status.state === "loading")
@@ -183,7 +249,17 @@ export function Shell({ children, title, back, aside }: { children: ReactNode; t
     ...(admin ? [{ href: "/mod", label: "Moderation", icon: ICONS.shield }] : []),
   ];
   const badge = (href: string) => (href === "/notifications" ? unread.notes : href === "/messages" ? unread.messages : 0);
-  const mobile = [NAV[0], NAV[1], NAV[2], NAV[3], { href: mine, label: "Profile", icon: ICONS.user }];
+  // Phones: the tabs are where you go most; you and everything else are in the menu behind your picture.
+  const mobile = [NAV[0], NAV[1], NAV[4], NAV[3], NAV[2]];
+  const drawerItems: DrawerItem[] = [
+    { href: mine, label: "Profile", icon: ICONS.user },
+    { href: "/communities", label: "Communities", icon: ICONS.users },
+    { href: "/bookmarks", label: "Bookmarks", icon: ICONS.bookmark },
+    { href: "/drafts", label: "Drafts and scheduled", icon: ICONS.draft },
+    { href: "/settings", label: "Settings", icon: ICONS.settings },
+    ...(admin ? [{ href: "/mod", label: "Moderation", icon: ICONS.shield }] : []),
+    { href: APP, label: "Open the Orvyn app", icon: ICONS.link, external: true },
+  ];
   const active = (href: string) => (href === "/" ? path === "/" : href.startsWith("/u") ? path.startsWith("/u") && typeof window !== "undefined" && window.location.search.includes(`h=${me.handle}`) : path.startsWith(href));
 
   return (
@@ -241,9 +317,9 @@ export function Shell({ children, title, back, aside }: { children: ReactNode; t
               <Icon d={ICONS.back} />
             </button>
           ) : (
-            <Link href={mine} className="column-me" aria-label="Your profile">
+            <button type="button" className="column-me" aria-label="Open your menu" aria-expanded={drawer} onClick={() => setDrawer(true)}>
               <Avatar a={me} size={32} />
-            </Link>
+            </button>
           )}
           <h1>{title ?? "Home"}</h1>
           <span className="column-mark">
@@ -255,6 +331,8 @@ export function Shell({ children, title, back, aside }: { children: ReactNode; t
         {children}
       </main>
       {aside && <aside className="rail">{aside}</aside>}
+
+      <MeDrawer me={me} items={drawerItems} open={drawer} onClose={() => setDrawer(false)} onSignOut={() => signOut()} />
 
       <nav className="tabbar" aria-label="Orvyn Social">
         {mobile.map((i) => (
