@@ -116,6 +116,7 @@ const NAV = [
   { href: "/search", label: "Search", icon: ICONS.search },
   { href: "/messages", label: "Messages", icon: ICONS.mail },
   { href: "/notifications", label: "Notifications", icon: ICONS.bell },
+  { href: "/trade", label: "Trade", icon: ICONS.trade },
   { href: "/communities", label: "Communities", icon: ICONS.users },
   { href: "/bookmarks", label: "Bookmarks", icon: ICONS.bookmark },
 ];
@@ -244,6 +245,8 @@ export function Shell({ children, title, back, aside }: { children: ReactNode; t
   const mine = profileHref(me.handle);
   const items = [...NAV, { href: mine, label: "Profile", icon: ICONS.user }];
   const extra = [
+    { href: "/traders", label: "Traders", icon: ICONS.trophy },
+    { href: "/copies", label: "Copy trading", icon: ICONS.repost },
     { href: "/drafts", label: "Drafts and scheduled", icon: ICONS.draft },
     { href: "/settings", label: "Settings", icon: ICONS.settings },
     ...(admin ? [{ href: "/mod", label: "Moderation", icon: ICONS.shield }] : []),
@@ -251,8 +254,11 @@ export function Shell({ children, title, back, aside }: { children: ReactNode; t
   const badge = (href: string) => (href === "/notifications" ? unread.notes : href === "/messages" ? unread.messages : 0);
   // Phones: the tabs are where you go most; you and everything else are in the menu behind your picture.
   const mobile = [NAV[0], NAV[1], NAV[4], NAV[3], NAV[2]];
+  // NAV: 0 Home, 1 Search, 2 Messages, 3 Notifications, 4 Trade, 5 Communities, 6 Bookmarks
   const drawerItems: DrawerItem[] = [
     { href: mine, label: "Profile", icon: ICONS.user },
+    { href: "/traders", label: "Traders", icon: ICONS.trophy },
+    { href: "/copies", label: "Copy trading", icon: ICONS.repost },
     { href: "/communities", label: "Communities", icon: ICONS.users },
     { href: "/bookmarks", label: "Bookmarks", icon: ICONS.bookmark },
     { href: "/drafts", label: "Drafts and scheduled", icon: ICONS.draft },

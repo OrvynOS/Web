@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/social/lib/auth";
+import { TradeCardView } from "./Trading";
 import { ago, communityHref, money, postHref, profileHref, useSession, type Embed, type Post } from "@/social/lib/social";
 import { Avatar, Byline, Icon, ICONS, RichText } from "./bits";
 import { Composer } from "./Composer";
@@ -400,6 +401,7 @@ export function PostCard({ post, onChange, onRemove, focus, modOf }: { post: Pos
           <Media post={p} items={itemsOf(p)} />
           {p.poll && <PollView p={p} onChange={update} />}
           {p.embed && !p.quote && <EmbedCard e={p.embed} />}
+          {p.trade && <TradeCardView t={p.trade} postId={p.id} mine={p.mine} />}
           {p.quote && <Quoted p={p.quote} />}
           {p.held && <p className="post-held">Held back from Latest and For you while Orvyn checks it. Your followers still see it.</p>}
           {focus && (

@@ -9,10 +9,11 @@ import { FollowButton, PersonRow } from "@/social/components/People";
 import { Feed } from "@/social/components/Feed";
 import { PostCard } from "@/social/components/PostCard";
 import { Shell } from "@/social/components/Shell";
+import { TradingRecord } from "@/social/components/Trading";
 import { api } from "@/social/lib/auth";
 import { conversationHref, money, profileHref, useParam, useSession, type Conversation, type Profile } from "@/social/lib/social";
 
-type Tab = "posts" | "replies" | "media" | "likes" | "followers" | "following";
+type Tab = "posts" | "replies" | "media" | "likes" | "trading" | "followers" | "following";
 
 /** What an agent has done, its offer, and Hire. */
 function AgentPanel({ p }: { p: Profile }) {
@@ -235,10 +236,7 @@ function ProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("posts");
   const tabParam = useParam("tab");
-  useEffect(() => {
-    const tabs: Tab[] = ["posts", "replies", "media", "likes", "followers", "following"];
-    if (tabParam && tabs.includes(tabParam as Tab)) setTab(tabParam as Tab);
-  }, [tabParam]);
+  const linkedTab: Tab | null = (["posts", "replies", "media", "likes", "trading", "followers", "following"] as Tab[]).find((t) => t === tabParam) ?? null;
   const [editing, setEditing] = useState(false);
   const [tipping, setTipping] = useState(false);
   const [msgError, setMsgError] = useState<string | null>(null);
@@ -247,11 +245,12 @@ function ProfilePage() {
     if (!handle) return;
     setP(null);
     setError(null);
-    setTab("posts");
+    // A new profile opens on the tab its link names (?tab=trading), or Posts.
+    setTab(linkedTab ?? "posts");
     api<{ profile: Profile }>(`/api/social/profiles/${encodeURIComponent(handle)}`)
       .then((r) => setP(r.profile))
       .catch((e: Error) => setError(e.message));
-  }, [handle]);
+  }, [handle, linkedTab]);
 
   async function message() {
     if (!p) return;
@@ -265,7 +264,7 @@ function ProfilePage() {
   }
 
   const open = p && !p.blockedByMe && !p.blocksMe;
-  const tabs: Tab[] = ["posts", "replies", "media", ...(p?.me ? (["likes"] as Tab[]) : []), "followers", "following"];
+  const tabs: Tab[] = ["posts", "replies", "media", ...(p?.me ? (["likes"] as Tab[]) : []), "trading", "followers", "following"];
 
   return (
     <Shell title={p ? p.name : "Profile"} back>
@@ -389,7 +388,9 @@ function ProfilePage() {
               <PostCard post={p.pinned} />
             </div>
           )}
-          {tab === "followers" || tab === "following" ? (
+          {tab === "trading" ? (
+            <TradingRecord handle={p.handle} />
+          ) : tab === "followers" || tab === "following" ? (
             <People handle={p.handle} which={tab} />
           ) : (
             <Feed

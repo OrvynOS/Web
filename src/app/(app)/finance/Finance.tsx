@@ -10,11 +10,13 @@ import { Ico, TitleIcon } from "@/components/Ico";
 import { PlatformLogo } from "@/components/PlatformLogo";
 import { Preview } from "./Preview";
 import { Earn } from "../earn/Earn";
+import { TradingTab } from "./Trading";
 
-type Tab = "wallet" | "earn" | "card";
+type Tab = "wallet" | "earn" | "trading" | "card";
 const TABS: { id: Tab; label: string }[] = [
   { id: "wallet", label: "Wallet" },
   { id: "earn", label: "Earn" },
+  { id: "trading", label: "Trading" },
   { id: "card", label: "Card and account" },
 ];
 
@@ -76,7 +78,7 @@ export function Finance() {
   const [tab, setTab] = useState<Tab>("wallet");
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get("tab");
-    if (t === "earn" || t === "card") setTab(t);
+    if (t === "earn" || t === "card" || t === "trading") setTab(t);
   }, []);
   const go = (t: Tab) => {
     setTab(t);
@@ -102,6 +104,7 @@ export function Finance() {
       </div>
       {tab === "wallet" && <WalletTab onEarn={() => go("earn")} />}
       {tab === "earn" && <Earn embedded />}
+      {tab === "trading" && <TradingTab />}
       {tab === "card" && (
         <>
           <Preview />

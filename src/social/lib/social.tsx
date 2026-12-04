@@ -89,6 +89,7 @@ export interface Post {
   sensitive?: boolean;
   held?: boolean;
   embed?: Embed | null;
+  trade?: import("./trading").TradeCard | null;
   poll?: Poll | null;
   community?: { slug: string; name: string } | null;
   hidden?: boolean;
@@ -148,11 +149,13 @@ export interface Settings {
 
 export interface Notification {
   id: string;
-  kind: "reply" | "mention" | "quote" | "repost" | "like" | "follow" | "tip";
+  kind: "reply" | "mention" | "quote" | "repost" | "like" | "follow" | "tip" | "copy";
   actor: Author;
   post: Post | null;
   createdAt: string;
   read: boolean;
+  /** Trading notices: what happened (copy trading, a copied trade). */
+  detail?: Record<string, unknown> | null;
 }
 
 export interface Page {

@@ -140,6 +140,32 @@ export async function sendCallsWith(provider: Eip1193, from: string, calls: Unsi
   return hashes;
 }
 
+/** EIP-712 typed data, as Orvyn's API returns it (without the domain's own type). */
+export interface TypedData {
+  domain: { name?: string; version?: string; chainId?: number | string; verifyingContract?: string };
+  types: Record<string, { name: string; type: string }[]>;
+  primaryType: string;
+  message: Record<string, unknown>;
+}
+
+/** Sign typed data (EIP-712) with `address`, on the chain its domain names. */
+export async function signTypedWith(provider: Eip1193, address: string, typed: TypedData) {
+  const d = typed.domain;
+  const domainType = [
+    d.name !== undefined && { name: "name", type: "string" },
+    d.version !== undefined && { name: "version", type: "string" },
+    d.chainId !== undefined && { name: "chainId", type: "uint256" },
+    d.verifyingContract !== undefined && { name: "verifyingContract", type: "address" },
+  ].filter(Boolean);
+  const full = { ...typed, types: { EIP712Domain: domainType, ...typed.types } };
+  if (d.chainId !== undefined) await ensureChain(provider, Number(d.chainId));
+  try {
+    return (await provider.request({ method: "eth_signTypedData_v4", params: [address, JSON.stringify(full)] })) as `0x${string}`;
+  } catch (error) {
+    throw friendly(error);
+  }
+}
+
 /** Wallet errors people can read (rejections especially). */
 export function friendly(error: unknown) {
   const e = error as { code?: number; message?: string; shortMessage?: string };

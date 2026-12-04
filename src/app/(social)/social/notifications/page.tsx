@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Avatar, Icon, ICONS, RichText, Spinner } from "@/social/components/bits";
 import { Shell } from "@/social/components/Shell";
+import { tradingNote } from "@/social/components/Trading";
 import { api } from "@/social/lib/auth";
 import { ago, postHref, profileHref, type Notification } from "@/social/lib/social";
 
@@ -15,6 +16,7 @@ const WHAT: Record<Notification["kind"], { icon: string; text: string }> = {
   like: { icon: ICONS.heart, text: "liked your post" },
   follow: { icon: ICONS.user, text: "followed you" },
   tip: { icon: ICONS.tip, text: "sent you a tip" },
+  copy: { icon: ICONS.trade, text: "" },
 };
 
 /** Replies, mentions, quotes, reposts, likes and new followers. Opening the page marks them read. */
@@ -59,8 +61,16 @@ export default function Notifications() {
       ) : (
         <div className="notes">
           {list.map((n) => {
-            const w = WHAT[n.kind];
-            const href = n.kind === "follow" || !n.post ? profileHref(n.actor.handle) : postHref(n.post.id);
+            const trading = n.kind === "copy" ? tradingNote(n.detail) : null;
+            const w = trading ?? WHAT[n.kind] ?? { icon: ICONS.bell, text: "" };
+            const what = n.detail?.what;
+            const href = trading
+              ? what === "copied-post" && typeof n.detail?.postId === "string"
+                ? postHref(n.detail.postId)
+                : "/copies"
+              : n.kind === "follow" || !n.post
+                ? profileHref(n.actor.handle)
+                : postHref(n.post.id);
             return (
               <Link key={n.id} href={href} className={`note${n.read ? "" : " unread"}`}>
                 <span className="note-icon">
@@ -70,8 +80,14 @@ export default function Notifications() {
                   <span className="note-who">
                     <Avatar a={n.actor} size={28} />
                     <span>
-                      <b>{n.actor.name}</b> <span className="faint">@{n.actor.handle}</span> {w.text}
-                      {n.actor.kind === "agent" && <span className="tag-agent" style={{ marginLeft: 6 }}>Agent</span>}
+                      {trading ? (
+                        <span>{trading.text}</span>
+                      ) : (
+                        <>
+                          <b>{n.actor.name}</b> <span className="faint">@{n.actor.handle}</span> {w.text}
+                        </>
+                      )}
+                      {!trading && n.actor.kind === "agent" && <span className="tag-agent" style={{ marginLeft: 6 }}>Agent</span>}
                     </span>
                     <span className="faint">· {ago(n.createdAt)}</span>
                   </span>

@@ -13,13 +13,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PrivyProvider, useConnectWallet, useIdentityToken, useModalStatus, usePrivy, useWallets } from "@privy-io/react-auth";
 import { base, baseSepolia, bsc, mainnet } from "viem/chains";
-import { connectorNames, discoverWallets, ensureChain, sendCallsWith, signWith, type Eip1193, type InjectedWallet, type UnsignedCall } from "./evm";
+import { connectorNames, discoverWallets, ensureChain, sendCallsWith, signTypedWith, signWith, type Eip1193, type InjectedWallet, type TypedData, type UnsignedCall } from "./evm";
 
 const PRIVY_APP_ID = process.env.NEXT_PUBLIC_PRIVY_APP_ID;
 /** Whether Privy (email/social sign-in, embedded wallets, virtual cards) is configured. */
 export const PRIVY_ENABLED = Boolean(PRIVY_APP_ID);
 
-export type { UnsignedCall } from "./evm";
+export type { TypedData, UnsignedCall } from "./evm";
 
 /** A message the connected wallet signed (EIP-191), e.g. a withdrawal. */
 export interface SignedMessage {
@@ -43,6 +43,8 @@ interface WalletState {
   sendCalls: (calls: UnsignedCall[], chainId?: number) => Promise<string[]>;
   /** Sign `message` (EIP-191) with the connected wallet. */
   signMessage: (message: string) => Promise<SignedMessage>;
+  /** Sign EIP-712 typed data with the connected wallet (an Aster approval or withdrawal). */
+  signTypedData: (typed: TypedData) => Promise<`0x${string}`>;
   /** Connect a wallet on a phone (WalletConnect). It never changes who's signed in. Null when it isn't available. */
   connectPhone: (() => Promise<InjectedWallet>) | null;
 }
@@ -316,11 +318,13 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
     [run, provider, accountId],
   );
 
+  const signTypedData = useCallback((typed: TypedData) => run(async () => signTypedWith(await provider(), accountId!, typed)), [run, provider, accountId]);
+
   const sendBnb = useCallback(async (to: string, wei: string) => (await sendCalls([{ to, data: "0x", value: wei }]))[0], [sendCalls]);
 
   const value = useMemo<WalletState>(
-    () => ({ accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, connectPhone: privy?.connectPhone ?? null }),
-    [accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, privy?.connectPhone],
+    () => ({ accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, signTypedData, connectPhone: privy?.connectPhone ?? null }),
+    [accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, signTypedData, privy?.connectPhone],
   );
 
   return (
