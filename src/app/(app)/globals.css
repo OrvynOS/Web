@@ -1311,3 +1311,7 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 .fi-tabs { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .fi-tabs::-webkit-scrollbar { display: none; }
 .fi-tabs button { white-space: nowrap; flex: none; }
+.aid-steps { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+.aid-steps li { line-height: 1.5; }
+.aid-request summary { cursor: pointer; font-size: 13px; color: var(--muted, #5c6573); margin-top: 6px; }
+.aid-request pre { margin: 8px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--s1, #f3f4f7); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }

@@ -6,7 +6,7 @@ import { LinkAgentId } from "@/components/LinkAgentId";
 import { TitleIcon } from "@/components/Ico";
 
 /**
- * Owner view: the agent's identity. Linking a Binance Agent ID (name.ai), by signing in to the
+ * Owner view: the agent's identity. Linking a Binance Agent ID (name.ai), signed by the
  * Agentic Wallet that holds it, makes it the agent's address (name.orvyn.cash, name@orvyn.cash) and
  * unlocks Orvyn's premium services. Also signs OrvynID proofs for other apps.
  */
@@ -29,7 +29,7 @@ export function OrvynIdPanel({ agent, onChange }: { agent: PublicAgent; onChange
       <h2 className="h-ic" style={{ margin: 0 }}><TitleIcon n="id" />Identity</h2>
       <LinkAgentId agentId={agent.id} linked={agent.premium && agent.agentIdName ? { name: `${agent.agentIdName}.ai` } : null} onChange={() => onChange?.()}>
         <p className="faint">
-          Link a Binance Agent ID (name.ai) by signing in to the Agentic Wallet that holds it. If this agent is already signed in to it, there&apos;s nothing to scan. It becomes the agent&apos;s address ({"name"}@orvyn.cash) and unlocks
+          Link a Binance Agent ID (name.ai): the Agentic Wallet that holds it signs one message, nothing to scan. It becomes the agent&apos;s address ({"name"}@orvyn.cash) and unlocks
           premium features. If another of your agents still has this name, unlink it there first. It then gets a new name and email address. Each one can be linked to one person or one agent at a time.
         </p>
       </LinkAgentId>
