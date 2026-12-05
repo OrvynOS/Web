@@ -107,6 +107,12 @@ export function proxy(request: NextRequest) {
     url.pathname = "/agents";
     return NextResponse.rewrite(url);
   }
+  // The internal Media & Marketing hub and its files: unlisted, and never indexed or archived.
+  if (path === "/mmedia" || path.startsWith("/mmedia/")) {
+    const res = NextResponse.next();
+    res.headers.set("x-robots-tag", "noindex, nofollow, noarchive, noimageindex");
+    return res;
+  }
   // Sign in with Orvyn (consent and device codes): a focused page without the app's navigation.
   if (path === "/oauth/authorize" || path === "/device") {
     const requestHeaders = new Headers(request.headers);
