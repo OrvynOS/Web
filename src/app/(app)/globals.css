@@ -38,7 +38,7 @@ td .num, td.num, .arow .num { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ---------- Shell: sidebar + content ---------- */
-.shell { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: var(--gap); padding: var(--gap); min-height: 100vh; align-items: start; }
+.shell { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); gap: var(--gap); padding: var(--gap); min-height: 100vh; align-items: start; align-content: start; }
 .shell-bare { grid-template-columns: minmax(0, 1fr); }
 .container { min-width: 0; width: 100%; max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--gap); padding-bottom: 48px; }
 .container > * { margin-top: 0; margin-bottom: 0; }
@@ -237,7 +237,9 @@ textarea { min-height: 96px; resize: vertical; }
 .arow-name b { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arow-name span { color: var(--fg-3); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arow .num { font-size: 13px; }
-.arow-tags { display: flex; gap: 4px; overflow: hidden; }
+.arow-tags { display: flex; gap: 4px; min-width: 0; overflow: hidden; }
+.arow-tags .chip { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arow-tags .chip.accent, .arow-tags .chip.more { flex: none; }
 .arow-status { justify-self: end; }
 .arow-mobile { display: none; }
 
@@ -1304,3 +1306,8 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 .pv-log { min-height: 0; }
 .pv-log h3 { font-size: 16px; }
 .en-who .logo-pair { min-width: 47px; }
+
+/* Finance tabs stay on one line; on narrow screens the strip scrolls */
+.fi-tabs { flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.fi-tabs::-webkit-scrollbar { display: none; }
+.fi-tabs button { white-space: nowrap; flex: none; }

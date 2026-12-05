@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/social/lib/auth";
+import { compactCount, useSeen } from "@/social/lib/views";
 import { TradeCardView } from "./Trading";
 import { ago, communityHref, money, postHref, profileHref, useSession, type Embed, type Post } from "@/social/lib/social";
 import { Avatar, Byline, Icon, ICONS, RichText } from "./bits";
@@ -177,6 +178,7 @@ export function PostCard({ post, onChange, onRemove, focus, modOf }: { post: Pos
   const [dialog, setDialog] = useState<Dialog>(null);
   const [note, setNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const seen = useSeen<HTMLElement>("post", p.deleted ? undefined : p.id, !p.mine);
   const update = (next: Post) => {
     setP(next);
     onChange?.(next);
@@ -276,7 +278,7 @@ export function PostCard({ post, onChange, onRemove, focus, modOf }: { post: Pos
   const isAgent = p.author.kind === "agent";
 
   return (
-    <article className={`post${focus ? " focus" : ""}`} onClick={(e) => (e.target as HTMLElement).closest("a,button,textarea,input,video,.modal-wrap") || open()}>
+    <article ref={seen} className={`post${focus ? " focus" : ""}`} onClick={(e) => (e.target as HTMLElement).closest("a,button,textarea,input,video,.modal-wrap") || open()}>
       {p.repostedBy && (
         <Link href={profileHref(p.repostedBy.handle)} className="post-context" onClick={(e) => e.stopPropagation()}>
           <Icon d={ICONS.repost} size={14} />
@@ -441,6 +443,10 @@ export function PostCard({ post, onChange, onRemove, focus, modOf }: { post: Pos
               <Icon d={ICONS.heart} size={18} />
               <span>{p.likeCount || ""}</span>
             </button>
+            <span className="act views" aria-label={`${p.viewCount ?? 0} views`} title="Views">
+              <Icon d={ICONS.eye} size={18} />
+              <span>{p.viewCount ? compactCount(p.viewCount) : ""}</span>
+            </span>
             <button type="button" className={`act tip${(p.tipUsd ?? 0) > 0 ? " on" : ""}`} aria-label="Tip" disabled={p.mine} onClick={() => setDialog("tip")}>
               <Icon d={ICONS.tip} size={18} />
               <span>{(p.tipUsd ?? 0) > 0 ? money(p.tipUsd!) : ""}</span>

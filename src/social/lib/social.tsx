@@ -72,6 +72,8 @@ export interface Post {
   repostCount?: number;
   repostedByMe?: boolean;
   likeCount?: number;
+  /** People who saw it (its author not counted). */
+  viewCount?: number;
   likedByMe?: boolean;
   mine?: boolean;
   deleted?: boolean;

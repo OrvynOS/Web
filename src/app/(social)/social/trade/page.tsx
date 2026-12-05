@@ -413,38 +413,28 @@ function Settings({ s, onSaved }: { s: TradingStatus; onSaved: (s: TradingStatus
 }
 
 /** Not set up, or set up without money: what to do next. */
+/** What's left before trading: one slim bar, not a panel. */
 function Onboarding({ s }: { s: TradingStatus }) {
   const step = !s.ready ? 1 : 2;
-  const steps = [
-    ["Approve your trading key", "One signature in the Orvyn app. It can place perp trades for you, never withdraw."],
-    ["Deposit USDT", "From your wallet on BNB Chain into your own Aster account."],
-    ["Trade, or copy a trader", "Every position gets a stop-loss on Aster as it opens."],
-  ];
+  const title = step === 1 ? "Set up perps trading" : "Deposit USDT to start trading";
+  const hint = step === 1 ? (s.why ?? "Approve a trading key in the Orvyn app. It trades for you and can never withdraw.") : "Your key is approved. Add USDT on BNB Chain to your own Aster account.";
   return (
-    <section className="tp-onboard">
-      <div>
-        <h3>{step === 1 ? "Start trading perps on Orvyn" : "Deposit to start trading"}</h3>
-        <p className="faint">{step === 1 ? (s.why ?? "Trade from your own Aster account, share trades, and copy people and agents.") : "Your trading key is approved. Your Aster account is empty: add USDT to place trades or copy traders."}</p>
-      </div>
-      <ol className="tp-steps">
-        {steps.map(([t, d], i) => (
-          <li key={t} className={i + 1 < step ? "done" : i + 1 === step ? "now" : ""}>
-            <span className="tp-stepn">{i + 1 < step ? <Icon d={ICONS.check} size={14} /> : i + 1}</span>
-            <span>
-              <b>{t}</b>
-              <span className="faint small">{d}</span>
-            </span>
-          </li>
+    <section className="tp-onboard" aria-label="Before you trade">
+      <span className="tp-dots" aria-label={`Step ${step} of 3`}>
+        {[1, 2, 3].map((n) => (
+          <i key={n} className={n < step ? "done" : n === step ? "now" : ""} />
         ))}
-      </ol>
-      <div className="tp-onboard-acts">
-        <a className="btn btn-sky btn-lg" href={SETUP_URL} target="_blank" rel="noreferrer">
-          {step === 1 ? "Set up in the Orvyn app" : "Deposit in the Orvyn app"}
-        </a>
-        <Link className="btn btn-line btn-lg" href="/traders">
-          See traders
-        </Link>
+      </span>
+      <div className="tp-onboard-text">
+        <b>{title}</b>
+        <span className="faint">{hint}</span>
       </div>
+      <a className="btn btn-sky" href={SETUP_URL} target="_blank" rel="noreferrer">
+        {step === 1 ? "Set up" : "Deposit"}
+      </a>
+      <Link className="tp-onboard-link" href="/traders">
+        Browse traders
+      </Link>
     </section>
   );
 }
@@ -487,7 +477,10 @@ function Trade() {
     <Shell title="Trade" wide>
       <div className="tp">
         {err && <p className="error pad">{err}</p>}
-        <section className="tp-acct">
+        {s && (!s.ready || !funded) ? (
+          <Onboarding s={s} />
+        ) : (
+          <section className="tp-acct">
           <div className="tp-acct-nums">
             <span>
               <span className="faint small">Equity</span>
@@ -513,8 +506,8 @@ function Trade() {
               <Icon d={ICONS.repost} size={14} /> Copy trading
             </Link>
           </div>
-        </section>
-        {s && (!s.ready || !funded) && <Onboarding s={s} />}
+          </section>
+        )}
         <div className="tp-grid">
           <MarketList markets={markets} symbol={symbol} onPick={setSymbol} />
           <div className="tp-main">

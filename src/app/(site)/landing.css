@@ -61,7 +61,7 @@
 .ws-beat h2 { font-size: clamp(40px, 4.8vw, 72px); }
 .ws-beat p { margin: 22px 0 0; max-width: 460px; font-size: 19px; line-height: 1.5; color: var(--fg-2); }
 .ws-dots { list-style: none; margin: 8px 0 0; padding: 0; display: flex; gap: 8px; }
-.ws-dots li { width: 28px; height: 4px; border-radius: 999px; background: var(--s2); transition: background 0.3s; }
+.ws-dots li { width: 8px; height: 8px; border-radius: 50%; background: var(--s2); transition: background 0.3s; }
 .ws-dots li.done { background: var(--fg-3); }
 .ws-dots li.on { background: var(--ink); }
 .ws-log { background: var(--s1); border-radius: 32px; padding: 26px; }

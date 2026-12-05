@@ -45,7 +45,7 @@ export default function Brand() {
         <div className="brand-kit">
           {MARKS.map((m) => (
             <div key={m.label} className="stack" style={{ gap: 8 }}>
-              <div className="brand-tile" style={{ background: m.bg, color: m.color, ["--accent" as string]: m.accent, boxShadow: m.border ? "inset 0 0 0 1.5px #e8ecf1" : undefined }}>
+              <div className="brand-tile" style={{ background: m.bg, color: m.color, ["--accent" as string]: m.accent, boxShadow: m.border ? "0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px -12px rgb(0 0 0 / 0.18)" : undefined }}>
                 <LogoMark size={110} title={m.label} mono={m.mono} />
               </div>
               <span className="faint">{m.label}</span>
@@ -58,8 +58,8 @@ export default function Brand() {
         <h2>Colours</h2>
         <div className="brand-kit">
           {COLOURS.map((c) => (
-            <div key={c.hex} className="swatch">
-              <div style={{ background: c.hex, boxShadow: c.hex === "#FFFFFF" ? "inset 0 0 0 1.5px #e8ecf1" : undefined }} />
+            <div key={c.hex} className="swatch" style={c.hex === "#FFFFFF" ? { boxShadow: "0 1px 2px rgb(0 0 0 / 0.06), 0 12px 32px -12px rgb(0 0 0 / 0.18)" } : undefined}>
+              <div style={{ background: c.hex }} />
               <div>
                 <b>{c.name}</b> <code>{c.hex}</code>
                 <div className="faint">{c.use}</div>

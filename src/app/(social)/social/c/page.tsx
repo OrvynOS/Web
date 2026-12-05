@@ -155,6 +155,12 @@ function CommunityPage() {
       .catch((e: Error) => setError(e.message));
   }, [slug]);
   useEffect(load, [load]);
+  // a link without a community name: say so rather than spin
+  useEffect(() => {
+    if (slug) return;
+    const t = setTimeout(() => setError("This link doesn't name a community. Find one in Communities."), 1500);
+    return () => clearTimeout(t);
+  }, [slug]);
 
   async function join(on: boolean) {
     if (!c) return;

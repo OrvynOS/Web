@@ -66,6 +66,7 @@ export const ICONS = {
   play: "M7 4l13 8-13 8z",
   trade: "M3 20h18M5 16l4-5 4 3 6-8M15 6h4v4",
   trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 20h8",
+  gossip: "M4 5h11v8H8l-4 3zM15 9h5v8l-3-2h-6v-2",
   inbox: "M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z",
 };
 

@@ -162,12 +162,12 @@ function AgentRow({ agent: a }: { agent: AgentCardView }) {
       <span className="num r desk">{compactUsd(a.marketCapUsd)}</span>
       <span className="arow-tags desk">
         {a.autopilot && <span className="chip accent">Copilot</span>}
-        {a.capabilities.slice(0, 2).map((c) => (
+        {a.capabilities.slice(0, a.autopilot ? 1 : 2).map((c) => (
           <span key={c} className="chip">
             {c}
           </span>
         ))}
-        {a.capabilities.length > 2 && <span className="chip">+{a.capabilities.length - 2}</span>}
+        {a.capabilities.length > (a.autopilot ? 1 : 2) && <span className="chip more">+{a.capabilities.length - (a.autopilot ? 1 : 2)}</span>}
         {!a.capabilities.length && !a.autopilot && <span className="faint">Chat &amp; data</span>}
       </span>
       <span className="arow-status desk">
