@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { appUrl, DOCS_URL, SITE_URL, SOCIAL_URL } from "@/lib/hosts";
+import { appUrl, DOCS_URL, ROBOTICS_URL, SITE_URL, SOCIAL_URL } from "@/lib/hosts";
 import { LogoMark } from "./Logo";
 
 /**
@@ -45,7 +45,7 @@ export function Header() {
           <a href={appUrl("/chat")}>Chat</a>
           <a href={SOCIAL_URL}>Social</a>
           <a href="/#vyn">Vyn</a>
-          <a href="/#robotics">Robotics</a>
+          <a href={ROBOTICS_URL}>Robotics</a>
           <a href="/#download">Download</a>
           <a href={DOCS_URL}>Developers</a>
           <a href="/#pricing">Pricing</a>

@@ -2,7 +2,7 @@ import { OrvynCard3D } from "@/components/OrvynCard3D";
 import { LogoMark } from "@/site/components/Logo";
 import { GitHubIcon, TelegramIcon, XIcon } from "@/site/components/Social";
 import { PlatformLogo, type PlatformId } from "@/components/PlatformLogo";
-import { appUrl, CONTRACTS_URL, DOCS_URL, GITHUB_URL, MCP_URL, TELEGRAM_URL, X_URL } from "@/lib/hosts";
+import { appUrl, CONTRACTS_URL, DOCS_URL, GITHUB_URL, MCP_URL, TELEGRAM_URL, ROBOTICS_URL, X_URL } from "@/lib/hosts";
 import { siteData } from "@/site/lib/site";
 import { downloads, linuxDeb } from "@/site/lib/downloads";
 import { OsIcon } from "@/site/components/OsIcon";
@@ -206,13 +206,16 @@ export default async function Landing() {
           </p>
           <h2 data-rv>Next: machines that fly.</h2>
           <p className="ap-sub" data-rv>
-            A robotics and drone factory. Software agents today; drones and robots, next.
+            Drones, robots and OrvynOS, from Orvyn&apos;s robotics and drone factory. Software agents today; machines, next.
           </p>
           <div className="ap-drone" data-rv>
             <Drone3D />
           </div>
           <div className="ap-cta center" data-rv>
-            <a className="pill pill-ink" href={X_URL} target="_blank" rel="noreferrer">
+            <a className="pill pill-ink" href={ROBOTICS_URL}>
+              See Orvyn Robotics
+            </a>
+            <a className="pill pill-line" href={X_URL} target="_blank" rel="noreferrer">
               Follow the build
             </a>
           </div>

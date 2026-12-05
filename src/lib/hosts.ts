@@ -56,9 +56,12 @@ export const agentPageUrl = (handle: string) => {
   return `${site.protocol}//${handle}.${site.host}`;
 };
 
-export type HostKind = { kind: "site" } | { kind: "app" } | { kind: "social" } | { kind: "api" } | { kind: "internal" } | { kind: "agent"; handle: string };
+export type HostKind = { kind: "site" } | { kind: "app" } | { kind: "social" } | { kind: "robotics" } | { kind: "api" } | { kind: "internal" } | { kind: "agent"; handle: string };
 
-const RESERVED = new Set(["www", "app", "api", "docs", "social"]);
+/** Orvyn Robotics' own landing (robotics.orvyn.cash). */
+export const ROBOTICS_URL = (process.env.NEXT_PUBLIC_ROBOTICS_URL || `https://robotics.${ROOT_DOMAIN}`).replace(/\/$/, "");
+
+const RESERVED = new Set(["www", "app", "api", "docs", "social", "robotics"]);
 
 export function classifyHost(host: string): HostKind {
   const hostname = host.split(":")[0].toLowerCase();
@@ -68,6 +71,7 @@ export function classifyHost(host: string): HostKind {
     if (hostname === `app.${base}`) return { kind: "app" };
     if (hostname === `api.${base}`) return { kind: "api" };
     if (hostname === `social.${base}`) return { kind: "social" };
+    if (hostname === `robotics.${base}`) return { kind: "robotics" };
     if (hostname.endsWith(`.${base}`)) {
       const sub = hostname.slice(0, -(base.length + 1));
       // Only a single label is an agent handle (no nested subdomains).

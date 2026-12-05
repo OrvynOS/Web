@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { API_ORIGIN, API_URL, APP_URL, SITE_URL, SOCIAL_URL, classifyHost } from "@/lib/hosts";
+import { API_ORIGIN, API_URL, APP_URL, ROBOTICS_URL, SITE_URL, SOCIAL_URL, classifyHost } from "@/lib/hosts";
 import { BARE_HEADER, MAINTENANCE, MAINTENANCE_HEADER } from "@/lib/maintenance";
 
 /**
@@ -65,6 +65,13 @@ export function proxy(request: NextRequest) {
     return redirect(APP_URL, path, request);
   }
 
+  if (host.kind === "robotics") {
+    // Orvyn Robotics: one landing page, under /robotics; everything else is on orvyn.cash.
+    if (path === "/") return rewriteTo(url, "/robotics");
+    if (asset || path === "/robots.txt" || path === "/sitemap.xml" || path === "/robotics" || path.startsWith("/landing/")) return NextResponse.next();
+    return redirect(SITE_URL, path, request);
+  }
+
   if (host.kind === "social") {
     // Orvyn Social: its pages live under /social; /@alice is Alice's profile.
     if (path === "/") return rewriteTo(url, "/social");
@@ -98,8 +105,9 @@ export function proxy(request: NextRequest) {
   // The app (and this deployment's own URLs).
   if (path === "/mcp" || path.startsWith("/api/v1/")) return redirect(API_URL, path === "/mcp" ? path : path.slice(4), request);
   if (path.startsWith("/api/") || path === "/.well-known/orvyn-attestation.json") return toApi(path, request);
-  // The brand kit and the landing live on orvyn.cash.
+  // The brand kit and the landing live on orvyn.cash; Orvyn Robotics on its own host.
   if (path === "/brand") return redirect(SITE_URL, path, request);
+  if (path === "/robotics") return redirect(ROBOTICS_URL, "/", request);
   if (path === "/site" || path.startsWith("/site/")) return redirect(SITE_URL, path.slice(5) || "/", request);
   // Orvyn Social lives on social.orvyn.cash.
   if (path === "/social" || path.startsWith("/social/")) return redirect(SOCIAL_URL, path.slice(7) || "/", request);

@@ -6,6 +6,7 @@ import { APP_URL, classifyHost, SITE_URL } from "@/lib/hosts";
 // gets its own rules.
 export default async function robots(): Promise<MetadataRoute.Robots> {
   const host = classifyHost((await headers()).get("host") ?? "");
+  if (host.kind === "robotics") return { rules: { userAgent: "*", allow: "/" } };
   if (host.kind === "site") {
     // The app's sitemap lists the agent directory and every agent's public page.
     return { rules: { userAgent: "*", allow: "/" }, sitemap: [`${SITE_URL}/sitemap.xml`, `${APP_URL}/sitemap.xml`], host: SITE_URL };
