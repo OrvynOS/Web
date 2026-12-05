@@ -24,8 +24,8 @@ a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; border-radius: 8px; }
 
 /* ---------- bar ---------- */
-.rb-bar { position: fixed; inset: 0 0 auto; z-index: 50; background: rgba(5, 6, 8, 0.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: background 0.25s, color 0.25s; }
-.rb-bar.light { background: rgba(255, 255, 255, 0.92); color: var(--ink); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.rb-bar { position: fixed; inset: 0 0 auto; z-index: 50; background: var(--ink); transition: background 0.25s, color 0.25s; }
+.rb-bar.light { background: #fff; color: var(--ink); }
 .rb-bar-in { display: flex; align-items: center; gap: 24px; height: 68px; }
 .rb-wm { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 21px; letter-spacing: -0.03em; --accent: var(--sky); }
 .rb-bar.light .rb-wm { --accent: var(--deep); }
@@ -96,10 +96,13 @@ h3 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
 
 /* ---------- built by Orvyn ---------- */
 .rb-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.rb-fact { display: flex; flex-direction: column; gap: 10px; min-height: 260px; padding: 30px; border-radius: 32px; justify-content: flex-end; }
+.rb-fact { display: flex; flex-direction: column; gap: 10px; min-height: 240px; padding: 30px; border-radius: 32px; }
+.rb-fact-ic { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: auto; border-radius: 16px; background: rgba(255, 255, 255, 0.12); }
+.rb-fact.sky .rb-fact-ic { background: rgba(4, 18, 31, 0.1); }
+.rb-fact.soft .rb-fact-ic { background: #fff; }
 .rb-fact b { font-size: 24px; letter-spacing: -0.02em; }
 .rb-fact p { font-size: 16px; line-height: 1.5; }
-.rb-fact.ink { background: var(--ink); color: #fff; --accent: var(--sky); justify-content: space-between; }
+.rb-fact.ink { background: var(--ink); color: #fff; }
 .rb-fact.ink p { color: var(--fg-dim); }
 .rb-fact.sky { background: var(--sky); color: #04121f; }
 .rb-fact.soft { background: var(--mist); color: var(--ink); }
@@ -208,3 +211,70 @@ h3 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
   .rb-os-desk { grid-template-columns: minmax(0, 1fr); }
   .rb-try-pick button { padding: 0 12px; }
 }
+
+/* ---------- the line-up as a showcase ---------- */
+.rb-show { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.rb-show-stage { position: relative; min-height: 520px; border-radius: 36px; background: var(--mist); overflow: hidden; }
+.rb-show-machine { position: absolute; inset: 0; }
+.rb-show-count { position: absolute; right: 22px; bottom: 18px; font-family: var(--mono); font-size: 13px; color: var(--fg-mute); }
+.rb-show-side { display: flex; flex-direction: column; gap: 14px; }
+.rb-show-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rb-show-tabs button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 16px 18px; border: 0; border-radius: 22px; background: var(--mist); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: background 0.15s; }
+.rb-show-tabs button b { font-size: 19px; letter-spacing: -0.02em; }
+.rb-show-tabs button span { font-size: 13px; color: var(--fg-mute); }
+.rb-show-tabs button:hover { background: color-mix(in srgb, var(--sky) 22%, var(--mist)); }
+.rb-show-tabs button.on { background: var(--ink); color: #fff; }
+.rb-show-tabs button.on span { color: rgba(255, 255, 255, 0.6); }
+.rb-show-info { flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 28px; border-radius: 32px; background: var(--mist); animation: rb-in 0.35s ease; }
+.rb-show-info h3 { font-size: 34px; letter-spacing: -0.03em; }
+.rb-show-info p { font-size: 17.5px; line-height: 1.45; color: #3c4450; }
+.rb-show-info ul { list-style: none; margin: auto 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.rb-show-info li { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #fff; font-size: 15px; font-weight: 600; color: #3c4450; }
+.rb-show-info li::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--sky); flex: none; }
+
+/* ---------- the phone control demo ---------- */
+.rb-control { align-items: center; }
+.rb-phone { justify-self: center; width: 360px; max-width: 100%; padding: 12px; border-radius: 54px; background: #000; box-shadow: 0 0 0 2px #1b2028, 0 40px 80px -30px rgba(0, 0, 0, 0.8); }
+.rb-phone-screen { display: flex; flex-direction: column; gap: 10px; padding: 10px 14px 16px; border-radius: 44px; background: var(--ink-2); color: #fff; min-height: 700px; }
+.rb-phone-status { display: flex; align-items: center; justify-content: space-between; padding: 2px 10px 0; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rb-phone-isl { width: 92px; height: 26px; border-radius: 999px; background: #000; }
+.rb-phone-batt.mid { color: #ffc857; }
+.rb-phone-batt.low { color: #f87171; }
+.rb-phone-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 0; --accent: var(--sky); }
+.rb-phone-brand { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 19px; }
+.rb-phone-state { height: 26px; padding: 0 11px; display: inline-flex; align-items: center; border-radius: 999px; background: rgba(255, 255, 255, 0.08); font-size: 12.5px; font-weight: 700; color: rgba(255, 255, 255, 0.7); }
+.rb-phone-state.on { background: rgba(74, 222, 128, 0.14); color: #4ade80; }
+.rb-phone-state.home { background: rgba(139, 200, 255, 0.16); color: var(--sky); }
+.rb-phone-pick { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); }
+.rb-phone-pick button { flex: 1; height: 30px; border: 0; border-radius: 999px; background: none; color: rgba(255, 255, 255, 0.6); font: 700 11.5px var(--mono); cursor: pointer; }
+.rb-phone-pick button.on { background: #fff; color: var(--ink); }
+.rb-phone-view { position: relative; height: 250px; border-radius: 26px; background: var(--ink-3); overflow: hidden; }
+.rb-phone-machine { position: absolute; inset: 0; }
+.rb-phone-tele { position: absolute; left: 10px; top: 10px; display: flex; flex-wrap: wrap; gap: 4px; }
+.rb-phone-tele span { padding: 4px 9px; border-radius: 999px; background: rgba(5, 6, 8, 0.7); font-size: 11.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rb-phone-notes { display: flex; flex-direction: column; gap: 6px; min-height: 92px; }
+.rb-phone-notes p { padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.06); font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.85); animation: rb-in 0.3s ease; }
+.rb-phone-notes p b { display: block; font-size: 11.5px; color: var(--sky); margin-bottom: 2px; }
+.rb-phone-notes p.warn b { color: #ffc857; }
+.rb-phone-notes p.ok b { color: #4ade80; }
+.rb-phone-controls { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+.rb-stick { position: relative; width: 120px; height: 120px; border-radius: 50%; background: rgba(255, 255, 255, 0.07); display: grid; place-items: center; touch-action: none; cursor: grab; }
+.rb-stick.off { opacity: 0.45; cursor: default; }
+.rb-stick-knob { width: 52px; height: 52px; border-radius: 50%; background: var(--sky); box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.6); transition: transform 0.08s; }
+.rb-phone-btns { display: flex; flex-direction: column; gap: 8px; }
+.rb-pbtn { height: 40px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.1); color: #fff; font: 700 14px var(--font); cursor: pointer; }
+.rb-pbtn.main { height: 44px; background: var(--sky); color: #04121f; }
+.rb-pbtn:disabled { opacity: 0.35; cursor: default; }
+.rb-phone-foot { text-align: center; font-size: 11.5px; color: rgba(255, 255, 255, 0.45); }
+
+@media (max-width: 900px) {
+  .rb-show { grid-template-columns: minmax(0, 1fr); }
+  .rb-show-stage { min-height: 360px; }
+  .rb-phone { margin-top: 20px; }
+}
+@media (max-width: 400px) {
+  .rb-phone { width: 100%; padding: 8px; border-radius: 44px; }
+  .rb-phone-screen { padding: 8px 10px 14px; border-radius: 36px; }
+  .rb-stick { width: 104px; height: 104px; }
+}
+.rb-control .rb-note { margin-top: 26px; }

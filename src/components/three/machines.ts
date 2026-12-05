@@ -180,76 +180,112 @@ export function rover() {
   return { group: g, wheels, head };
 }
 
-/** Orvyn Unit: a friendly helper robot on a wheeled base, about 2.6 units tall. */
+/**
+ * Orvyn Unit: a helper robot about 2.7 units tall. A tapered white body on a low omni-wheel base,
+ * broad shoulders with caps, two-jointed arms ending in two-finger grippers, and a head whose glossy
+ * face screen shows two sky eyes (they blink). The chest carries the Orvyn mark.
+ */
 export function helper() {
   const g = new THREE.Group();
   const joint = metal();
-  // Base: a rounded drum that hides its wheels.
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 0.32, 48), ink(0.45));
-  base.position.y = 0.16;
-  g.add(base);
-  const status = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), glow(1.2));
-  status.position.set(0, 0.2, 0.6);
+  const shell = white();
+  const dark = ink(0.35);
+
+  // Base: a low ink skirt on three hidden omni wheels, with a soft white bumper.
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.26, 64), dark);
+  skirt.position.y = 0.16;
+  g.add(skirt);
+  const bumper = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.05, 16, 64), shell);
+  bumper.rotation.x = Math.PI / 2;
+  bumper.position.y = 0.07;
+  g.add(bumper);
+  const status = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 12), glow(1.3));
+  status.position.set(0, 0.2, 0.55);
   g.add(status);
-  // Torso: a white capsule with an ink chest panel carrying the mark.
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.42, 0.55, 10, 32), white());
-  torso.position.y = 0.95;
-  torso.scale.set(1, 1, 0.8);
-  g.add(torso);
-  const panel = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.34, 0.06, 3, 0.05), ink(0.35));
-  panel.position.set(0, 1.02, 0.33);
-  g.add(panel);
+
+  // Waist and body: a tapered white shell (wider at the shoulders) over an ink waist.
+  const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.22, 40), joint);
+  waist.position.y = 0.4;
+  g.add(waist);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.3, 0.86, 48, 1), shell);
+  body.position.y = 0.93;
+  body.scale.set(1, 1, 0.72);
+  g.add(body);
+  const chestCap = new THREE.Mesh(new THREE.SphereGeometry(0.46, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), shell);
+  chestCap.scale.set(1, 0.32, 0.72);
+  chestCap.position.y = 1.36;
+  g.add(chestCap);
+  // Chest: an ink plate with the mark, and two small sky lights beside it.
+  const plate = new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.3, 0.05, 3, 0.06), dark);
+  plate.position.set(0, 1.08, 0.315);
+  plate.rotation.x = -0.12;
+  g.add(plate);
   const mark = orvynMark({ ring: markMat(), dot: markMat() });
-  mark.scale.setScalar(0.1);
-  mark.position.set(0, 1.02, 0.365);
+  mark.scale.setScalar(0.085);
+  mark.position.set(0, 1.085, 0.345);
+  mark.rotation.x = -0.12;
   g.add(mark);
-  // Neck and head: a white rounded head with a dark visor and two sky eyes.
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.16, 16), joint);
-  neck.position.y = 1.55;
+
+  // Neck and head.
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.18, 24), joint);
+  neck.position.y = 1.5;
   g.add(neck);
   const head = new THREE.Group();
   head.position.y = 1.86;
-  const skull = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.46, 0.5, 5, 0.2), white());
+  const skull = new THREE.Mesh(new RoundedBoxGeometry(0.66, 0.5, 0.52, 6, 0.22), shell);
   head.add(skull);
-  const visor = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.22, 0.06, 3, 0.09), glass());
-  visor.position.set(0, -0.01, 0.235);
-  head.add(visor);
-  const eyes: THREE.Mesh[] = [];
+  // the face: a glossy black screen with two rounded sky eyes
+  const face = new THREE.Mesh(new RoundedBoxGeometry(0.52, 0.3, 0.04, 4, 0.12), glass());
+  face.position.set(0, -0.01, 0.25);
+  head.add(face);
+  const eyes = new THREE.Group();
+  eyes.position.set(0, -0.005, 0.275);
   for (const x of [-0.11, 0.11]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 20, 14), glow(1.4));
-    eye.position.set(x, -0.01, 0.27);
-    eye.scale.set(1, 1, 0.4);
-    head.add(eye);
-    eyes.push(eye);
+    const eye = new THREE.Mesh(new RoundedBoxGeometry(0.075, 0.1, 0.012, 2, 0.035), glow(1.6));
+    eye.position.x = x;
+    eyes.add(eye);
   }
+  head.add(eyes);
   for (const s of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.06, 20), joint);
+    const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.05, 28), dark);
     ear.rotation.z = Math.PI / 2;
-    ear.position.set(s * 0.33, 0, 0);
+    ear.position.set(s * 0.345, 0, 0);
     head.add(ear);
+    const earLight = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.012, 20), glow(0.9));
+    earLight.rotation.z = Math.PI / 2;
+    earLight.position.set(s * 0.373, 0, 0);
+    head.add(earLight);
   }
   g.add(head);
-  // Arms: shoulder, upper arm, elbow, forearm, hand; the right one waves.
+
+  // Arms: a white shoulder cap, an ink upper arm, an elbow, a white forearm and a two-finger gripper.
   const arms: THREE.Group[] = [];
   for (const s of [-1, 1]) {
     const shoulder = new THREE.Group();
-    shoulder.position.set(s * 0.5, 1.3, 0);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.11, 20, 16), joint);
-    shoulder.add(ball);
-    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.32, 6, 16), white());
+    shoulder.position.set(s * 0.52, 1.3, 0);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 28, 20), shell);
+    cap.scale.set(1, 0.9, 0.9);
+    shoulder.add(cap);
+    const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.26, 6, 16), dark);
     upper.position.y = -0.24;
     shoulder.add(upper);
     const elbow = new THREE.Group();
-    elbow.position.y = -0.46;
-    elbow.add(new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), joint));
-    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.28, 6, 16), ink(0.4));
+    elbow.position.y = -0.44;
+    elbow.add(new THREE.Mesh(new THREE.SphereGeometry(0.075, 20, 14), joint));
+    const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.24, 6, 16), shell);
     fore.position.y = -0.2;
     elbow.add(fore);
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.085, 18, 14), white());
-    hand.position.y = -0.42;
-    elbow.add(hand);
+    const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 16), joint);
+    wrist.position.y = -0.4;
+    elbow.add(wrist);
+    for (const f of [-1, 1]) {
+      const finger = new THREE.Mesh(new RoundedBoxGeometry(0.035, 0.13, 0.06, 2, 0.015), dark);
+      finger.position.set(f * 0.04, -0.48, 0);
+      finger.rotation.z = f * 0.18;
+      elbow.add(finger);
+    }
     shoulder.add(elbow);
-    shoulder.rotation.z = s * 0.12;
+    shoulder.rotation.z = s * 0.1;
     shoulder.userData.elbow = elbow;
     g.add(shoulder);
     arms.push(shoulder);

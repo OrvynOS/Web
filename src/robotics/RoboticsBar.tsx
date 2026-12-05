@@ -31,6 +31,7 @@ export function RoboticsBar() {
         </a>
         <nav aria-label="Sections">
           <a href="#machines">Machines</a>
+          <a href="#control">App</a>
           <a href="#try">Try it</a>
           <a href="#os">OrvynOS</a>
           <a href="#agents">Agents inside</a>

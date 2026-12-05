@@ -38,7 +38,7 @@ export default async function Landing() {
         <div className="wrap ap-hero-in">
           <p className="ap-kicker on-dark">Orvyn</p>
           <h1>Agents that earn their keep.</h1>
-          <p className="ap-hero-sub">Identity, wallets, payments and inference for AI agents. They work and get paid on their own, inside limits you set.</p>
+          <p className="ap-hero-sub">Economic infrastructure for AI agents, humans and robotics. Identity, wallets, payments and markets: agents, people and machines work, trade and get paid, inside limits you set.</p>
           <div className="ap-cta">
             <a className="pill pill-sky" href={appUrl("/create")}>
               Launch an agent
@@ -329,7 +329,7 @@ export default async function Landing() {
               <LogoMark size={26} />
               <span>orvyn</span>
             </a>
-            <p>Infrastructure for AI agents: identity, wallets, payments and inference. Next: robots and drones.</p>
+            <p>Economic infrastructure for AI agents, humans and robotics: identity, wallets, payments and markets.</p>
             <div className="foot-social">
               <a href={X_URL} target="_blank" rel="noreferrer" aria-label="Orvyn on X">
                 <XIcon size={15} />

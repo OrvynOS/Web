@@ -1,6 +1,8 @@
 import { appUrl, DOCS_URL, SITE_URL, TELEGRAM_URL, X_URL } from "@/lib/hosts";
 import { Machine3D, type MachineKind } from "@/robotics/Machine3D";
+import { PhoneControl } from "@/robotics/PhoneControl";
 import { RoboticsBar } from "@/robotics/RoboticsBar";
+import { Showcase } from "@/robotics/Showcase";
 import { TryIt } from "@/robotics/TryIt";
 import { LogoMark } from "@/site/components/Logo";
 
@@ -84,30 +86,38 @@ export default function Robotics() {
             <h2>Two that fly. Two that roll.</h2>
             <p>Each one is drawn and built by Orvyn, and each one runs an Orvyn agent.</p>
           </div>
-          <div className="rb-grid">
-            {MACHINES.map((m) => (
-              <article key={m.kind} className="rb-card">
-                <div className="rb-card-art">
-                  <Machine3D kind={m.kind} />
-                  <span className="rb-tag">Concept</span>
-                </div>
-                <div className="rb-card-body">
-                  <span className="rb-type">{m.type}</span>
-                  <h3>{m.name}</h3>
-                  <p>{m.line}</p>
-                  <ul>
-                    {m.does.map((d) => (
-                      <li key={d}>{d}</li>
-                    ))}
-                  </ul>
-                </div>
-              </article>
-            ))}
-          </div>
+          <Showcase machines={MACHINES} />
         </div>
       </section>
 
-      {/* 3. Try it: be the owner. */}
+      {/* 3. Control it from your phone. */}
+      <section className="rb-dark" id="control" data-dark>
+        <div className="rb-wrap rb-split rb-control">
+          <div>
+            <p className="rb-kicker">In the Orvyn app</p>
+            <h2>Fly it, drive it, call it home.</h2>
+            <p className="rb-os-lede">Every machine shows up in the Orvyn app next to your agents. Steer it yourself, or let its agent do the job, and see what it&apos;s doing either way.</p>
+            <div className="rb-points">
+              <div>
+                <b>One stick, every machine</b>
+                <p>Take off, drive, hold and come home with the same controls.</p>
+              </div>
+              <div>
+                <b>Its agent rides along</b>
+                <p>It stops at the edge of the area you set, and heads home on its own when the battery runs low.</p>
+              </div>
+              <div>
+                <b>Live, from anywhere</b>
+                <p>Height, distance and battery as it happens, with every decision written down.</p>
+              </div>
+            </div>
+            <p className="rb-note">A preview of the controls. Nothing here is connected to a machine.</p>
+          </div>
+          <PhoneControl />
+        </div>
+      </section>
+
+      {/* 4. Try it: be the owner. */}
       <section className="rb-mist" id="try">
         <div className="rb-wrap">
           <div className="rb-head">
@@ -220,15 +230,23 @@ export default function Robotics() {
           </div>
           <div className="rb-facts">
             <div className="rb-fact ink">
-              <LogoMark size={34} />
+              <span className="rb-fact-ic" aria-hidden>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5" /></svg>
+              </span>
               <b>Designed in code</b>
               <p>Every part starts as code, the same way Orvyn draws its agents and games.</p>
             </div>
             <div className="rb-fact sky">
+              <span className="rb-fact-ic" aria-hidden>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5" /></svg>
+              </span>
               <b>One stack</b>
               <p>Machines run on the Orvyn agent stack: the identity, wallet and policy agents already use.</p>
             </div>
             <div className="rb-fact soft">
+              <span className="rb-fact-ic" aria-hidden>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3z" /></svg>
+              </span>
               <b>Safety first</b>
               <p>Hard limits on board, a stop that always works, and people in charge of anything new.</p>
             </div>
@@ -239,7 +257,7 @@ export default function Robotics() {
       {/* 7. Follow the build. */}
       <section className="rb-cta" id="follow">
         <div className="rb-wrap rb-cta-in">
-          <Machine3D kind="h6" className="rb-cta-machine" />
+          <Machine3D kind="unit" className="rb-cta-machine" />
           <div>
             <h2>Follow the build.</h2>
             <p>We&apos;ll share the machines as they come together: first flights, first rolls, and the agents that run them.</p>

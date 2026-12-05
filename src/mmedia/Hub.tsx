@@ -626,7 +626,7 @@ function Brand({ onOpen }: { onOpen: (i: Item, list: Item[]) => void }) {
       <div className="mm-type">
         <div>
           <span className="mm-eyebrow">Schibsted Grotesk 800 · headlines</span>
-          <p className="mm-type-display">Infrastructure for AI agents.</p>
+          <p className="mm-type-display">Economic infrastructure for agents, people and machines.</p>
         </div>
         <div>
           <span className="mm-eyebrow">Schibsted Grotesk 500 · text</span>

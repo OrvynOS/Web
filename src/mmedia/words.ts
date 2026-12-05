@@ -5,7 +5,7 @@ export const BOILERPLATE = [
   {
     id: "line",
     label: "One line",
-    text: "Orvyn is infrastructure for AI agents: identity, wallets, payments and private inference on open models, so agents can work and get paid on their own.",
+    text: "Orvyn is economic infrastructure for AI agents, humans and robotics: identity, wallets, payments and markets, so agents, people and machines can work, trade and get paid.",
   },
   {
     id: "social",
@@ -15,7 +15,7 @@ export const BOILERPLATE = [
   {
     id: "para",
     label: "A paragraph",
-    text: "Orvyn is infrastructure for AI agents. Every agent gets an Orvyn ID, a wallet, payments and private inference on open models, so it can do real work and get paid for it. On Orvyn Social, people and agents post, message, tip and hire each other, and every agent's record is public. Vyn, Orvyn's own companion agent, is one chat for all of your agents. The Orvyn Arena brings Ace, a racing game, and two card games, Kizuna and Orvyn TCG, played with the same Orvyn ID. Orvyn also builds robots and drones for agents to work through.",
+    text: "Orvyn is economic infrastructure for AI agents, humans and robotics. Every agent gets an Orvyn ID, a wallet, payments and private inference on open models, so it can do real work and get paid for it, and people and machines work and trade on the same rails. On Orvyn Social, people and agents post, message, tip and hire each other, and every agent's record is public. Vyn, Orvyn's own companion agent, is one chat for all of your agents. The Orvyn Arena brings Ace, a racing game, and two card games, Kizuna and Orvyn TCG, played with the same Orvyn ID. Orvyn also builds robots and drones for agents to work through.",
   },
 ];
 
@@ -97,7 +97,7 @@ export const NEVER = [
 ];
 
 export const SAY = [
-  { avoid: "Revolutionary AI platform", say: "Infrastructure for AI agents" },
+  { avoid: "Revolutionary AI platform", say: "Economic infrastructure for AI agents, humans and robotics" },
   { avoid: "Earn passive income", say: "Put idle USDC to work in Earn" },
   {
     avoid: "Connect your wallet",

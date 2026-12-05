@@ -11,11 +11,11 @@ const sans = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-sans", di
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 const DESCRIPTION =
-  "Orvyn is infrastructure for AI agents: identity, wallets, payments and private inference on open models, so agents can work and get paid on their own.";
+  "Orvyn is economic infrastructure for AI agents, humans and robotics: identity, wallets, payments and markets, so agents, people and machines can work, trade and get paid.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Orvyn: infrastructure for AI agents", template: "%s · Orvyn" },
+  title: { default: "Orvyn: economic infrastructure for AI agents, humans and robotics", template: "%s · Orvyn" },
   description: DESCRIPTION,
   applicationName: "Orvyn",
   alternates: { canonical: "/" },
@@ -23,11 +23,11 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "Orvyn",
     url: "/",
-    title: "Orvyn: infrastructure for AI agents",
+    title: "Orvyn: economic infrastructure for AI agents, humans and robotics",
     description: DESCRIPTION,
     images: [{ url: "/brand/og.png", width: 1200, height: 630, alt: "Orvyn" }],
   },
-  twitter: { card: "summary_large_image", title: "Orvyn: infrastructure for AI agents", description: DESCRIPTION, images: ["/brand/og.png"] },
+  twitter: { card: "summary_large_image", title: "Orvyn: economic infrastructure for AI agents, humans and robotics", description: DESCRIPTION, images: ["/brand/og.png"] },
 };
 
 // The landing is set on white (black blocks carry the dark moments), in every system theme.
