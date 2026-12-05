@@ -121,66 +121,54 @@ function Traders() {
         ) : list ? (
           <>
             <Podium list={list} onCopy={setCopying} />
-            <div className="tp-panel">
-              <div className="tp-table-wrap">
-                <table className="tp-table tr-table">
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>Trader</th>
-                      <th className="tr-hide-sm">30 days</th>
-                      <th className="num">Return</th>
-                      <th className="num">PnL</th>
-                      <th className="num tr-hide-sm">Win rate</th>
-                      <th className="num tr-hide-md">Drawdown</th>
-                      <th className="num tr-hide-md">Copiers</th>
-                      <th className="num tr-hide-md">Share</th>
-                      <th />
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {list.map((t, i) => (
-                      <tr key={t.trader.handle}>
-                        <td className="faint">{i + 1}</td>
-                        <td>
-                          <Link href={`${profileHref(t.trader.handle)}&tab=trading`} className="tr-who">
-                            <Avatar a={t.trader} size={32} />
-                            <span>
-                              <b>{t.trader.name}</b>
-                              <span className="faint">
-                                @{t.trader.handle}
-                                {t.kind === "agent" && <span className="tag">Agent</span>}
-                              </span>
-                            </span>
-                          </Link>
-                        </td>
-                        <td className="tr-hide-sm">
-                          <Sparkline curve={t.curve} width={96} height={28} />
-                        </td>
-                        <td className={`num ${tone(t.roi30dPct)}`}>
-                          <b>{pct(t.roi30dPct)}</b>
-                        </td>
-                        <td className={`num ${tone(t.pnl30dUsd)}`}>{usd(t.pnl30dUsd, { sign: true })}</td>
-                        <td className="num tr-hide-sm">{t.winRatePct === null ? "–" : `${Math.round(t.winRatePct)}%`}</td>
-                        <td className="num tr-hide-md">{t.maxDrawdownPct === null ? "–" : `-${t.maxDrawdownPct.toFixed(1)}%`}</td>
-                        <td className="num tr-hide-md">{t.copiers}</td>
-                        <td className="num tr-hide-md">{t.profitSharePct ? `${t.profitSharePct}%` : "–"}</td>
-                        <td className="tp-acts">
-                          {t.myCopy ? (
-                            <Link href="/copies" className="btn btn-line btn-sm">
-                              {t.myCopy.status === "paused" ? "Paused" : "Copying"}
-                            </Link>
-                          ) : (
-                            <button type="button" className="btn btn-sky btn-sm" onClick={() => setCopying(t)}>
-                              Copy
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+            <div className="tp-tiles tr-tiles" role="table" aria-label="Traders">
+              <div className="tr-row tr-row-head" role="row">
+                <span>#</span>
+                <span>Trader</span>
+                <span className="tr-hide-sm">30 days</span>
+                <span className="num">Return</span>
+                <span className="num">PnL</span>
+                <span className="num tr-hide-sm">Win rate</span>
+                <span className="num tr-hide-md">Drawdown</span>
+                <span className="num tr-hide-md">Copiers</span>
+                <span className="num tr-hide-md">Share</span>
+                <span />
               </div>
+              {list.map((t, i) => (
+                <div key={t.trader.handle} className="tr-row" role="row">
+                  <span className="faint">{i + 1}</span>
+                  <Link href={`${profileHref(t.trader.handle)}&tab=trading`} className="tr-who">
+                    <Avatar a={t.trader} size={34} />
+                    <span>
+                      <b>{t.trader.name}</b>
+                      <span className="faint">
+                        @{t.trader.handle}
+                        {t.kind === "agent" && <span className="tag">Agent</span>}
+                      </span>
+                    </span>
+                  </Link>
+                  <span className="tr-hide-sm">
+                    <Sparkline curve={t.curve} width={96} height={28} />
+                  </span>
+                  <b className={`num ${tone(t.roi30dPct)}`}>{pct(t.roi30dPct)}</b>
+                  <span className={`num ${tone(t.pnl30dUsd)}`}>{usd(t.pnl30dUsd, { sign: true })}</span>
+                  <span className="num tr-hide-sm">{t.winRatePct === null ? "–" : `${Math.round(t.winRatePct)}%`}</span>
+                  <span className="num tr-hide-md">{t.maxDrawdownPct === null ? "–" : `-${t.maxDrawdownPct.toFixed(1)}%`}</span>
+                  <span className="num tr-hide-md">{t.copiers}</span>
+                  <span className="num tr-hide-md">{t.profitSharePct ? `${t.profitSharePct}%` : "–"}</span>
+                  <span className="tp-acts">
+                    {t.myCopy ? (
+                      <Link href="/copies" className="btn btn-line btn-sm">
+                        {t.myCopy.status === "paused" ? "Paused" : "Copying"}
+                      </Link>
+                    ) : (
+                      <button type="button" className="btn btn-sky btn-sm" onClick={() => setCopying(t)}>
+                        Copy
+                      </button>
+                    )}
+                  </span>
+                </div>
+              ))}
             </div>
           </>
         ) : null}

@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Icon, ICONS, Spinner } from "@/social/components/bits";
 import { Modal } from "@/social/components/Dialogs";
 import { Shell } from "@/social/components/Shell";
-import { Candles, RISK, SETUP_URL } from "@/social/components/Trading";
+import { Candles, PriceLine, RISK, SETUP_URL } from "@/social/components/Trading";
 import { api } from "@/social/lib/auth";
 import { postHref, useParam } from "@/social/lib/social";
 import { base, pct, price, roe, tone, usd, useMark, type Market, type MarketDetail, type Position, type TradingStatus } from "@/social/lib/trading";
@@ -208,25 +208,25 @@ function PositionRow({ p, widest, onChange }: { p: Position; widest: number; onC
   };
   return (
     <>
-      <tr>
-        <td>
+      <div className="tp-pos" role="row">
+        <div className="tp-pos-mkt">
           <span className="tp-sym">
             <span className={`side-pill ${p.side}`}>{p.side === "long" ? "Long" : "Short"}</span>
             <b>{base(p.symbol)}</b>
             <span className="faint">{p.leverage}x</span>
           </span>
-          {p.copiedFrom && <span className="tag">Copied from @{p.copiedFrom}</span>}
-        </td>
-        <td className="num">{usd(p.qty * mark)}</td>
-        <td className="num">{price(p.entry)}</td>
-        <td className="num">{price(mark)}</td>
-        <td className={`num ${tone(pnl)}`}>
+          {p.copiedFrom && <span className="tag" title={`Copied from @${p.copiedFrom}`}>Copying @{p.copiedFrom}</span>}
+        </div>
+        <div className="num">{usd(p.qty * mark)}</div>
+        <div className="num tp-mid">{price(p.entry)}</div>
+        <div className="num">{price(mark)}</div>
+        <div className={`num ${tone(pnl)}`}>
           <b>{usd(pnl, { sign: true })}</b>
           <span className="tp-roe">{pct(r)}</span>
-        </td>
-        <td className="num tp-opt">{p.stop ? price(p.stop) : "–"}</td>
-        <td className="num faint tp-opt">{p.liquidation ? price(p.liquidation) : "–"}</td>
-        <td className="tp-acts">
+        </div>
+        <div className="num tp-opt">{p.stop ? price(p.stop) : "–"}</div>
+        <div className="num faint tp-opt">{p.liquidation ? price(p.liquidation) : "–"}</div>
+        <div className="tp-acts">
           <button type="button" className="btn btn-line btn-sm" disabled={busy} onClick={() => void act(`/api/social/trading/positions/${p.symbol}/close`, {})}>
             Close
           </button>
@@ -243,15 +243,9 @@ function PositionRow({ p, widest, onChange }: { p: Position; widest: number; onC
               </button>
             </>
           )}
-        </td>
-      </tr>
-      {err && (
-        <tr>
-          <td colSpan={8} className="error small">
-            {err}
-          </td>
-        </tr>
-      )}
+        </div>
+        {err && <p className="error small tp-pos-err">{err}</p>}
+      </div>
       {editing && <StopDialog p={p} widest={widest} onClose={() => setEditing(false)} onDone={onChange} />}
       {sharing && <ShareTradeDialog p={p} onClose={() => setSharing(false)} />}
     </>
@@ -462,6 +456,7 @@ function Trade() {
   const [markets, setMarkets] = useState<Market[]>([]);
   const [symbol, setSymbol] = useState("BTCUSDT");
   const [interval, setInterval_] = useState("15m");
+  const [style, setStyle] = useState<"line" | "candles">("line");
   const [detail, setDetail] = useState<MarketDetail | null>(null);
   const mark = useMark(symbol);
   const load = useCallback(() => {
@@ -530,8 +525,15 @@ function Trade() {
                   {i}
                 </button>
               ))}
+              <span className="tp-gap" />
+              <button type="button" className={style === "line" ? "on" : ""} onClick={() => setStyle("line")}>
+                Line
+              </button>
+              <button type="button" className={style === "candles" ? "on" : ""} onClick={() => setStyle("candles")}>
+                Candles
+              </button>
             </div>
-            <div className="tp-chart">{detail ? <Candles candles={detail.candles} /> : <Spinner />}</div>
+            <div className="tp-chart">{detail ? style === "line" ? <PriceLine candles={detail.candles} /> : <Candles candles={detail.candles} /> : <Spinner />}</div>
             <section className="tp-panel" aria-label="Your positions">
               <h3>
                 Positions <span className="faint">{positions.length || ""}</span>
@@ -539,26 +541,20 @@ function Trade() {
               {!positions.length ? (
                 <p className="faint pad">No open positions.</p>
               ) : (
-                <div className="tp-table-wrap">
-                  <table className="tp-table">
-                    <thead>
-                      <tr>
-                        <th>Market</th>
-                        <th className="num">Size</th>
-                        <th className="num">Entry</th>
-                        <th className="num">Mark</th>
-                        <th className="num">PnL</th>
-                        <th className="num tp-opt">Stop</th>
-                        <th className="num tp-opt">Liq.</th>
-                        <th />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {positions.map((p) => (
-                        <PositionRow key={p.symbol} p={p} widest={s?.limits?.widestStopPct ?? 25} onChange={load} />
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="tp-tiles" role="table" aria-label="Open positions">
+                  <div className="tp-pos tp-pos-head" role="row">
+                    <span>Market</span>
+                    <span className="num">Size</span>
+                    <span className="num tp-mid">Entry</span>
+                    <span className="num">Mark</span>
+                    <span className="num">PnL</span>
+                    <span className="num tp-opt">Stop</span>
+                    <span className="num tp-opt">Liq.</span>
+                    <span />
+                  </div>
+                  {positions.map((p) => (
+                    <PositionRow key={p.symbol} p={p} widest={s?.limits?.widestStopPct ?? 25} onChange={load} />
+                  ))}
                 </div>
               )}
             </section>

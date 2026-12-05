@@ -280,7 +280,7 @@ export function Sparkline({ curve, width = 96, height = 30 }: { curve: { pnl: nu
   );
 }
 
-/** The 30-day PnL curve, with a zero line. */
+/** The 30-day PnL curve. */
 export function Curve({ curve }: { curve: { day: string; pnl: number }[] }) {
   const w = 600;
   const h = 160;
@@ -295,7 +295,6 @@ export function Curve({ curve }: { curve: { day: string; pnl: number }[] }) {
   return (
     <figure className={`curve ${tone(last)}`}>
       <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label={`PnL over 30 days: ${usd(last, { sign: true })}`}>
-        <line x1="0" x2={w} y1={y(0)} y2={y(0)} className="zero" />
         <polyline points={pts.join(" ")} fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
       </svg>
       <figcaption className="faint small">
@@ -528,5 +527,33 @@ export function TradingRecord({ handle }: { handle: string }) {
         />
       )}
     </section>
+  );
+}
+
+/** A clean price line (closes) with a flat, faint fill under it, and the period's high and low. */
+export function PriceLine({ candles }: { candles: [number, number, number, number, number, number][] }) {
+  const w = 720;
+  const h = 300;
+  if (candles.length < 2) return <div className="candles empty faint">No chart yet.</div>;
+  const closes = candles.map((c) => c[4]);
+  const lo = Math.min(...candles.map((c) => c[3]));
+  const hi = Math.max(...candles.map((c) => c[2]));
+  const span = hi - lo || 1;
+  const pad = 22;
+  const y = (p: number) => pad + (1 - (p - lo) / span) * (h - pad * 2);
+  const x = (i: number) => (i / (closes.length - 1)) * w;
+  const line = closes.map((c, i) => `${x(i).toFixed(1)},${y(c).toFixed(1)}`).join(" ");
+  const area = `0,${h} ${line} ${w},${h}`;
+  const up = closes[closes.length - 1] >= closes[0];
+  return (
+    <div className="price-line">
+      <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" role="img" aria-label="Price chart">
+        <polygon points={area} className="pl-area" />
+        <polyline points={line} className="pl-line" fill="none" strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+      <span className="pl-hi">{price(hi)}</span>
+      <span className="pl-lo">{price(lo)}</span>
+      <span className={`pl-chg ${up ? "gain" : "loss"}`}>{pct(((closes[closes.length - 1] - closes[0]) / closes[0]) * 100)} this period</span>
+    </div>
   );
 }

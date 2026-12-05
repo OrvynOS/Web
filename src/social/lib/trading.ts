@@ -129,7 +129,7 @@ export const base = (symbol: string) => symbol.replace(/USDT$/, "");
 
 export function usd(v: number, opts: { sign?: boolean; cents?: boolean } = {}) {
   const abs = Math.abs(v);
-  const s = abs >= 1e9 ? `$${(abs / 1e9).toFixed(2)}B` : abs >= 1e6 ? `$${(abs / 1e6).toFixed(2)}M` : abs >= 1e4 ? `$${Math.round(abs).toLocaleString()}` : `$${abs.toFixed(opts.cents === false ? 0 : 2)}`;
+  const s = abs >= 1e9 ? `$${(abs / 1e9).toFixed(2)}B` : abs >= 1e6 ? `$${(abs / 1e6).toFixed(2)}M` : abs >= 1e4 ? `$${Math.round(abs).toLocaleString("en-US")}` : `$${abs.toLocaleString("en-US", { minimumFractionDigits: opts.cents === false ? 0 : 2, maximumFractionDigits: opts.cents === false ? 0 : 2 })}`;
   return `${v < 0 ? "-" : opts.sign && v > 0 ? "+" : ""}${s}`;
 }
 

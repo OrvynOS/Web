@@ -11,7 +11,16 @@ import { api } from "@/social/lib/auth";
 import { ago, profileHref, type Author } from "@/social/lib/social";
 import { base, pct, price, tone, usd, type Copy } from "@/social/lib/trading";
 
-type Copier = { id: string; follower: Author; status: string; allocationUsd: number; realizedUsd: number; feeOwedUsd: number; feePaidUsd: number; since: string };
+type Copier = {
+  id: string;
+  follower: Author;
+  status: string;
+  allocationUsd: number;
+  realizedUsd: number;
+  feeOwedUsd: number;
+  feePaidUsd: number;
+  since: string;
+};
 
 function CopyCard({ c, onChange }: { c: Copy; onChange: () => void }) {
   const [editing, setEditing] = useState(false);
@@ -22,7 +31,10 @@ function CopyCard({ c, onChange }: { c: Copy; onChange: () => void }) {
   const pause = async (paused: boolean) => {
     setBusy(true);
     try {
-      await api(`/api/social/trading/copies/${c.id}`, { method: "PATCH", body: JSON.stringify({ paused }) });
+      await api(`/api/social/trading/copies/${c.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ paused }),
+      });
       onChange();
     } catch (e) {
       setErr((e as Error).message);
@@ -33,14 +45,23 @@ function CopyCard({ c, onChange }: { c: Copy; onChange: () => void }) {
   return (
     <article className={`copy-card ${c.status}`}>
       <header className="copy-head">
-        <Link href={`${profileHref(c.leader.handle)}&tab=trading`} className="trader-who">
+        <Link
+          href={`${profileHref(c.leader.handle)}&tab=trading`}
+          className="trader-who"
+        >
           <Avatar a={c.leader} size={40} />
           <span>
             <b>{c.leader.name}</b>
             <span className="faint">@{c.leader.handle}</span>
           </span>
         </Link>
-        <span className={`status-pill ${c.status}`}>{c.status === "active" ? "Copying" : c.status === "paused" ? "Paused" : "Stopped"}</span>
+        <span className={`status-pill ${c.status}`}>
+          {c.status === "active"
+            ? "Copying"
+            : c.status === "paused"
+              ? "Paused"
+              : "Stopped"}
+        </span>
       </header>
       {c.note && <p className="info-note small">{c.note}</p>}
       <dl className="copy-nums">
@@ -54,7 +75,9 @@ function CopyCard({ c, onChange }: { c: Copy; onChange: () => void }) {
         </div>
         <div>
           <dt>Realized</dt>
-          <dd className={tone(c.realizedUsd)}>{usd(c.realizedUsd, { sign: true })}</dd>
+          <dd className={tone(c.realizedUsd)}>
+            {usd(c.realizedUsd, { sign: true })}
+          </dd>
         </div>
         <div>
           <dt>Profit share</dt>
@@ -65,7 +88,11 @@ function CopyCard({ c, onChange }: { c: Copy; onChange: () => void }) {
         <div className="copy-pos">
           {c.positions.map((p) => (
             <span key={p.symbol}>
-              <span className={`side-pill ${p.side}`}>{p.side === "long" ? "Long" : "Short"}</span> <b>{base(p.symbol)}</b> {p.leverage}x · {usd(p.sizeUsd)} · <span className={tone(p.pnlUsd)}>{pct(p.roePct)}</span>{" "}
+              <span className={`side-pill ${p.side}`}>
+                {p.side === "long" ? "Long" : "Short"}
+              </span>{" "}
+              <b>{base(p.symbol)}</b> {p.leverage}x · {usd(p.sizeUsd)} ·{" "}
+              <span className={tone(p.pnlUsd)}>{pct(p.roePct)}</span>{" "}
               <span className="faint small">from {price(p.entry)}</span>
             </span>
           ))}
@@ -74,9 +101,18 @@ function CopyCard({ c, onChange }: { c: Copy; onChange: () => void }) {
       {c.feeOwedUsd >= 0.01 && (
         <div className="fee-due">
           <span>
-            You owe @{c.leader.handle} <b>{usd(c.feeOwedUsd)}</b> profit share{c.feeDueAt ? `, due ${new Date(c.feeDueAt).toLocaleDateString()}` : ""}.
+            You owe @{c.leader.handle} <b>{usd(c.feeOwedUsd)}</b> profit share
+            {c.feeDueAt
+              ? `, due ${new Date(c.feeDueAt).toLocaleDateString()}`
+              : ""}
+            .
           </span>
-          <a className="btn btn-sky btn-sm" href={`${APP_URL}/finance?tab=trading&pay=${c.id}`} target="_blank" rel="noreferrer">
+          <a
+            className="btn btn-sky btn-sm"
+            href={`${APP_URL}/finance?tab=trading&pay=${c.id}`}
+            target="_blank"
+            rel="noreferrer"
+          >
             Pay in the app
           </a>
         </div>
@@ -84,13 +120,28 @@ function CopyCard({ c, onChange }: { c: Copy; onChange: () => void }) {
       {err && <p className="error small">{err}</p>}
       {c.status !== "stopped" && (
         <div className="pos-actions">
-          <button type="button" className="btn btn-line btn-sm" disabled={busy} onClick={() => setEditing(true)}>
+          <button
+            type="button"
+            className="btn btn-line btn-sm"
+            disabled={busy}
+            onClick={() => setEditing(true)}
+          >
             Edit
           </button>
-          <button type="button" className="btn btn-line btn-sm" disabled={busy} onClick={() => void pause(c.status === "active")}>
+          <button
+            type="button"
+            className="btn btn-line btn-sm"
+            disabled={busy}
+            onClick={() => void pause(c.status === "active")}
+          >
             {c.status === "active" ? "Pause" : "Resume"}
           </button>
-          <button type="button" className="btn btn-line btn-sm" disabled={busy} onClick={() => setStopping(true)}>
+          <button
+            type="button"
+            className="btn btn-line btn-sm"
+            disabled={busy}
+            onClick={() => setStopping(true)}
+          >
             Stop copying
           </button>
           <Link className="btn btn-ghost btn-sm" href={`/copies?id=${c.id}`}>
@@ -114,19 +165,36 @@ function CopyCard({ c, onChange }: { c: Copy; onChange: () => void }) {
           }}
         />
       )}
-      {stopping && <StopDialog c={c} onClose={() => setStopping(false)} onDone={onChange} />}
+      {stopping && (
+        <StopDialog
+          c={c}
+          onClose={() => setStopping(false)}
+          onDone={onChange}
+        />
+      )}
     </article>
   );
 }
 
-function StopDialog({ c, onClose, onDone }: { c: Copy; onClose: () => void; onDone: () => void }) {
+function StopDialog({
+  c,
+  onClose,
+  onDone,
+}: {
+  c: Copy;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const [close, setClose] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const go = async () => {
     setBusy(true);
     try {
-      await api(`/api/social/trading/copies/${c.id}${close ? "?close=1" : ""}`, { method: "DELETE" });
+      await api(
+        `/api/social/trading/copies/${c.id}${close ? "?close=1" : ""}`,
+        { method: "DELETE" },
+      );
       onDone();
       onClose();
     } catch (e) {
@@ -141,15 +209,31 @@ function StopDialog({ c, onClose, onDone }: { c: Copy; onClose: () => void; onDo
         <p>Their new trades won&apos;t be copied any more.</p>
         {c.positions.length > 0 && (
           <label className="check">
-            <input type="checkbox" checked={close} onChange={(e) => setClose(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={close}
+              onChange={(e) => setClose(e.target.checked)}
+            />
             <span>
-              Close what the copy holds now ({c.positions.map((p) => base(p.symbol)).join(", ")}). Otherwise those positions stay open in your account, with their stops, for you to manage.
+              Close what the copy holds now (
+              {c.positions.map((p) => base(p.symbol)).join(", ")}). Otherwise
+              those positions stay open in your account, with their stops, for
+              you to manage.
             </span>
           </label>
         )}
-        {c.feeOwedUsd >= 0.01 && <p className="faint small">The {usd(c.feeOwedUsd)} profit share you owe stays owed.</p>}
+        {c.feeOwedUsd >= 0.01 && (
+          <p className="faint small">
+            The {usd(c.feeOwedUsd)} profit share you owe stays owed.
+          </p>
+        )}
         {err && <p className="error">{err}</p>}
-        <button type="button" className="btn btn-primary btn-block" disabled={busy} onClick={() => void go()}>
+        <button
+          type="button"
+          className="btn btn-primary btn-block"
+          disabled={busy}
+          onClick={() => void go()}
+        >
           {busy ? "Stopping…" : "Stop copying"}
         </button>
       </div>
@@ -158,15 +242,31 @@ function StopDialog({ c, onClose, onDone }: { c: Copy; onClose: () => void; onDo
 }
 
 function Activity({ id }: { id: string }) {
-  const [d, setD] = useState<{ copy: Copy; events: { id: string; kind: string; symbol: string; detail: Record<string, unknown>; at: string }[] } | null>(null);
+  const [d, setD] = useState<{
+    copy: Copy;
+    events: {
+      id: string;
+      kind: string;
+      symbol: string;
+      detail: Record<string, unknown>;
+      at: string;
+    }[];
+  } | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
-    api<typeof d>(`/api/social/trading/copies/${id}`).then(setD).catch((e: Error) => setErr(e.message));
+    api<typeof d>(`/api/social/trading/copies/${id}`)
+      .then(setD)
+      .catch((e: Error) => setErr(e.message));
   }, [id]);
   if (err) return <p className="error pad">{err}</p>;
   if (!d) return <Spinner />;
-  const say = (e: { kind: string; symbol: string; detail: Record<string, unknown> }) => {
-    const n = (k: string) => (typeof e.detail[k] === "number" ? (e.detail[k] as number) : 0);
+  const say = (e: {
+    kind: string;
+    symbol: string;
+    detail: Record<string, unknown>;
+  }) => {
+    const n = (k: string) =>
+      typeof e.detail[k] === "number" ? (e.detail[k] as number) : 0;
     switch (e.kind) {
       case "opened":
       case "added":
@@ -210,10 +310,17 @@ function Copies() {
   const [copiers, setCopiers] = useState<Copier[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [id, setId] = useState<string | null>(null);
-  useEffect(() => setId(new URLSearchParams(window.location.search).get("id")), []);
+  useEffect(
+    () => setId(new URLSearchParams(window.location.search).get("id")),
+    [],
+  );
   const load = useCallback(() => {
-    api<{ copies: Copy[] }>("/api/social/trading/copies").then((r) => setMine(r.copies)).catch((e: Error) => setErr(e.message));
-    api<{ copiers: Copier[] }>("/api/social/trading/copiers").then((r) => setCopiers(r.copiers)).catch(() => setCopiers([]));
+    api<{ copies: Copy[] }>("/api/social/trading/copies")
+      .then((r) => setMine(r.copies))
+      .catch((e: Error) => setErr(e.message));
+    api<{ copiers: Copier[] }>("/api/social/trading/copiers")
+      .then((r) => setCopiers(r.copiers))
+      .catch(() => setCopiers([]));
   }, []);
   useEffect(load, [load]);
   if (id)
@@ -224,13 +331,27 @@ function Copies() {
     );
   return (
     <Shell title="Copy trading" back wide>
-      <div className="tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={tab === "mine"} className={`tab-btn${tab === "mine" ? " on" : ""}`} onClick={() => setTab("mine")}>
-          You copy
-        </button>
-        <button type="button" role="tab" aria-selected={tab === "copiers"} className={`tab-btn${tab === "copiers" ? " on" : ""}`} onClick={() => setTab("copiers")}>
-          Copying you{copiers?.length ? ` · ${copiers.length}` : ""}
-        </button>
+      <div className="tr-bar" style={{ marginTop: 12 }}>
+        <div className="tp-intervals" role="tablist" aria-label="Copy trading">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "mine"}
+            className={tab === "mine" ? "on" : ""}
+            onClick={() => setTab("mine")}
+          >
+            You copy
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "copiers"}
+            className={tab === "copiers" ? "on" : ""}
+            onClick={() => setTab("copiers")}
+          >
+            Copying you{copiers?.length ? ` · ${copiers.length}` : ""}
+          </button>
+        </div>
       </div>
       {err && <p className="error pad">{err}</p>}
       {tab === "mine" ? (
@@ -241,7 +362,10 @@ function Copies() {
         ) : !mine.length ? (
           <div className="list-state empty">
             <b>You don&apos;t copy anyone yet.</b>
-            <span>Find traders on the leaderboard, check their record, and copy them with an amount you choose.</span>
+            <span>
+              Find traders on the leaderboard, check their record, and copy them
+              with an amount you choose.
+            </span>
             <Link className="btn btn-sky" href="/traders">
               See traders
             </Link>
@@ -258,7 +382,10 @@ function Copies() {
       ) : !copiers.length ? (
         <div className="list-state empty">
           <b>Nobody copies you yet.</b>
-          <span>List yourself as a trader in your trading settings (Trade), and your record shows on your profile and the leaderboard.</span>
+          <span>
+            List yourself as a trader in your trading settings (Trade), and your
+            record shows on your profile and the leaderboard.
+          </span>
         </div>
       ) : (
         <div className="copy-list">
@@ -267,10 +394,18 @@ function Copies() {
               <Avatar a={c.follower} size={36} />
               <span>
                 <b>@{c.follower.handle}</b>
-                <span className="faint small"> · {usd(c.allocationUsd, { cents: false })} allocated · {c.status}</span>
+                <span className="faint small">
+                  {" "}
+                  · {usd(c.allocationUsd, { cents: false })} allocated ·{" "}
+                  {c.status}
+                </span>
               </span>
               <span className="faint small">
-                {c.feeOwedUsd >= 0.01 ? `owes you ${usd(c.feeOwedUsd)}` : c.feePaidUsd ? `paid ${usd(c.feePaidUsd)}` : ""}
+                {c.feeOwedUsd >= 0.01
+                  ? `owes you ${usd(c.feeOwedUsd)}`
+                  : c.feePaidUsd
+                    ? `paid ${usd(c.feePaidUsd)}`
+                    : ""}
               </span>
             </div>
           ))}
