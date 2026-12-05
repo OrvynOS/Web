@@ -28,9 +28,6 @@ const MARKED = new Set(["deepseek", "openai", "mistral", "moonshot", "zai", "qwe
 
 const WORKS_WITH: PlatformId[] = ["bnbchain", "binance", "pancakeswap", "fourmeme", "flap", "aster", "uniswap", "opinion"];
 
-/** Hackathons Orvyn is entered in. The organisers don't endorse it, so there are no logos. */
-const HACKATHONS = ["Binance Agent ID Hackathon", "ETHGlobal Agentic Market"];
-
 export default async function Landing() {
   const [{ pricing }, apps, deb] = await Promise.all([siteData(), downloads(), linuxDeb()]);
 
@@ -70,15 +67,6 @@ export default async function Landing() {
             ))}
           </ul>
         </div>
-      </section>
-
-      <section className="wrap entries" aria-labelledby="entries-h">
-        <h2 id="entries-h">Entered in two hackathons</h2>
-        <ul>
-          {HACKATHONS.map((name) => (
-            <li key={name}>{name}</li>
-          ))}
-        </ul>
       </section>
 
       {/* 2. The wallet: one held screen, three beats. */}
