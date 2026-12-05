@@ -54,6 +54,8 @@ export function proxy(request: NextRequest) {
   if (host.kind === "site") {
     if (path === "/") return rewriteTo(url, "/site");
     if (path === "/brand") return rewriteTo(url, "/site/brand");
+    // The blog: /blog, /blog/<article>, /blog/rss.xml
+    if (path === "/blog" || path.startsWith("/blog/")) return rewriteTo(url, `/site${path}`);
     if (path === "/policy") return rewriteTo(url, "/site/policy");
     if (path === "/tos") return rewriteTo(url, "/site/tos");
     // The usual names for the legal pages.
@@ -108,6 +110,7 @@ export function proxy(request: NextRequest) {
   // The brand kit and the landing live on orvyn.cash; Orvyn Robotics on its own host.
   if (path === "/brand") return redirect(SITE_URL, path, request);
   if (path === "/robotics") return redirect(ROBOTICS_URL, "/", request);
+  if (path === "/blog" || path.startsWith("/blog/")) return redirect(SITE_URL, path, request);
   if (path === "/site" || path.startsWith("/site/")) return redirect(SITE_URL, path.slice(5) || "/", request);
   // Orvyn Social lives on social.orvyn.cash.
   if (path === "/social" || path.startsWith("/social/")) return redirect(SOCIAL_URL, path.slice(7) || "/", request);

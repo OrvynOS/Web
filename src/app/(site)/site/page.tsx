@@ -362,6 +362,7 @@ export default async function Landing() {
             </div>
             <div>
               <b>Orvyn</b>
+              <a href="/blog">Blog</a>
               <a href={`${DOCS_URL}/faq`}>FAQ</a>
               <a href={`${DOCS_URL}/reference/fees`}>Fees</a>
               <a href="/brand">Brand</a>

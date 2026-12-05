@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { apiGet } from "@/lib/api";
 import { headers } from "next/headers";
 import { agentPageUrl, appUrl, classifyHost, SITE_URL } from "@/lib/hosts";
+import { posts } from "@/site/blog";
 
 // Agents come and go; the list comes from the API. On orvyn.cash, the landing's own pages.
 export const dynamic = "force-dynamic";
@@ -11,6 +12,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return [
       { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1 },
       { url: `${SITE_URL}/brand`, changeFrequency: "monthly", priority: 0.3 },
+      { url: `${SITE_URL}/blog`, changeFrequency: "weekly", priority: 0.7 },
+      ...posts().map((p) => ({ url: `${SITE_URL}/blog/${p.slug}`, lastModified: new Date(`${p.date}T00:00:00Z`), changeFrequency: "monthly" as const, priority: 0.6 })),
       { url: `${SITE_URL}/policy`, changeFrequency: "monthly", priority: 0.2 },
       { url: `${SITE_URL}/tos`, changeFrequency: "monthly", priority: 0.2 },
     ];
