@@ -115,7 +115,7 @@ export function HostingTier({ agent, isOwner, onChange }: { agent: PublicAgent; 
           ) : (
             <div style={{ display: "grid", gap: 8 }}>
               {info.tiers.map((t) => (
-                <div key={t.id} style={{ display: "flex", gap: 10, alignItems: "center", border: "1px solid var(--line)", borderRadius: 8, padding: "8px 10px" }}>
+                <div key={t.id} style={{ display: "flex", gap: 10, alignItems: "center", background: "var(--surface-2)", borderRadius: 12, padding: "8px 10px" }}>
                   <div style={{ flex: 1 }}>
                     <b>{t.name}</b> <span className="faint">${t.usd}/month</span>
                     <div className="faint">{t.summary}</div>

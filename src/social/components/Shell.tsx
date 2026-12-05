@@ -347,9 +347,6 @@ export function Shell({ children, title, back, aside, wide }: { children: ReactN
             {badge(i.href) > 0 && <span className="count-badge">{badge(i.href) > 99 ? "99+" : badge(i.href)}</span>}
           </Link>
         ))}
-        <Link href="/?compose=1" className="tab tab-post" aria-label="Post">
-          <Icon d={ICONS.plus} size={22} />
-        </Link>
       </nav>
     </div>
   );

@@ -103,7 +103,7 @@ function LeaderboardSettings({ draft, onChange }: { draft: Draft | null; onChang
   };
   const hasBrowserScripts = Object.keys((draft.scripts as Record<string, string>) ?? {}).some((k) => /\.(ts|js)$/.test(k));
   return (
-    <div className="stack" style={{ gap: 8, borderTop: "1px solid var(--line)", paddingTop: 10 }}>
+    <div className="stack" style={{ gap: 8, paddingTop: 10 }}>
       <b>Leaderboard and saves</b>
       <label className="stack" style={{ gap: 4 }}>
         <span>Leaderboard</span>
@@ -571,7 +571,7 @@ export function Editor({ slug }: { slug: string }) {
                       </button>
                     </div>
                   ))}
-                  <hr style={{ border: 0, borderTop: "1px solid var(--line)", width: "100%" }} />
+                  <div style={{ height: 8 }} />
                   <RuleBuilder
                     draft={draft}
                     onAdd={(scene, rule) => {

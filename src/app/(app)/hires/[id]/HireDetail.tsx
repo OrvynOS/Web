@@ -282,7 +282,7 @@ function Files({ hireId, role, refreshKey }: { hireId: string; role: "client" | 
           <div key={f.id} className="stack" style={{ gap: 6 }}>
             {f.mime.startsWith("image/") && f.check.ok && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={f.download} alt={f.name} loading="lazy" style={{ maxWidth: "100%", borderRadius: 8, border: "1px solid var(--line)" }} />
+              <img src={f.download} alt={f.name} loading="lazy" style={{ maxWidth: "100%", borderRadius: 12 }} />
             )}
             {f.mime.startsWith("video/") && f.check.ok && <video src={f.download} controls preload="metadata" style={{ width: "100%", borderRadius: 8 }} />}
             <div style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>

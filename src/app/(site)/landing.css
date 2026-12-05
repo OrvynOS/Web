@@ -31,8 +31,8 @@
 .ap-hero-in { display: flex; flex-direction: column; align-items: center; text-align: center; }
 .ap-hero h1 { font-weight: 800; font-size: clamp(58px, 9.6vw, 148px); line-height: 0.9; letter-spacing: -0.06em; max-width: 11ch; text-wrap: balance; margin: 0; }
 .ap-hero-sub { margin: 28px 0 0; max-width: 620px; font-size: clamp(18px, 1.7vw, 23px); line-height: 1.45; color: var(--on-ink-2); text-wrap: balance; }
-.ap-console { width: min(920px, 100%); margin-top: 72px; background: var(--ink-2); border: 1px solid rgb(255 255 255 / 0.1); border-bottom: 0; border-radius: 28px 28px 0 0; padding: 20px 22px 8px; text-align: left; }
-.ap-console-h { display: flex; align-items: center; gap: 12px; padding: 4px 6px 18px; border-bottom: 1px solid rgb(255 255 255 / 0.08); }
+.ap-console { width: min(920px, 100%); margin-top: 72px; background: var(--ink-2); border-radius: 28px 28px 0 0; padding: 20px 22px 8px; text-align: left; }
+.ap-console-h { display: flex; align-items: center; gap: 12px; padding: 4px 6px 18px; }
 .ap-console-av { width: 40px; height: 40px; border-radius: 999px; flex: none; }
 .ap-console-name { display: flex; flex-direction: column; min-width: 0; }
 .ap-console-name b { font-size: 17px; }
@@ -40,7 +40,7 @@
 .ap-console-bal { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; }
 .ap-console-bal b { font-family: var(--mono); font-size: 20px; font-weight: 500; }
 .ap-feed { list-style: none; margin: 0; padding: 8px 0 0; }
-.ap-feed li { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 8px; border-bottom: 1px solid rgb(255 255 255 / 0.06); font-size: 16px; animation: apIn 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.ap-feed li { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 14px 8px; font-size: 16px; animation: apIn 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 .ap-feed li:last-child { border-bottom: 0; }
 .ap-feed-tag { justify-self: start; font-size: 12px; padding: 5px 10px; border-radius: 999px; background: rgb(255 255 255 / 0.07); color: var(--on-ink-2); }
 .ap-feed-text { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

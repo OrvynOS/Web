@@ -45,7 +45,7 @@ h1, h2, h3 { margin: 0; font-family: var(--sans); }
 .pill-sm { height: 42px; padding: 0 20px; font-size: 15px; }
 .pill-ink { background: var(--ink); color: var(--paper); }
 .pill-ink:hover { background: #262a31; }
-.pill-line { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.pill-line { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
 .pill-line:hover { background: var(--s1); }
 .pill-sky { background: var(--sky); color: var(--on-sky); }
 .pill-sky:hover { background: var(--sky-hover); }
@@ -59,7 +59,7 @@ h1, h2, h3 { margin: 0; font-family: var(--sans); }
 
 /* ---------- Header ---------- */
 .nav { position: sticky; top: 0; z-index: 40; background: transparent; }
-.nav.solid, .nav.open { background: var(--paper); box-shadow: 0 1px 0 rgb(0 0 0 / 0.07); }
+.nav.solid, .nav.open { background: var(--paper); }
 .nav-in { height: 72px; display: flex; align-items: center; gap: 36px; }
 .wm { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 23px; letter-spacing: -0.035em; color: var(--ink); --accent: var(--deep); }
 .nav nav { display: flex; gap: 26px; font-weight: 500; font-size: 15px; color: var(--fg-2); }
@@ -75,7 +75,7 @@ h1, h2, h3 { margin: 0; font-family: var(--sans); }
 .nav.on-dark .pill-ink { background: var(--paper); color: var(--ink); }
 .nav.on-dark .pill-ink:hover { background: var(--sky); }
 .nav.on-dark .nav-menu { background: rgb(255 255 255 / 0.1); color: var(--paper); }
-.nav.on-dark.solid, .nav.on-dark.open { background: var(--ink); box-shadow: 0 1px 0 rgb(255 255 255 / 0.08); }
+.nav.on-dark.solid, .nav.on-dark.open { background: var(--ink); }
 .nav-menu { display: none; width: 42px; height: 42px; border-radius: 999px; border: 0; background: var(--s1); color: var(--ink); place-items: center; cursor: pointer; }
 
 /* ---------- Hero: full-bleed black with a moving scene (HeroScene) behind the copy ---------- */
@@ -86,7 +86,7 @@ h1, h2, h3 { margin: 0; font-family: var(--sans); }
 .hero-3d[data-ready] .hero-scene { opacity: 1; }
 .hero-in { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 40px; padding-top: 120px; padding-bottom: 48px; }
 .hero-copy { max-width: 760px; display: flex; flex-direction: column; gap: 26px; }
-.hero .chip { background: rgb(255 255 255 / 0.08); color: var(--paper); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); }
+.hero .chip { background: rgb(255 255 255 / 0.08); color: var(--paper); }
 .hero .chip .dot { background: var(--sky); }
 .hero h1 { font-weight: 800; font-size: clamp(60px, 8.4vw, 124px); line-height: 0.9; letter-spacing: -0.06em; text-wrap: balance; max-width: 9.5ch; }
 .lede { margin: 0; font-size: clamp(18px, 1.6vw, 22px); line-height: 1.45; color: var(--fg-2); }
@@ -97,7 +97,7 @@ h1, h2, h3 { margin: 0; font-family: var(--sans); }
 .note { margin: 0; font-size: 15px; color: var(--fg-3); }
 .hero .note { color: #7f8896; }
 /* The example wallet log, floating over the scene */
-.hero-log { position: absolute; right: max(16px, 3vw); bottom: 56px; width: min(420px, 34vw); background: rgb(17 20 26 / 0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08); }
+.hero-log { position: absolute; right: max(16px, 3vw); bottom: 56px; width: min(420px, 34vw); background: rgb(17 20 26 / 0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 .hero-log-h { display: flex; align-items: center; gap: 12px; padding: 4px 6px 2px; font-size: 15px; }
 .hero-log-h .agent-mini-av { width: 36px; height: 36px; font-size: 14px; background: var(--sky); color: var(--on-sky); }
 img.agent-mini-av { object-fit: cover; display: block; }
@@ -232,7 +232,7 @@ img.agent-mini-av { object-fit: cover; display: block; }
 @keyframes rotor { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .drone-rotor, .robo-status i { animation: none; } }
 
-.pill-line-light { background: transparent; color: var(--paper); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.5); }
+.pill-line-light { background: rgb(255 255 255 / 0.12); color: var(--paper); }
 .pill-line-light:hover { background: var(--ink-3); }
 
 /* ---------- Download ---------- */
@@ -278,7 +278,7 @@ a.dl .dl-meta::after { content: "  ↓"; color: var(--deep); font-family: var(--
 
 /* ---------- Everything ---------- */
 .index-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 32px; }
-.cell { border-top: 1px solid rgb(0 0 0 / 0.1); padding: 18px 0 28px; }
+.cell { padding: 18px 0 28px; }
 .cell h3 { font-weight: 700; font-size: 15px; letter-spacing: -0.01em; margin-bottom: 12px; }
 .cell ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; color: var(--fg-2); font-size: 14.5px; line-height: 1.4; }
 .cell li { display: block; }
