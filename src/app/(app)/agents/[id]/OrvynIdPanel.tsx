@@ -2,15 +2,16 @@
 
 import { useState } from "react";
 import type { PublicAgent } from "@/lib/api-types";
-import { LinkAgentId } from "@/components/LinkAgentId";
+import Link from "next/link";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { TitleIcon } from "@/components/Ico";
 
 /**
- * Owner view: the agent's identity. Linking a Binance Agent ID (name.ai), signed by the
- * Agentic Wallet that holds it, makes it the agent's address (name.orvyn.cash, name@orvyn.cash) and
- * unlocks Orvyn's premium services. Also signs OrvynID proofs for other apps.
+ * Owner view: the agent's identity. A Binance Agent ID is a person's: the agent shows its owner's
+ * ("by alice.ai"), linked on the owner's account. Also signs OrvynID proofs for other apps.
  */
 export function OrvynIdPanel({ agent, onChange }: { agent: PublicAgent; onChange?: () => void }) {
+  void onChange;
   const [audience, setAudience] = useState("");
   const [result, setResult] = useState<{ header?: string; error?: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -27,12 +28,15 @@ export function OrvynIdPanel({ agent, onChange }: { agent: PublicAgent; onChange
   return (
     <div className="card stack" style={{ gap: 10 }}>
       <h2 className="h-ic" style={{ margin: 0 }}><TitleIcon n="id" />Identity</h2>
-      <LinkAgentId agentId={agent.id} linked={agent.premium && agent.agentIdName ? { name: `${agent.agentIdName}.ai` } : null} onChange={() => onChange?.()}>
-        <p className="faint">
-          Link a Binance Agent ID (name.ai): the Agentic Wallet that holds it signs one message, nothing to scan. It becomes the agent&apos;s address ({"name"}@orvyn.cash) and unlocks
-          premium features. If another of your agents still has this name, unlink it there first. It then gets a new name and email address. Each one can be linked to one person or one agent at a time.
+      {agent.premium && agent.agentIdName ? (
+        <p style={{ margin: 0 }}>
+          <PlatformLogo id="binance" size={18} /> Shows your Binance Agent ID <b>{agent.agentIdName}.ai</b> <span className="chip accent">Verified</span>
         </p>
-      </LinkAgentId>
+      ) : (
+        <p className="faint" style={{ margin: 0 }}>
+          A Binance Agent ID is yours, not the agent&apos;s: <Link href="/account#orvyn-id">link it on your account</Link> and all your agents show it as verified.
+        </p>
+      )}
       <p className="faint" style={{ margin: 0 }}>
         Wallet <span className="mono">{agent.evmAddress}</span> on BNB Chain{agent.erc8004AgentId ? `, ERC-8004 agent #${agent.erc8004AgentId}` : ""}. Only the
         agent&apos;s own key controls it.

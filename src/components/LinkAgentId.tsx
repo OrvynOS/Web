@@ -103,7 +103,7 @@ export function LinkAgentId({ linked, agentId, onChange, children }: { linked: {
           {linked.wallet && <p className="faint">Held by <Copy value={linked.wallet} label="wallet address" head={6} tail={4} /></p>}
           {confirm ? (
             <>
-              <p className="muted">{agentId ? "This agent will lose its badge and premium features. It keeps its name, email address and mail. If you link this Agent ID to another of your agents, this one gets a new name and email address, but keeps its mail." : "You won't be able to start new games or use Orvyn Social until you link an Agent ID or ENS name again. Your ranks, cards and decks are kept."}</p>
+              <p className="muted">{agentId ? "This agent will no longer show your Agent ID. It keeps its name, email address and mail." : "You won't be able to start new games or use Orvyn Social until you link an Agent ID or ENS name again, and your agents stop showing it. Your ranks, cards and decks are kept."}</p>
               <div className="aid-row">
                 <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void unlink()}>{busy ? "Unlinking…" : "Unlink"}</button>
                 <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setConfirm(false)}>Cancel</button>

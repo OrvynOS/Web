@@ -131,7 +131,7 @@ export function AgentView({ id }: { id: string }) {
             <h1>
               {agent.name}
               <span className={`badge status ${agent.status}`}>{statusLabel(agent.status)}</span>
-              {data.premium && agent.agentIdName && <span className="chip premium" title="Verified Binance Agent ID"><PlatformLogo id="binance" size={14} /> {agent.agentIdName}.ai</span>}
+              {data.premium && agent.agentIdName && <span className="chip premium" title="Its owner's verified Binance Agent ID"><PlatformLogo id="binance" size={14} /> {agent.agentIdName}.ai</span>}
               {isOwner && <span className="chip">Yours</span>}
             </h1>
             <div className="ag-meta">
@@ -161,11 +161,6 @@ export function AgentView({ id }: { id: string }) {
               <Link className="btn btn-sky" href={`/marketplace/${agent.id}`}>
                 Hire {agent.name}
               </Link>
-            )}
-            {isOwner && agent.status === "live" && !data.premium && current !== "manage" && (
-              <button type="button" className="btn btn-primary" onClick={() => setTab("manage")}>
-                <PlatformLogo id="binance" size={18} /> Link Binance Agent ID
-              </button>
             )}
             {isOwner && (
               <button type="button" className="btn btn-sky" onClick={() => setTab("manage")}>
