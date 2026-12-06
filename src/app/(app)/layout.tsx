@@ -6,6 +6,7 @@ import { classifyHost, SITE_URL } from "@/lib/hosts";
 import { Logo } from "@/components/Logo";
 import { BARE_HEADER, MAINTENANCE_HEADER } from "@/lib/maintenance";
 import { WalletProvider } from "@/lib/wallet";
+import { ReferralClaim } from "@/components/ReferralClaim";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "../../styles/tokens.css";
 import "./globals.css";
@@ -70,6 +71,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             )}
             <main className="container">{children}</main>
           </div>
+          {variant === "app" && !maintenance ? <ReferralClaim /> : null}
         </WalletProvider>
       </body>
     </html>

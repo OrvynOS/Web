@@ -1315,3 +1315,24 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 .aid-steps li { line-height: 1.5; }
 .aid-request summary { cursor: pointer; font-size: 13px; color: var(--muted, #5c6573); margin-top: 6px; }
 .aid-request pre { margin: 8px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--s1, #f3f4f7); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow: auto; }
+/* ---------- Orvyn Points ---------- */
+.points-grid { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.points-lower { margin-top: 16px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.9fr); }
+.points-balance { display: grid; gap: 6px; }
+.points-balance p { margin: 0; }
+.points-chain, .points-ref { display: grid; gap: 12px; }
+.points-chain p, .points-ref p { margin: 0; }
+.points-rules, .points-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.points-rules li, .points-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 10px 12px; border-radius: 14px; background: var(--s1, #f3f4f7); }
+.points-rules li > .faint, .points-list li > .faint { grid-column: 1 / -1; font-size: 12.5px; }
+.points-rules li > .faint:empty { display: none; }
+.points-board li { grid-template-columns: minmax(0, 1fr) auto; }
+.points-board li .faint.num { display: inline-block; min-width: 1.6em; }
+@media (max-width: 1100px) {
+  .points-grid, .points-lower { grid-template-columns: minmax(0, 1fr); }
+}
+.points-onchain { margin-top: 16px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.points-figs { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+.points-figs b { font-size: 26px; letter-spacing: -0.02em; }
+.points-rules li > .btn { justify-self: end; }
+@media (max-width: 1100px) { .points-onchain { grid-template-columns: minmax(0, 1fr); } }

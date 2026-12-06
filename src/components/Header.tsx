@@ -35,6 +35,7 @@ const I = {
   bank: <path d="M3 10 12 4l9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18" />,
   earn: <path d="M4 19h16M6 15l4-5 4 3 5-8M15 5h4v4" />,
   more: <path d="M4 7h16M4 12h16M4 17h16" />,
+  points: <path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />,
   credits: <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v1.5M12 16v1.5" />,
 };
 
@@ -59,7 +60,7 @@ const NAV_GROUPS: { title: string; items: Item[] }[] = [
   { title: "Money", items: [BANK, { href: "/credits", label: "Credits", icon: I.credits }] },
   { title: "Trade", items: [MARKET, DEALS] },
   { title: "Agents", items: [AGENTS, CHAT, CAPABILITIES] },
-  { title: "More", items: [GAMES, { href: "/developers", label: "Developers", icon: I.developers }, { href: SOCIAL_URL, label: "Social", icon: I.social, external: true }, { href: DOCS_URL, label: "Docs", icon: I.docs, external: true }] },
+  { title: "More", items: [{ href: "/points", label: "Points", icon: I.points }, GAMES, { href: "/developers", label: "Developers", icon: I.developers }, { href: SOCIAL_URL, label: "Social", icon: I.social, external: true }, { href: DOCS_URL, label: "Docs", icon: I.docs, external: true }] },
 ];
 
 /** Phones: the five places, with names that fit. */

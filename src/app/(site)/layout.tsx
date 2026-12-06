@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
 import { Header } from "@/site/components/Header";
 import { Reveal } from "@/site/components/Reveal";
+import { ReferralCapture } from "@/components/ReferralCapture";
 import { SITE_URL } from "@/lib/hosts";
 import "./globals.css";
 import "./landing.css";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Header />
         <main>{children}</main>
         <Reveal />
+        <ReferralCapture />
       </body>
     </html>
   );
