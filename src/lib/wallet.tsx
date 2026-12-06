@@ -1,5 +1,7 @@
 "use client";
 
+import { AgentIdSignIn } from "@/components/AgentIdSignIn";
+
 /**
  * Who's signed in, and their wallet (BNB Chain, unless a call says otherwise). Two ways in:
  *  - Email, X or Telegram (Privy): the person gets an embedded EVM wallet they hold. Privy's
@@ -31,7 +33,7 @@ interface WalletState {
   /** Account (lowercase 0x address) with a verified Orvyn session. */
   accountId: string | null;
   /** How they signed in: their Orvyn wallet (email / X / Telegram, via Privy) or their own wallet. */
-  method: "privy" | "wallet" | null;
+  method: "privy" | "wallet" | "agent-id" | null;
   busy: boolean;
   error: string | null;
   /** Opens the sign-in choice (email, X, Telegram, or a wallet). */
@@ -103,7 +105,8 @@ export function WalletProvider({ children, enabled = true }: { children: ReactNo
     <PrivyProvider
       appId={PRIVY_APP_ID}
       config={{
-        loginMethods: ["email", "twitter", "telegram", "google"],
+        // Email, or a Binance Agent ID (signed by its Agentic Wallet, in Orvyn's own window).
+        loginMethods: ["email"],
         embeddedWallets: { ethereum: { createOnLogin: "users-without-wallets" } },
         defaultChain: bsc,
         // Ethereum and Base to hold, receive and send money. Base is also where Orvyn Virtual Cards
@@ -334,7 +337,6 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
         <SignInChooser
           busy={busy}
           error={error}
-          wallets={wallets}
           onPrivy={
             privy
               ? () => {
@@ -347,28 +349,10 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
                 }
               : null
           }
-          onPhone={
-            privy
-              ? () => {
-                  // Privy's window has the QR code: this one comes back for the signature
-                  setChoosing(false);
-                  privy
-                    .connectPhone()
-                    .then((w) => {
-                      setChoosing(true);
-                      injected.current = w.provider;
-                      return signInWith(w.provider);
-                    })
-                    .catch((e) => {
-                      setError((e as Error).message);
-                      setChoosing(true);
-                    });
-                }
-              : null
-          }
-          onWallet={(w) => {
-            injected.current = w.provider;
-            signInWith(w.provider).catch(() => undefined);
+          onAgentId={(account) => {
+            setAccountId(account);
+            setMethod("agent-id");
+            setChoosing(false);
           }}
           onClose={() => setChoosing(false)}
         />
@@ -377,16 +361,8 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
   );
 }
 
-/** The sign-in choice: Orvyn wallet (email, X, Telegram) or a wallet the person already has. */
-function SignInChooser(props: {
-  busy: boolean;
-  error: string | null;
-  wallets: InjectedWallet[];
-  onPrivy: (() => void) | null;
-  onPhone: (() => void) | null;
-  onWallet: (w: InjectedWallet) => void;
-  onClose: () => void;
-}) {
+/** The sign-in choice: email (an Orvyn wallet is made on first sign-in), or a Binance Agent ID. */
+function SignInChooser(props: { busy: boolean; error: string | null; onPrivy: (() => void) | null; onAgentId: (accountId: string) => void; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && props.onClose();
     window.addEventListener("keydown", onKey);
@@ -404,33 +380,13 @@ function SignInChooser(props: {
         {props.onPrivy && (
           <>
             <button type="button" className="btn btn-primary btn-block" onClick={props.onPrivy} disabled={props.busy}>
-              Continue with email, X or Telegram
+              Continue with email
             </button>
-            <p className="faint" style={{ margin: "6px 0 14px" }}>
-              New here? You get your own Orvyn wallet on BNB Chain on first sign-in. Only you can use it.
-            </p>
+            <p className="faint" style={{ margin: "6px 0 14px" }}>New here? You get your own Orvyn wallet on BNB Chain on first sign-in. Only you can use it.</p>
           </>
         )}
-        {props.onPhone && (
-          <button type="button" className="btn btn-block wallet-option" style={{ marginBottom: 8 }} onClick={props.onPhone} disabled={props.busy}>
-            <span>WalletConnect (scan with a wallet on your phone)</span>
-          </button>
-        )}
-        {props.wallets.length > 0 ? (
-          <div className="wallet-list">
-            {props.wallets.map((w) => (
-              <button key={w.id} type="button" className="btn btn-block wallet-option" onClick={() => props.onWallet(w)} disabled={props.busy}>
-                {w.icon && <img src={w.icon} alt="" width={20} height={20} />}
-                <span>{w.name}</span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="faint" style={{ margin: "6px 0 0" }}>
-            {props.onPhone ? "There's no wallet in this browser, but you can use the ones above." : <>No wallet detected. Install {connectorNames} or sign in with email.</>}
-          </p>
-        )}
-        <p className="faint" style={{ margin: "6px 0 0" }}>{props.busy ? "Check your wallet: it's asking you to sign a message. It costs nothing." : "You sign a message to prove it's your wallet. It costs nothing."}</p>
+        <h3 style={{ margin: "4px 0 6px", fontSize: 16 }}>Or with your Binance Agent ID</h3>
+        <AgentIdSignIn onSignedIn={props.onAgentId} />
         {props.error && <p className="error" style={{ marginBottom: 0 }}>{props.error}</p>}
       </div>
     </div>

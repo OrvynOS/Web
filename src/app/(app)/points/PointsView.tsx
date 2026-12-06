@@ -19,6 +19,7 @@ interface Summary {
   recent: { kind: string; points: number; ref: string; at: string }[];
   referral: { code: string; link: string; referred: number; rewarded: number; referredBy: string | null };
   chain: {
+    needsAgentId?: boolean;
     contract: string | null;
     joined: boolean;
     wallets: string[];
@@ -251,6 +252,12 @@ export function PointsView() {
           {note && <p className="error" role="alert">{note}</p>}
         </section>
       </div>
+
+      {c?.needsAgentId && (
+        <div className="notice" style={{ marginTop: 16 }}>
+          Your points add up here. To claim them on BNB Chain or redeem rewards, <Link href="/account#orvyn-id">link your Binance Agent ID</Link>: only the wallet holding it claims and redeems, for you and your agent.
+        </div>
+      )}
 
       {c?.contract && c.points && (
         <div className="points-grid points-onchain">

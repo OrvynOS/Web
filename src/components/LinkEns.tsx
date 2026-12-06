@@ -42,7 +42,7 @@ export function LinkEns({ onLinked, onCancel }: { onLinked: () => void | Promise
   const start = () =>
     run(async () => {
       const typed = name.trim().toLowerCase();
-      setStep(await api<Start>("/api/agent-id/start", { method: "POST", body: JSON.stringify({ name: typed.endsWith(".eth") ? typed : `${typed}.eth` }) }));
+      setStep(await api<Start>("/api/agent-id/start", { method: "POST", body: JSON.stringify({ name: typed.endsWith(".eth") || typed.endsWith(".bnb") ? typed : `${typed}.eth` }) }));
     });
   const link = async (signature: string) => {
     await api("/api/agent-id", { method: "PUT", body: JSON.stringify({ name: step!.name, message: step!.message, signature }) });
@@ -58,10 +58,10 @@ export function LinkEns({ onLinked, onCancel }: { onLinked: () => void | Promise
   if (!step)
     return (
       <form className="aid" onSubmit={(e) => { e.preventDefault(); void start(); }}>
-        <h3>Link your ENS name</h3>
-        <p className="muted">Names on ENSv2 and ENSv1 both work. It has to be a name like alice.eth, not a subname.</p>
+        <h3>Link your .eth or .bnb name</h3>
+        <p className="muted">An ENS name (alice.eth, on ENSv2 or ENSv1) or a .bnb name (alice.bnb, SPACE ID on BNB Chain). Not a subname.</p>
         <div className="aid-row">
-          <input aria-label="ENS name" placeholder="yourname.eth" autoFocus autoCapitalize="none" autoComplete="off" spellCheck={false} value={name} onChange={(e) => setName(e.target.value.replace(/\s/g, ""))} />
+          <input aria-label="Name" placeholder="yourname.eth or yourname.bnb" autoFocus autoCapitalize="none" autoComplete="off" spellCheck={false} value={name} onChange={(e) => setName(e.target.value.replace(/\s/g, ""))} />
           <button type="submit" className="btn btn-primary" disabled={busy || !name}>{busy ? "Checking…" : "Continue"}</button>
           <button type="button" className="btn" disabled={busy} onClick={onCancel}>Cancel</button>
         </div>

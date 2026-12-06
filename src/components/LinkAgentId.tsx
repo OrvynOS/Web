@@ -99,7 +99,7 @@ export function LinkAgentId({ linked, agentId, onChange, children }: { linked: {
     <div className="aid">
       {linked ? (
         <>
-          <p>{!linked.name.endsWith(".eth") && <PlatformLogo id="binance" size={18} />} <b className="aid-name">{linked.name}</b> <span className="chip accent">Verified</span></p>
+          <p>{linked.name.endsWith(".ai") && <PlatformLogo id="binance" size={18} />} <b className="aid-name">{linked.name}</b> <span className="chip accent">Verified</span></p>
           {linked.wallet && <p className="faint">Held by <Copy value={linked.wallet} label="wallet address" head={6} tail={4} /></p>}
           {confirm ? (
             <>
@@ -149,7 +149,7 @@ export function LinkAgentId({ linked, agentId, onChange, children }: { linked: {
           {children}
           <div className="aid-row">
             <button type="button" className="btn btn-primary aid-link" onClick={() => { setError(null); setTyping(true); }}><PlatformLogo id="binance" size={18} /> Link Binance Agent ID</button>
-            {!agentId && <button type="button" className="btn" onClick={() => { setError(null); setEns(true); }}>Link ENS name</button>}
+            {!agentId && <button type="button" className="btn" onClick={() => { setError(null); setEns(true); }}>Link .eth or .bnb</button>}
           </div>
         </>
       )}
