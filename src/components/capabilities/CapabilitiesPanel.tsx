@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { AgenticWalletCode } from "@/components/AgenticWalletCode";
 import { CapabilityCard } from "./CapabilityCard";
 import { SettingsForm } from "./SettingsForm";
 import { GROUPS, type CatalogEntry, type SettingsValues, type Start } from "./types";
@@ -162,7 +161,7 @@ export function CapabilitiesPanel({ agentId, capabilities, copilot, onChange }: 
                       )}
                       {c.enabled && c.id === "knowledge-base" && <KnowledgeEditor agentId={agentId} />}
                       {c.id === "binance" && <BinanceConnect agentId={agentId} on={c.enabled} onChange={onChange} />}
-                      {c.id === "binance-wallet" && <AgenticWalletConnect agentId={agentId} on={c.enabled} onChange={onChange} />}
+                      {c.id === "binance-wallet" && <p className="faint">Switched off. Use your Binance Agentic Wallet from your own AI agent, with Binance&apos;s Agentic Wallet skill.</p>}
                       {c.enabled && c.id === "hire-agents" && <HiringPanel agentId={agentId} />}
                     </CapabilityCard>
                   );
@@ -287,111 +286,6 @@ function BinanceConnect({ agentId, on, onChange }: { agentId: string; on: boolea
         {view.connected && (
           <button className="btn" onClick={disconnect}>
             Disconnect
-          </button>
-        )}
-      </div>
-      {note && <span className="faint">{note}</span>}
-    </div>
-  );
-}
-
-interface AgenticWalletView {
-  status: "disconnected" | "pending" | "creating" | "connected";
-  connected: boolean;
-  pending?: { url: string | null; pairingCode: string | null; expiresAt: string | null } | null;
-  addresses?: { chain: string; address: string }[];
-  limits?: { dailyLimit?: number | null; tradeAllTokens?: boolean | null; sessionExpireTime?: string | null } | null;
-  error?: string | null;
-}
-
-/** The owner signs the agent in to their Binance Agentic Wallet: Binance's link and pairing code,
- *  confirmed in the Binance App. */
-function AgenticWalletConnect({ agentId, on, onChange }: { agentId: string; on: boolean; onChange: () => void }) {
-  const [view, setView] = useState<AgenticWalletView | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const url = `/api/agents/${agentId}/binance-wallet`;
-  const load = useCallback(() => {
-    fetch(url)
-      .then((r) => r.json())
-      .then((v: AgenticWalletView) => setView(v))
-      .catch(() => undefined);
-  }, [url]);
-  useEffect(load, [load]);
-
-  // While Binance waits for the owner, follow the sign-in.
-  const waiting = view?.status === "pending" || view?.status === "creating";
-  useEffect(() => {
-    if (!waiting) return;
-    const t = setInterval(load, 3000);
-    return () => clearInterval(t);
-  }, [waiting, load]);
-  const wasWaiting = useRef(false);
-  useEffect(() => {
-    if (wasWaiting.current && view?.connected) onChange();
-    wasWaiting.current = waiting;
-  }, [waiting, view?.connected, onChange]);
-
-  async function connect() {
-    setNote(null);
-    setBusy(true);
-    const res = await fetch(url, { method: "POST" });
-    const body = await res.json().catch(() => ({}));
-    setBusy(false);
-    if (res.ok) setView(body);
-    else setNote(body.error ?? "Couldn't start signing in to Binance.");
-  }
-  async function disconnect() {
-    if (!confirm("Sign the agent out of your Binance Agentic Wallet? It stops using the wallet. Your funds stay in your wallet.")) return;
-    await fetch(url, { method: "DELETE" });
-    load();
-    onChange();
-  }
-
-  if (!view || (!on && !view.connected && view.status !== "pending")) return null;
-  const pending = view.status === "pending" ? view.pending : null;
-  return (
-    <div className="stack" style={{ gap: 8 }}>
-      {view.connected ? (
-        <>
-          <span className="faint">
-            Signed in to your Binance Agentic Wallet
-            {view.limits?.dailyLimit != null ? ` · Binance App daily limit $${view.limits.dailyLimit.toLocaleString()}` : ""}. Change what it may do in the Binance App too.
-          </span>
-          {(view.addresses?.length ?? 0) > 0 && (
-            <div className="stack" style={{ gap: 2 }}>
-              {view.addresses!.map((a) => (
-                <span key={`${a.chain}-${a.address}`} className="faint" style={{ fontSize: 12 }}>
-                  {a.chain} <code style={{ wordBreak: "break-all" }}>{a.address}</code>
-                </span>
-              ))}
-            </div>
-          )}
-        </>
-      ) : pending ? (
-        pending.url ? (
-          <>
-            <AgenticWalletCode url={pending.url} pairingCode={pending.pairingCode} expiresAt={pending.expiresAt} />
-            <span className="faint">Don&apos;t share this code: it signs the agent in to your wallet. To let the agent trade, agree to Secure Auto Sign in the app.</span>
-          </>
-        ) : null
-      ) : view.status === "creating" ? (
-        <span className="faint">Signed in. Binance is setting up the wallet…</span>
-      ) : (
-        <span className="faint">
-          Sign the agent in to your Binance Agentic Wallet. You need the Binance App with an MPC wallet. You confirm in the app, set its daily limit and tokens there, and can sign it out at any time. The agent never holds the keys.
-        </span>
-      )}
-      {view.error && !pending && <span className="faint">{view.error}</span>}
-      <div style={{ display: "flex", gap: 8 }}>
-        {on && !view.connected && (
-          <button className={pending ? "btn" : "btn btn-primary"} onClick={connect} disabled={busy}>
-            {pending ? "New code" : "Sign in to Agentic Wallet"}
-          </button>
-        )}
-        {(view.connected || pending) && (
-          <button className="btn" onClick={disconnect}>
-            {view.connected ? "Sign out" : "Cancel"}
           </button>
         )}
       </div>
