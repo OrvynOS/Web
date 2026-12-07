@@ -112,7 +112,7 @@ export function CollectionView({ address }: { address: string }) {
               <button type="button" role="radio" aria-checked={status === "all"} onClick={() => setStatus("all")}>All</button>
               <button type="button" role="radio" aria-checked={status === "listed"} onClick={() => setStatus("listed")}>For sale</button>
             </div>
-            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
+            <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort" style={{ width: "auto" }}>
               <option value="price">Price: low to high</option>
               <option value="price_desc">Price: high to low</option>
               <option value="id">Number</option>
