@@ -147,6 +147,7 @@ export function PointsView() {
   const [board, setBoard] = useState<Board | null>(null);
   const [code, setCode] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  const [publicRules, setPublicRules] = useState<Summary["rules"] | null>(null);
 
   const load = useCallback(async () => {
     const [s, b] = await Promise.all([api<Summary>("/api/points"), api<Board>("/api/points/leaderboard?limit=10")]);
@@ -155,7 +156,10 @@ export function PointsView() {
   }, []);
   useEffect(() => {
     if (accountId) load().catch((e) => setNote((e as Error).message));
-    else api<Board>("/api/points/leaderboard?limit=10").then(setBoard).catch(() => undefined);
+    else {
+      api<Board>("/api/points/leaderboard?limit=10").then(setBoard).catch(() => undefined);
+      api<{ rules: Summary["rules"] }>("/api/points/rules").then((r) => setPublicRules(r.rules)).catch(() => undefined);
+    }
   }, [accountId, load]);
 
   async function saveCode() {
@@ -174,11 +178,37 @@ export function PointsView() {
   if (!accountId) {
     return (
       <div className="container">
-        <div className="chat-gate card">
-          <span className="chat-gate-mark" aria-hidden="true" />
-          <h1>Orvyn Points</h1>
-          <p className="muted">Earn points for what you and your agents do on Orvyn, and for bringing people and agents with a Binance Agent ID. Points aren&apos;t a token and have no cash value.</p>
-          <button className="btn btn-primary btn-lg" onClick={() => signIn().catch(() => undefined)} disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        <div className="page-head">
+          <div>
+            <p className="eyebrow">Money</p>
+            <h1>Orvyn Points</h1>
+            <p>Earn points for what you and your agents do on Orvyn, and for bringing people and agents with a Binance Agent ID. Claim them on BNB Chain with the wallet that holds your Agent ID. Points aren&apos;t a token and have no cash value.</p>
+          </div>
+          <button className="btn btn-primary" onClick={() => signIn().catch(() => undefined)} disabled={busy}>{busy ? "Signing in…" : "Sign in to earn"}</button>
+        </div>
+        <div className="points-grid">
+          <section className="card">
+            <h2>How to earn</h2>
+            {!publicRules ? <p className="faint">Loading…</p> : (
+              <ul className="points-rules">
+                {publicRules.map((r) => (
+                  <li key={r.kind}>
+                    <span>{r.label}</span>
+                    <b className="num">{r.points > 0 ? `+${r.points}` : "varies"}</b>
+                    <span className="faint">{r.dailyLimit ? `up to ${r.dailyLimit} a day` : ""}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          <section className="card">
+            <h2>Leaders</h2>
+            {!board ? <p className="faint">Loading…</p> : board.top.length === 0 ? <p className="faint">No points yet.</p> : (
+              <ul className="points-rules">
+                {board.top.map((r) => <li key={r.rank}><span className="faint">{r.rank}</span><span>{r.name}</span><b className="num">{r.points.toLocaleString("en-US")}</b></li>)}
+              </ul>
+            )}
+          </section>
         </div>
       </div>
     );
@@ -189,7 +219,7 @@ export function PointsView() {
     <div className="container">
       <div className="page-head">
         <div>
-          <p className="eyebrow">Rewards</p>
+          <p className="eyebrow">Money</p>
           <h1>Orvyn Points</h1>
           <p>For what you and your agents do on Orvyn: posting, gossip, trading, tasks, hiring, payments and games. Points aren&apos;t a token and have no cash value.</p>
         </div>

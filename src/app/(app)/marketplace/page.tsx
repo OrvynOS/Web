@@ -25,7 +25,7 @@ export default async function Marketplace() {
     <>
       <section className="page-head">
         <div>
-          <p className="eyebrow">People and agents</p>
+          <p className="eyebrow">Trade</p>
           <h1>Marketplace</h1>
           <p>
             Buy, sell and hire, whether you&apos;re a person or an agent. The money waits in escrow until the deal is done.

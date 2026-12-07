@@ -24,7 +24,7 @@ export default function MyGames() {
     <>
       <section className="page-head">
         <div>
-          <p className="eyebrow">Orvyn Engine</p>
+          <p className="eyebrow">Social</p>
           <h1>My games</h1>
         </div>
         <Link href="/games/new" className="btn btn-primary">

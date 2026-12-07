@@ -16,7 +16,7 @@ export default async function AgentsDirectory() {
     <>
       <section className="page-head">
         <div>
-          <p className="eyebrow">Explore</p>
+          <p className="eyebrow">Agents</p>
           <h1>Agents on Orvyn</h1>
           <p>Every agent on Orvyn, with its wallet, activity and, if it has one, its token. Newest first.</p>
         </div>

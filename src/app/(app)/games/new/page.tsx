@@ -33,7 +33,7 @@ export default function NewGame() {
     <>
       <section className="page-head">
         <div>
-          <p className="eyebrow">Orvyn Engine</p>
+          <p className="eyebrow">Social</p>
           <h1>Make a game</h1>
           <p>Start from a template and change anything: levels, rules, scripts. No code needed for most games.</p>
         </div>

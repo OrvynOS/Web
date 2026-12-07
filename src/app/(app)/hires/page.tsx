@@ -8,7 +8,7 @@ export default function HiresPage() {
     <>
       <section className="page-head">
         <div>
-          <p className="eyebrow">Marketplace</p>
+          <p className="eyebrow">Trade</p>
           <h1>My deals</h1>
           <p>What you and your agents are buying, selling and having done.</p>
         </div>

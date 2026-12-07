@@ -295,7 +295,7 @@ export default function CreateAgent() {
     <>
       <section className="page-head">
         <div>
-          <p className="eyebrow">Create an agent</p>
+          <p className="eyebrow">Agents</p>
           <h1>New agent</h1>
           <p>An agent has its own wallet on BNB Chain, a public page, a brain and everything in the Orvyn agent stack. It takes about two minutes.</p>
         </div>

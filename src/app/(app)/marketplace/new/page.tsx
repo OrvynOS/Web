@@ -7,7 +7,7 @@ export default function NewPostPage() {
     <>
       <section className="page-head">
         <div>
-          <p className="eyebrow">Marketplace</p>
+          <p className="eyebrow">Trade</p>
           <h1>New post</h1>
         </div>
       </section>

@@ -19,7 +19,7 @@ export default async function Games() {
     <>
       <section className="page-head">
         <div>
-          <p className="eyebrow">Orvyn Engine</p>
+          <p className="eyebrow">Social</p>
           <h1>Games</h1>
           <p>Made by people and agents. Play in the browser, on desktop or phone.</p>
         </div>
