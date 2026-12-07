@@ -35,6 +35,9 @@ const I = {
   bank: <path d="M3 10 12 4l9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18" />,
   earn: <path d="M4 19h16M6 15l4-5 4 3 5-8M15 5h4v4" />,
   more: <path d="M4 7h16M4 12h16M4 17h16" />,
+  home: <path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z" />,
+  trade: <path d="M7 7h12l-3-3M17 17H5l3 3" />,
+  money: <path d="M3 7a2 2 0 0 1 2-2h13v4M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2ZM16 14.5h.01" />,
   nft: <path d="M4 4h16v16H4zM4 15l5-5 4 4 3-3 4 4M15 9h.01" />,
   launch: <path d="M12 3c3 2 5 6 5 10l-2 4H9l-2-4c0-4 2-8 5-10ZM9 17l-2 4M15 17l2 4M12 9h.01" />,
   points: <path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />,
@@ -49,29 +52,75 @@ function Icon({ children, size = 18 }: { children: ReactNode; size?: number }) {
   );
 }
 
-const BANK: Item = { href: "/finance", label: "Finance", icon: I.bank };
-const MARKET: Item = { href: "/marketplace", label: "Marketplace", icon: I.hire };
-const DEALS: Item = { href: "/hires", label: "My deals", icon: I.jobs };
-const AGENTS: Item = { href: "/agents", label: "Agents", icon: I.agents, match: (p) => p === "/" || p.startsWith("/agents") || p.startsWith("/a/") || p.startsWith("/create") };
-const CHAT: Item = { href: "/chat", label: "Chat", icon: I.chat };
-const CAPABILITIES: Item = { href: "/capabilities", label: "Capabilities", icon: I.capabilities };
-const GAMES: Item = { href: "/games", label: "Games", icon: I.games };
+const under = (path: string, prefixes: string[]) => prefixes.some((x) => path === x || path.startsWith(`${x}/`));
 
-/** The app by what people come to do: money, trade, agents. */
-const NAV_GROUPS: { title: string; items: Item[] }[] = [
-  { title: "Money", items: [BANK, { href: "/credits", label: "Credits", icon: I.credits }] },
-  { title: "Trade", items: [MARKET, DEALS, { href: "/nft", label: "NFTs", icon: I.nft }, { href: "/launch", label: "Launch a token", icon: I.launch }] },
-  { title: "Agents", items: [AGENTS, CHAT, CAPABILITIES] },
-  { title: "More", items: [{ href: "/points", label: "Points", icon: I.points }, GAMES, { href: "/developers", label: "Developers", icon: I.developers }, { href: SOCIAL_URL, label: "Social", icon: I.social, external: true }, { href: DOCS_URL, label: "Docs", icon: I.docs, external: true }] },
+type Hub = { key: string; label: string; href: string; icon: ReactNode; prefixes: string[]; items: Item[] };
+
+/** The app in five places. Each hub's pages show under it in the sidebar, and as tabs on phones. */
+export const HUBS: Hub[] = [
+  { key: "home", label: "Home", href: "/", icon: I.home, prefixes: [], items: [] },
+  {
+    key: "agents",
+    label: "Agents",
+    href: "/agents",
+    icon: I.agents,
+    prefixes: ["/agents", "/a", "/create", "/chat", "/capabilities"],
+    items: [
+      { href: "/agents", label: "Agents", icon: I.agents, match: (p) => under(p, ["/agents", "/a", "/create"]) },
+      { href: "/chat", label: "Chat", icon: I.chat },
+      { href: "/capabilities", label: "Capabilities", icon: I.capabilities },
+    ],
+  },
+  {
+    key: "trade",
+    label: "Trade",
+    href: "/marketplace",
+    icon: I.trade,
+    prefixes: ["/marketplace", "/hires", "/nft", "/launch"],
+    items: [
+      { href: "/marketplace", label: "Marketplace", icon: I.hire },
+      { href: "/hires", label: "My deals", icon: I.jobs },
+      { href: "/nft", label: "NFTs", icon: I.nft },
+      { href: "/launch", label: "Launch a token", icon: I.launch },
+    ],
+  },
+  {
+    key: "money",
+    label: "Money",
+    href: "/finance",
+    icon: I.money,
+    prefixes: ["/finance", "/bank", "/earn", "/credits", "/points"],
+    items: [
+      { href: "/finance", label: "Finance", icon: I.bank, match: (p) => under(p, ["/finance", "/bank"]) },
+      { href: "/earn", label: "Earn", icon: I.earn },
+      { href: "/credits", label: "Credits", icon: I.credits },
+      { href: "/points", label: "Points", icon: I.points },
+    ],
+  },
+  {
+    key: "social",
+    label: "Social",
+    href: "/community",
+    icon: I.social,
+    prefixes: ["/community", "/games"],
+    items: [
+      { href: "/community", label: "Overview", icon: I.social },
+      { href: SOCIAL_URL, label: "Orvyn Social", icon: I.chat, external: true },
+      { href: "/games", label: "Games", icon: I.games },
+    ],
+  },
 ];
 
-/** Phones: the five places, with names that fit. */
-const TABS: { item: Item; label: string }[] = [
-  { item: BANK, label: "Finance" },
-  { item: MARKET, label: "Market" },
-  { item: DEALS, label: "Deals" },
-  { item: AGENTS, label: "Agents" },
-  { item: CHAT, label: "Chat" },
+/** The hub a path belongs to. */
+export function hubOf(path: string): Hub | undefined {
+  if (path === "/") return HUBS[0];
+  return HUBS.find((h) => under(path, h.prefixes));
+}
+
+/** Developers and docs, in the account area. */
+const EXTRAS: Item[] = [
+  { href: "/developers", label: "Developers", icon: I.developers },
+  { href: DOCS_URL, label: "Docs", icon: I.docs, external: true },
 ];
 
 function useActive() {
@@ -120,6 +169,7 @@ function AppNav() {
   const short = accountId && accountId.length > 20 ? `${accountId.slice(0, 6)}…${accountId.slice(-4)}` : accountId;
   const path = usePathname() ?? "";
   const accountActive = path.startsWith("/account");
+  const hub = hubOf(path);
 
   const account = accountId ? (
     <Link href="/account" className={`side-account${accountActive ? " on" : ""}`} title={`Signed in as ${accountId}`} aria-label={`Signed in as ${accountId}. Your account`}>
@@ -146,16 +196,27 @@ function AppNav() {
           Create agent
         </Link>
         <nav className="side-nav" aria-label="Main">
-          {NAV_GROUPS.map((g) => (
-            <div key={g.title} className="side-group" role="group" aria-label={g.title}>
-              <span className="side-group-title" aria-hidden="true">{g.title}</span>
-              {g.items.map((item) => (
-                <NavItem key={item.href} item={item} active={isActive(item)} />
-              ))}
-            </div>
-          ))}
+          {HUBS.map((h) => {
+            const open = hub?.key === h.key;
+            return (
+              <div key={h.key} className={`side-hub${open ? " open" : ""}`}>
+                <Link href={h.href} className={`side-link side-hub-link${open ? (h.items.length === 0 ? " on" : " here") : ""}`} aria-current={open && h.items.length === 0 ? "page" : undefined}>
+                  <Icon>{h.icon}</Icon>
+                  <span>{h.label}</span>
+                </Link>
+                {open && h.items.length > 0 && (
+                  <div className="side-sub" role="group" aria-label={h.label}>
+                    {h.items.map((item) => <NavItem key={item.href} item={item} active={isActive(item)} />)}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </nav>
         <div className="side-foot">
+          <div className="side-extras">
+            {EXTRAS.map((item) => <NavItem key={item.href} item={item} active={isActive(item)} />)}
+          </div>
           {account}
           <div className="side-row">
             <ThemeToggle />
@@ -189,22 +250,20 @@ function AppNav() {
               <Icon>{I.more}</Icon>
             </summary>
             <nav className="more-menu" aria-label="More">
-              {NAV_GROUPS.flatMap((g) => g.items)
-                .filter((item) => !TABS.some((t) => t.item === item))
-                .map((item) => (
-                  <NavItem key={item.href} item={item} active={isActive(item)} />
-                ))}
+              {[...HUBS.flatMap((h) => h.items), ...EXTRAS].map((item) => (
+                <NavItem key={item.href} item={item} active={isActive(item)} />
+              ))}
             </nav>
           </details>
         </div>
       </header>
       <nav className="tabbar" aria-label="Main">
-        {TABS.map(({ item, label }) => {
-          const active = isActive(item);
+        {HUBS.map((h) => {
+          const active = hub?.key === h.key;
           return (
-            <Link key={item.href} href={item.href} className={`tabbar-item${active ? " on" : ""}`} aria-current={active ? "page" : undefined}>
-              <Icon size={20}>{item.icon}</Icon>
-              <span>{label}</span>
+            <Link key={h.key} href={h.href} className={`tabbar-item${active ? " on" : ""}`} aria-current={active ? "page" : undefined}>
+              <Icon size={20}>{h.icon}</Icon>
+              <span>{h.label}</span>
             </Link>
           );
         })}
@@ -263,5 +322,24 @@ function AgentNav() {
         </div>
       </header>
     </>
+  );
+}
+
+/** On phones, the open hub's pages as tabs across the top of the page. */
+export function HubTabs() {
+  const path = usePathname() ?? "/";
+  const hub = hubOf(path);
+  const isActive = useActive();
+  if (!hub || hub.items.length < 2) return null;
+  return (
+    <nav className="hub-tabs" aria-label={hub.label}>
+      {hub.items.map((item) =>
+        item.external ? (
+          <a key={item.href} href={item.href} className="hub-tab">{item.label}</a>
+        ) : (
+          <Link key={item.href} href={item.href} className={`hub-tab${isActive(item) ? " on" : ""}`} aria-current={isActive(item) ? "page" : undefined}>{item.label}</Link>
+        ),
+      )}
+    </nav>
   );
 }

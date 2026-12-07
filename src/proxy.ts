@@ -114,10 +114,6 @@ export function proxy(request: NextRequest) {
   if (path === "/site" || path.startsWith("/site/")) return redirect(SITE_URL, path.slice(5) || "/", request);
   // Orvyn Social lives on social.orvyn.cash.
   if (path === "/social" || path.startsWith("/social/")) return redirect(SOCIAL_URL, path.slice(7) || "/", request);
-  if (path === "/") {
-    url.pathname = "/agents";
-    return NextResponse.rewrite(url);
-  }
   // The internal Media & Marketing hub and its files: unlisted, and never indexed or archived.
   if (path === "/mmedia" || path.startsWith("/mmedia/")) {
     const res = NextResponse.next();

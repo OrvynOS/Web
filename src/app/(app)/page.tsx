@@ -1,6 +1,8 @@
-import { redirect } from "next/navigation";
+import { HomeView } from "./HomeView";
 
-// The app's home is the agent directory (the landing, orvyn.cash, is the (site) pages).
+export const metadata = { title: "Home" };
+
+// The app's home: where you stand and what to do next (the landing, orvyn.cash, is the (site) pages).
 export default function Home() {
-  redirect("/agents");
+  return <HomeView />;
 }

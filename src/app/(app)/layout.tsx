@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Schibsted_Grotesk } from "next/font/google";
 import { headers } from "next/headers";
-import { Header } from "@/components/Header";
+import { Header, HubTabs } from "@/components/Header";
 import { classifyHost, SITE_URL } from "@/lib/hosts";
 import { Logo } from "@/components/Logo";
 import { BARE_HEADER, MAINTENANCE_HEADER } from "@/lib/maintenance";
@@ -69,7 +69,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             ) : (
               <Header variant={variant} />
             )}
-            <main className="container">{children}</main>
+            <main className="container">
+              {variant === "app" && !maintenance && !bare ? <HubTabs /> : null}
+              {children}
+            </main>
           </div>
           {variant === "app" && !maintenance ? <ReferralClaim /> : null}
         </WalletProvider>
