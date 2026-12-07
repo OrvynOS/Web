@@ -254,6 +254,7 @@ export default async function AgentPublicPage({ params }: Props) {
                   <dt>Binance Agent ID</dt>
                   <dd>
                     <span className="chip premium">{profile.agentId.name}</span>
+                    <span className="faint" style={{ display: "block", fontSize: 12 }}>{profile.agentId.own ? "Its own, set by its owner" : "Its owner's"}</span>
                   </dd>
                 </div>
               )}

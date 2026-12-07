@@ -161,7 +161,7 @@ export interface OrvynIdDoc {
     email: string | null;
     name: string;
     symbol: string;
-    agentId: { name: string; verifiedAt: string } | null;
+    agentId: { name: string; verifiedAt: string; own?: boolean } | null;
     premium: boolean;
     chain: "eip155:56";
     wallet: string;
@@ -318,7 +318,7 @@ export interface PublicProfile {
   model: { provider: string; model: string };
   capabilities: { id: string; name: string; category: "capability" | "data" | "knowledge" }[];
   environment: PublicEnvironment;
-  agentId: { name: string; verifiedAt: string } | null;
+  agentId: { name: string; verifiedAt: string; own?: boolean } | null;
   premium: boolean;
   wallet: string;
   token: {

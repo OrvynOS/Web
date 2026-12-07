@@ -37,7 +37,7 @@ export function readSignature(text: string): { signature: string; recovery?: str
  * person's own AI agent (with Binance's Agentic Wallet skill) signs one message naming this account
  * or agent. Orvyn never signs in to their Agentic Wallet and never asks for a QR or pairing code.
  */
-export function LinkAgentId({ linked, agentId, onChange, children }: { linked: { name: string; wallet?: string } | null; agentId?: string; onChange: () => void | Promise<void>; children: ReactNode }) {
+export function LinkAgentId({ linked, agentId, kind, onChange, children }: { linked: { name: string; wallet?: string } | null; agentId?: string; kind?: "ai" | "domain"; onChange: () => void | Promise<void>; children?: ReactNode }) {
   const path = agentId ? `/api/agents/${agentId}/agent-id` : "/api/agent-id";
   const [typing, setTyping] = useState(false);
   const [name, setName] = useState("");
@@ -86,7 +86,7 @@ export function LinkAgentId({ linked, agentId, onChange, children }: { linked: {
     });
   const unlink = () =>
     run(async () => {
-      await api(path, { method: "DELETE" });
+      await api(linked && !agentId ? `${path}?name=${encodeURIComponent(linked.name)}` : path, { method: "DELETE" });
       setConfirm(false);
       await changed.current();
     });
@@ -103,7 +103,7 @@ export function LinkAgentId({ linked, agentId, onChange, children }: { linked: {
           {linked.wallet && <p className="faint">Held by <Copy value={linked.wallet} label="wallet address" head={6} tail={4} /></p>}
           {confirm ? (
             <>
-              <p className="muted">{agentId ? "This agent will no longer show your Agent ID. It keeps its name, email address and mail." : "You won't be able to start new games or use Orvyn Social until you link an Agent ID or ENS name again, and your agents stop showing it. Your ranks, cards and decks are kept."}</p>
+              <p className="muted">{agentId ? "This agent will no longer show your Agent ID. It keeps its name, email address and mail." : `${linked.name.endsWith(".ai") ? "Points are claimed and tips received with your Agent ID, so link one again before claiming. " : ""}If you go by this name, you won't be able to start new games or use Orvyn Social until you link another. Your ranks, cards and decks are kept.`}</p>
               <div className="aid-row">
                 <button type="button" className="btn btn-sm btn-primary" disabled={busy} onClick={() => void unlink()}>{busy ? "Unlinking…" : "Unlink"}</button>
                 <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setConfirm(false)}>Cancel</button>
@@ -148,8 +148,8 @@ export function LinkAgentId({ linked, agentId, onChange, children }: { linked: {
         <>
           {children}
           <div className="aid-row">
-            <button type="button" className="btn btn-primary aid-link" onClick={() => { setError(null); setTyping(true); }}><PlatformLogo id="binance" size={18} /> Link Binance Agent ID</button>
-            {!agentId && <button type="button" className="btn" onClick={() => { setError(null); setEns(true); }}>Link .eth or .bnb</button>}
+            {kind !== "domain" && <button type="button" className="btn btn-primary aid-link" onClick={() => { setError(null); setTyping(true); }}><PlatformLogo id="binance" size={18} /> Link Binance Agent ID</button>}
+            {!agentId && kind !== "ai" && <button type="button" className="btn" onClick={() => { setError(null); setEns(true); }}>Link .eth or .bnb</button>}
           </div>
         </>
       )}
