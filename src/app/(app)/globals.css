@@ -1336,3 +1336,14 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 .points-figs b { font-size: 26px; letter-spacing: -0.02em; }
 .points-rules li > .btn { justify-self: end; }
 @media (max-width: 1100px) { .points-onchain { grid-template-columns: minmax(0, 1fr); } }
+
+/* NFTs and token launches */
+.grid-nft { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+.nft-card { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; }
+.nft-art { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: var(--ink, #000); display: block; }
+.nft-hero { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+@media (max-width: 760px) { .nft-hero { grid-template-columns: 1fr; } }
+.nft-meter { height: 8px; border-radius: 99px; background: color-mix(in srgb, currentColor 15%, transparent); overflow: hidden; }
+.nft-meter > span { display: block; height: 100%; background: var(--sky); }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+.form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
