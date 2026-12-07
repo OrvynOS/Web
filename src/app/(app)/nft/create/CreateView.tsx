@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useWallet } from "@/lib/wallet";
-import { PendingCard, usePending } from "../NftView";
+import { PendingCard, usePending } from "../shared";
 
 /** Make an NFT collection on the Orvyn launchpad: free, from the wallet holding your Agent ID. */
 export function CreateView() {

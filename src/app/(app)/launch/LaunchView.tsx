@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/inference";
 import { useWallet } from "@/lib/wallet";
-import { PendingCard, short, usePending } from "../nft/NftView";
+import { PendingCard, short, usePending } from "../nft/shared";
 
 interface Status {
   address: string | null;

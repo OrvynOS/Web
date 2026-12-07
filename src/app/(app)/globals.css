@@ -1337,13 +1337,44 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 .points-rules li > .btn { justify-self: end; }
 @media (max-width: 1100px) { .points-onchain { grid-template-columns: minmax(0, 1fr); } }
 
-/* NFTs and token launches */
-.grid-nft { grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
-.nft-card { display: flex; flex-direction: column; gap: 8px; color: inherit; text-decoration: none; }
-.nft-art { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: var(--ink, #000); display: block; }
-.nft-hero { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: var(--gap); align-items: start; }
-@media (max-width: 760px) { .nft-hero { grid-template-columns: 1fr; } }
+/* NFTs and token launches: Orvyn's design, with the art on black like a gallery */
+.grid-nft { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); }
+.nft-art { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #000; border-radius: 12px; }
+.nft-art-empty { background: #000; }
+.nft-tile { position: relative; display: flex; flex-direction: column; background: var(--surface-1); border-radius: 16px; overflow: hidden; min-width: 0; transition: transform .15s ease; }
+.nft-tile:hover { transform: translateY(-2px); }
+.nft-tile.selected { box-shadow: 0 0 0 2px var(--sky); }
+.nft-tile-link { display: flex; flex-direction: column; color: inherit; text-decoration: none; min-width: 0; }
+.nft-tile .nft-art { border-radius: 0; }
+.nft-tile-body { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px 12px; min-width: 0; }
+.nft-tile-body b, .nft-tile-body .faint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nft-price { font-weight: 650; font-variant-numeric: tabular-nums; }
+.nft-check { position: absolute; top: 8px; left: 8px; width: 28px; height: 28px; border-radius: 999px; border: 0; background: rgba(0, 0, 0, .6); color: #fff; font-weight: 700; cursor: pointer; }
+.nft-tile.selected .nft-check { background: var(--sky); color: var(--on-sky); }
+.nft-banner { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 20px; align-items: center; background: #000; color: #fff; border-radius: 20px; padding: 20px; }
+.nft-banner a { color: #fff; }
+.nft-banner .faint, .nft-banner .eyebrow, .nft-banner p { color: rgba(255, 255, 255, .72); }
+.nft-banner-title { margin: 4px 0; font-size: 30px; letter-spacing: -0.03em; color: #fff; }
+.nft-banner .stat { background: rgba(255, 255, 255, .08); }
+.nft-banner .stat .label { color: rgba(255, 255, 255, .6); }
+.nft-banner .chip { background: rgba(255, 255, 255, .1); color: #fff; }
+.nft-banner input { background: rgba(255, 255, 255, .1); color: #fff; }
+.nft-banner .nft-meter { background: rgba(255, 255, 255, .15); }
+.nft-stats { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 .nft-meter { height: 8px; border-radius: 99px; background: color-mix(in srgb, currentColor 15%, transparent); overflow: hidden; }
 .nft-meter > span { display: block; height: 100%; background: var(--sky); }
+.nft-table .nft-row-name { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.nft-table .nft-row-name .nft-art { width: 40px; height: 40px; border-radius: 10px; flex: none; }
+.nft-table .nft-row-name span { display: flex; align-items: center; gap: 8px; }
+.nft-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
+.nft-item-art { background: #000; border-radius: 20px; padding: 16px; position: sticky; top: 12px; }
+.nft-traits { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.nft-sweepbar { position: sticky; bottom: 12px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 8px 8px 8px 16px; border-radius: 999px; background: var(--inverse); color: var(--on-inverse); }
+.nft-sweepbar input { background: color-mix(in srgb, var(--on-inverse) 12%, transparent); color: inherit; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; }
 .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+@media (max-width: 860px) {
+  .nft-banner, .nft-item { grid-template-columns: 1fr; }
+  .nft-item-art { position: static; }
+  .nft-sweepbar { border-radius: 16px; }
+}
