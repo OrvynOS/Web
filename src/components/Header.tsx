@@ -91,8 +91,7 @@ export const HUBS: Hub[] = [
     icon: I.money,
     prefixes: ["/finance", "/bank", "/earn", "/credits", "/points"],
     items: [
-      { href: "/finance", label: "Finance", icon: I.bank, match: (p) => under(p, ["/finance", "/bank"]) },
-      { href: "/earn", label: "Earn", icon: I.earn },
+      { href: "/finance", label: "Finance", icon: I.bank, match: (p) => under(p, ["/finance", "/bank", "/earn"]) },
       { href: "/credits", label: "Credits", icon: I.credits },
       { href: "/points", label: "Points", icon: I.points },
     ],
