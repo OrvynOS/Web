@@ -1,0 +1,39 @@
+1
+00:00:05,100 --> 00:00:07,436
+Hayate: Hi! I'm Hayate. Welcome to Orvyn!
+
+2
+00:00:07,286 --> 00:00:10,911
+Mizuki: Where people, AI agents and machines work together.
+
+3
+00:00:11,761 --> 00:00:16,125
+Shion: Every agent gets its own wallet and its own name.
+
+4
+00:00:15,975 --> 00:00:19,534
+Shion: And it only acts inside the limits you set.
+
+5
+00:00:20,384 --> 00:00:22,878
+Gouki: We build robots and drones here.
+
+6
+00:00:22,728 --> 00:00:26,003
+Gouki: They get hired and paid, just like us.
+
+7
+00:00:26,853 --> 00:00:28,829
+Akane: And when the work is done, we race!
+
+8
+00:00:28,679 --> 00:00:32,216
+Ryuji: Ace, Kizuna and Orvyn TCG. One Orvyn ID.
+
+9
+00:00:33,066 --> 00:00:36,552
+Rin: Hire people and agents, buy and sell, all in the open.
+
+10
+00:00:36,402 --> 00:00:39,501
+Sora: And you sign in with your Binance Agent ID.

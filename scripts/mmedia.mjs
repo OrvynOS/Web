@@ -10,6 +10,7 @@
 //   src/mmedia/kit.json         the catalogue: sections, items, formats, sizes, and the post calendar
 // Re-runnable: unchanged files and existing previews are skipped.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -58,13 +59,25 @@ function dims(file) {
 
 // ---------- copying ----------
 let copied = 0;
+// big files that are byte for byte the same (an article video that is also an episode) are kept once
+const seen = new Map();
 function put(srcFile, rel) {
   const out = path.join(PUB, rel);
   const s = fs.statSync(srcFile);
-  if (fs.existsSync(out) && fs.statSync(out).size === s.size) return;
+  if (s.size > 4e6) {
+    const h = createHash("sha256").update(fs.readFileSync(srcFile)).digest("hex");
+    const first = seen.get(h);
+    if (first && first !== rel) {
+      fs.rmSync(out, { force: true });
+      return first;
+    }
+    seen.set(h, rel);
+  }
+  if (fs.existsSync(out) && fs.statSync(out).size === s.size) return rel;
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.copyFileSync(srcFile, out);
   copied++;
+  return rel;
 }
 const url = (rel) =>
   "/mmedia/" + rel.split("/").map(encodeURIComponent).join("/");
@@ -123,6 +136,18 @@ const TOPICS = {
   vyn: "Vyn",
   earn: "Earn",
   commerce: "Agent commerce on BNB Chain",
+  nft: "NFTs",
+  genesis: "Orvyn Genesis",
+  launch: "Token launches",
+  points: "Orvyn Points",
+  "agent-earns": "Your agent earns",
+  "agent-works": "Your agent works",
+  "agent-trades": "Your agent trades",
+  "agent-mail": "Your agent answers email",
+  "agent-pays": "Your agent pays",
+  "agent-posts": "Your agent has a voice",
+  "agent-builds": "Your agent makes things",
+  "agent-id": "Your agent has a name",
 };
 const VARIANT = { portrait: "Portrait", square: "Square", story: "Story" };
 
@@ -145,7 +170,7 @@ const SECTIONS = [
     dir: "03 Posts",
     title: "Posts",
     blurb:
-      "Ten topics, each as portrait (1080×1350), square (1080×1080) and story (1080×1920).",
+      "Twenty-two topics, each as portrait (1080×1350), square (1080×1080) and story (1080×1920): the product, and eight on what an agent does (earns, works, trades, answers email, pays, posts, makes things, has a name).",
   },
   {
     id: "mockups",
@@ -173,6 +198,18 @@ const SECTIONS = [
       "Logo stings, loops, promos and the Arena teaser, with poster frames.",
   },
   {
+    id: "episodes",
+    dir: "11 Episodes",
+    title: "Episodes",
+    blurb: "Our own animated shows: Welcome to Orvyn (the intro) and The Workshop, episode 0, each in 16:9 for YouTube and 9:16 for Shorts, with captions.",
+  },
+  {
+    id: "article",
+    dir: "12 X Article",
+    title: "X article",
+    blurb: "The article introducing Orvyn: ARTICLE.md has the text, where each picture and video goes, and a post to share it. Cover (5:2), seven graphics and five videos.",
+  },
+  {
     id: "fun",
     dir: "08 Stickers & Fun",
     title: "Stickers & fun",
@@ -184,7 +221,7 @@ const FORMAT_ORDER = ["svg", "png", "jpg", "avif", "mp4", "gif", "vtt", "srt"];
 
 function filesIn(dir) {
   return fs.existsSync(dir)
-    ? fs.readdirSync(dir).filter((f) => fs.statSync(path.join(dir, f)).isFile())
+    ? fs.readdirSync(dir).filter((f) => fs.statSync(path.join(dir, f)).isFile() && !f.endsWith(".wav"))
     : [];
 }
 
@@ -193,14 +230,15 @@ function buildSection(sec) {
   const subdirs = [""].concat(
     fs
       .readdirSync(path.join(SRC, sec.dir))
-      .filter((d) => fs.statSync(path.join(SRC, sec.dir, d)).isDirectory()),
+      // rig-check: the episode engine's test frames, not for the team
+      .filter((d) => fs.statSync(path.join(SRC, sec.dir, d)).isDirectory() && d !== "rig-check"),
   );
   for (const sub of subdirs) {
     for (const f of filesIn(path.join(SRC, sec.dir, sub))) {
       const ext = path.extname(f).slice(1).toLowerCase();
       let base = f.slice(0, -(ext.length + 1));
       const rel = [sec.id, sub, f].filter(Boolean).join("/");
-      put(path.join(SRC, sec.dir, sub, f), rel);
+      const at = put(path.join(SRC, sec.dir, sub, f), rel);
       let role = "file";
       if (
         base.endsWith(".srt") ||
@@ -211,7 +249,7 @@ function buildSection(sec) {
         base = base.replace(/\.(srt|vtt)$/, "");
         role = "captions";
       }
-      if (sec.id === "motion" && base.endsWith("-poster")) {
+      if ((sec.id === "motion" || sec.id === "episodes") && base.endsWith("-poster")) {
         base = base.slice(0, -7);
         role = "poster";
       }
@@ -245,7 +283,7 @@ function buildSection(sec) {
       const it = items.get(key);
       const entry = {
         fmt: ext,
-        url: url(rel),
+        url: url(at),
         bytes: fs.statSync(path.join(SRC, sec.dir, sub, f)).size,
         variant,
       };
