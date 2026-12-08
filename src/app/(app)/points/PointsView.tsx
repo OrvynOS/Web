@@ -188,7 +188,7 @@ export function PointsView() {
           </div>
           <button className="btn btn-primary" onClick={() => signIn().catch(() => undefined)} disabled={busy}>{busy ? "Signing in…" : "Sign in to earn"}</button>
         </div>
-        <div className="points-grid">
+        <div className="points-grid points-public">
           <section className="card">
             <h2>Quests</h2>
             {!publicRules ? <p className="faint">Loading…</p> : <Quests rules={publicRules} />}

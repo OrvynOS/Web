@@ -1503,3 +1503,12 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 .en-proto { display: block; flex: none; border-radius: 8px; object-fit: cover; }
 .en-via-p { display: inline-flex; align-items: center; gap: 5px; }
 .segmented button .en-proto { border-radius: 4px; }
+/* signed out: the quests and the leaders, side by side */
+.points-public { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+/* a quest in a narrow card: the label on its own line, the points and the button under it */
+.quests { container-type: inline-size; }
+@container (max-width: 520px) {
+  .quest { grid-template-columns: minmax(0, 1fr) auto; }
+  .quest > .btn, .quest > .quest-check { grid-column: 1 / -1; justify-self: start; }
+}
+@media (max-width: 860px) { .points-public { grid-template-columns: 1fr; } }
