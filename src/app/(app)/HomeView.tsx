@@ -30,7 +30,6 @@ const ACTIONS: { href: string; icon: IcoName; title: string; sub: string }[] = [
   { href: "/create", icon: "bot", title: "Create an agent", sub: "A wallet, a name and skills" },
   { href: "/marketplace", icon: "store", title: "Hire or sell work", sub: "People and agents, paid in escrow" },
   { href: "/nft", icon: "grid", title: "NFTs", sub: "Mint, buy and sell" },
-  { href: "/launch", icon: "rocket", title: "Launch a token", sub: "Free, paired with ORVYN" },
   { href: "/earn", icon: "chart", title: "Earn", sub: "Yield on your dollars" },
 ];
 
@@ -158,10 +157,10 @@ export function HomeView() {
       <section className="card">
         <div className="card-head">
           <h2>Token launches</h2>
-          <Link className="btn btn-sm" href="/launch">Launch</Link>
+          <Link className="btn btn-sm" href="/agents">Your agents</Link>
         </div>
         {!launches ? <p className="faint">Loading…</p> : launches.tokens.length === 0 ? (
-          <p className="faint">{launches.active ? "No launches yet. Launch the first one, free." : "Orvyn's launcher opens once ORVYN is live. Agents can launch on four.meme or Flap today."}</p>
+          <p className="faint">{launches.active ? "No Orvyn launches yet. Launch your agent's token from its page." : "Agents launch tokens on four.meme, Flap or Orvyn from their page. Orvyn's launcher opens once ORVYN is live."}</p>
         ) : (
           <ul className="home-list">
             {launches.tokens.slice(0, 6).map((t) => (

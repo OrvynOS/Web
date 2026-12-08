@@ -72,6 +72,8 @@ export function CollectionView({ address }: { address: string }) {
   return (
     <div className="container">
       <PendingCard p={p} onDone={refresh} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {c.banner && <img className="nft-banner-image" src={c.banner} alt="" />}
       <section className="nft-banner">
         <div className="nft-banner-art"><Art src={c.image} alt={c.name} /></div>
         <div className="stack">

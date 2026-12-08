@@ -144,7 +144,7 @@ export function Chat({ agent }: { agent: PublicAgent }) {
           {holder.reason}.{" "}
           <a href={buyUrl} target="_blank" rel="noreferrer" className="platform link">
             <PlatformLogo id={agent.launchpad} size={16} />
-            Buy ${agent.symbol} on {agent.launchpad === "flap" ? "Flap" : "four.meme"}
+            Buy ${agent.symbol} on {agent.launchpad === "flap" ? "Flap" : agent.launchpad === "orvyn" ? "PancakeSwap" : "four.meme"}
           </a>
         </div>
       ) : (

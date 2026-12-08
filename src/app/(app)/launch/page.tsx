@@ -1,7 +1,6 @@
-import { LaunchView } from "./LaunchView";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Launch a token" };
-
+// Tokens launch from an agent's page (four.meme, Flap or Orvyn), not from a page of their own.
 export default function LaunchPage() {
-  return <LaunchView />;
+  redirect("/agents");
 }

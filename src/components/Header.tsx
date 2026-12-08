@@ -76,12 +76,11 @@ export const HUBS: Hub[] = [
     label: "Trade",
     href: "/marketplace",
     icon: I.trade,
-    prefixes: ["/marketplace", "/hires", "/nft", "/launch"],
+    prefixes: ["/marketplace", "/hires", "/nft"],
     items: [
       { href: "/marketplace", label: "Marketplace", icon: I.hire },
       { href: "/hires", label: "My deals", icon: I.jobs },
       { href: "/nft", label: "NFTs", icon: I.nft },
-      { href: "/launch", label: "Launch a token", icon: I.launch },
     ],
   },
   {

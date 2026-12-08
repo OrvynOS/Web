@@ -23,6 +23,7 @@ import { RichText } from "@/components/RichText";
 import { Copy } from "@/components/Copy";
 import { DEFAULT_TAX, TaxFields, taxError, type TaxValue } from "../../create/TaxFields";
 import { PlatformLogo } from "@/components/PlatformLogo";
+import { AgentCall, type AgentCallData } from "@/components/AgentCall";
 import type { PublicAgent } from "@/lib/api-types";
 import { Ico, TitleIcon, type IcoName } from "@/components/Ico";
 import { CapabilityMark } from "@/components/capabilities/CapabilityCard";
@@ -60,7 +61,7 @@ interface Details {
   } | null;
 }
 
-const VENUES: Record<string, string> = { pancakeswap: "PancakeSwap", fourmeme: "four.meme", flap: "Flap", aster: "Aster", opinion: "Opinion" };
+const VENUES: Record<string, string> = { pancakeswap: "PancakeSwap", fourmeme: "four.meme", flap: "Flap", orvyn: "Orvyn", aster: "Aster", opinion: "Opinion" };
 
 function tradeSymbol(t: Details["trades"][number]) {
   return /^0x[0-9a-fA-F]{40}$/.test(t.symbol) ? short(t.symbol, 6, 4) : t.symbol;
@@ -171,12 +172,12 @@ export function AgentView({ id }: { id: string }) {
         </div>
       </section>
 
-      {(agent.status === "awaiting_funds" || agent.status === "launching" || agent.status === "failed" || (agent.status === "live" && !agent.tokenAddress && agent.launchpad !== "none")) && (
+      {(agent.status === "awaiting_funds" || agent.status === "launching" || agent.status === "failed" || (agent.status === "live" && !agent.tokenAddress && agent.launchpad !== "none" && agent.launchpad !== "orvyn")) && (
         <div style={{ marginBottom: 12 }}>
           <FundPanel agent={agent} funding={data.funding} onChange={refresh} />
         </div>
       )}
-      {isOwner && agent.status === "live" && !agent.tokenAddress && agent.launchpad === "none" && (
+      {isOwner && agent.status === "live" && !agent.tokenAddress && (agent.launchpad === "none" || agent.launchpad === "orvyn") && (
         <div style={{ marginBottom: 12 }}>
           <LaunchLaterPanel agent={agent} onChange={refresh} />
         </div>
@@ -229,7 +230,7 @@ export function AgentView({ id }: { id: string }) {
               <section className="card ag-token" aria-label={`${agent.symbol} token`}>
                 <div className="card-head" style={{ marginBottom: 6 }}>
                   <span className="ag-label platform">
-                    <PlatformLogo id={token.graduated ? "pancakeswap" : agent.launchpad} size={22} />${agent.symbol} · {token.graduated ? "PancakeSwap" : agent.launchpad === "flap" ? "Flap" : "four.meme"}
+                    <PlatformLogo id={token.graduated ? "pancakeswap" : agent.launchpad} size={22} />${agent.symbol} · {token.graduated ? "PancakeSwap" : agent.launchpad === "flap" ? "Flap" : agent.launchpad === "orvyn" ? "Orvyn" : "four.meme"}
                   </span>
                   {change != null && (
                     <span className={`badge ${change >= 0 ? "live" : "failed"}`}>
@@ -537,7 +538,7 @@ function FundPanel({ agent, funding, onChange }: { agent: PublicAgent; funding: 
   const [message, setMessage] = useState<string | null>(null);
 
   const missing = funding ? Math.max(0, funding.required - funding.balance) : 0;
-  const venue = agent.launchpad === "flap" ? "Flap" : "four.meme";
+  const venue = agent.launchpad === "flap" ? "Flap" : agent.launchpad === "orvyn" ? "Orvyn" : "four.meme";
 
   async function fund() {
     if (!funding) return;
@@ -589,15 +590,35 @@ function FundPanel({ agent, funding, onChange }: { agent: PublicAgent; funding: 
   );
 }
 
-/** For agents created without a token: the owner can launch one later (four.meme or Flap). */
+type Pad = "fourmeme" | "flap" | "orvyn";
+
+/**
+ * For agents without a token: the owner launches one, on four.meme or Flap (from the agent's own
+ * wallet, a tax token) or on Orvyn (from the owner's Agentic Wallet, which holds their Agent ID; the
+ * agent is the creator and earns 80% of the pool's trading fees).
+ */
 function LaunchLaterPanel({ agent, onChange }: { agent: PublicAgent; onChange: () => void }) {
-  const [launchpad, setLaunchpad] = useState<"fourmeme" | "flap">("fourmeme");
+  const [launchpad, setLaunchpad] = useState<Pad>(agent.launchpad === "orvyn" ? "orvyn" : "fourmeme");
+  const [call, setCall] = useState<AgentCallData | null>(null);
+  const [launcherOn, setLauncherOn] = useState(false);
+  useEffect(() => {
+    fetch("/api/launch").then((r) => r.json()).then((v: { active?: boolean }) => setLauncherOn(!!v.active)).catch(() => undefined);
+  }, []);
   const [tax, setTax] = useState<TaxValue>(DEFAULT_TAX);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
 
   async function request() {
+    if (launchpad === "orvyn") {
+      setBusy(true);
+      const res = await fetch(`/api/agents/${agent.id}/launch`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ launchpad }) });
+      const body = await res.json().catch(() => ({}));
+      setBusy(false);
+      if (res.ok) setCall(body as AgentCallData);
+      else setMessage(body.error);
+      return;
+    }
     const problem = taxError(tax);
     if (problem) return setMessage(problem);
     setBusy(true);
@@ -614,7 +635,7 @@ function LaunchLaterPanel({ agent, onChange }: { agent: PublicAgent; onChange: (
         <TitleIcon n="rocket" />
         <div className="launch-row-text">
           <b>No token yet</b>
-          <span className="faint">Optional: a tax token on <span className="platform"><PlatformLogo id="fourmeme" size={14} />four.meme</span> or <span className="platform"><PlatformLogo id="flap" size={14} />Flap</span>, whose tax becomes ${agent.symbol}&apos;s income.</span>
+          <span className="faint">Optional: a token on <span className="platform"><PlatformLogo id="fourmeme" size={14} />four.meme</span>, <span className="platform"><PlatformLogo id="flap" size={14} />Flap</span> or <span className="platform"><PlatformLogo id="orvyn" size={14} />Orvyn</span>, whose tax or trading fees become ${agent.symbol}&apos;s income.</span>
         </div>
         <button type="button" className="btn btn-sm" onClick={() => setOpen(true)}>
           Launch a token
@@ -630,17 +651,27 @@ function LaunchLaterPanel({ agent, onChange }: { agent: PublicAgent; onChange: (
           Not now
         </button>
       </div>
-      <p className="muted" style={{ marginTop: 0 }}>
-        Launched from the agent&apos;s own wallet. Its tax becomes the agent&apos;s income and is fixed once launched. The agent stays online while it launches.
-      </p>
       <div className="field">
         <label htmlFor="later-launchpad">Launchpad</label>
-        <select id="later-launchpad" value={launchpad} onChange={(e) => setLaunchpad(e.target.value as "fourmeme" | "flap")}>
+        <select id="later-launchpad" value={launchpad} onChange={(e) => { setLaunchpad(e.target.value as Pad); setCall(null); setMessage(null); }}>
           <option value="fourmeme">four.meme</option>
           <option value="flap">Flap</option>
+          <option value="orvyn" disabled={!launcherOn}>Orvyn{launcherOn ? "" : " (opens once ORVYN is live)"}</option>
         </select>
       </div>
-      <TaxFields value={tax} onChange={setTax} />
+      {launchpad === "orvyn" ? (
+        <p className="muted" style={{ marginTop: 0 }}>
+          Paired with ORVYN on PancakeSwap, starting at a $3,000 market cap with all 1,000,000,000 tokens in the pool and the liquidity locked for good. No tax: {agent.name} is the token&apos;s creator and earns 80% of its trading fees. Orvyn&apos;s launcher needs a Binance Agent ID, so your Agentic Wallet launches it. Free, only gas.
+        </p>
+      ) : (
+        <>
+          <p className="muted" style={{ marginTop: 0 }}>
+            Launched from the agent&apos;s own wallet. Its tax becomes the agent&apos;s income and is fixed once launched. The agent stays online while it launches.
+          </p>
+          <TaxFields value={tax} onChange={setTax} />
+        </>
+      )}
+      {call && <AgentCall call={call} recordPath="/api/launch/tx" onDone={() => { setCall(null); setMessage("Launched. It shows on the agent within a minute."); onChange(); }} />}
       <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
         <button className="btn btn-primary" onClick={() => request().catch((e) => setMessage(String(e?.message ?? e)))} disabled={busy}>
           Launch ${agent.symbol}

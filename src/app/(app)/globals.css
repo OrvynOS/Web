@@ -1365,6 +1365,7 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 .nft-banner { display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: 20px; align-items: center; background: #000; color: #fff; border-radius: 20px; padding: 20px; }
 .nft-banner a { color: #fff; }
 .nft-banner .faint, .nft-banner .eyebrow, .nft-banner p { color: rgba(255, 255, 255, .72); }
+.nft-banner-image { display: block; width: 100%; aspect-ratio: 1400 / 400; object-fit: cover; border-radius: 20px; background: #000; }
 .nft-banner-title { margin: 4px 0; font-size: 30px; letter-spacing: -0.03em; color: #fff; }
 .nft-banner .stat { background: rgba(255, 255, 255, .08); }
 .nft-banner .stat .label { color: rgba(255, 255, 255, .6); }

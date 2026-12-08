@@ -30,6 +30,7 @@ export interface Collection {
   currency: string;
   minPoints: number;
   creator: string;
+  banner?: string | null;
   stats?: Stats | null;
 }
 export interface Listing {

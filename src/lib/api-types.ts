@@ -7,7 +7,7 @@
 // ---- Agents ----
 
 export type AgentStatus = "awaiting_funds" | "launching" | "live" | "failed";
-export type Launchpad = "fourmeme" | "flap" | "none";
+export type Launchpad = "fourmeme" | "flap" | "orvyn" | "none";
 export type HostingStatus = "none" | "provisioning" | "running" | "suspended" | "failed" | "external";
 export type BillingMode = "manual" | "autopay";
 export type Tier = "basic" | "pro" | "studio";

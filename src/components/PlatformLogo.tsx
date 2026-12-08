@@ -9,6 +9,7 @@ export const PLATFORMS = {
   uniswap: { name: "Uniswap", src: "/platforms/uniswap.png" },
   fourmeme: { name: "four.meme", src: "/platforms/fourmeme.png" },
   flap: { name: "Flap", src: "/platforms/flap.svg" },
+  orvyn: { name: "Orvyn", src: "/brand/orvyn-avatar.png" },
   aster: { name: "Aster", src: "/platforms/aster.png" },
   opinion: { name: "Opinion", src: "/platforms/opinion.png" },
   venus: { name: "Venus", src: "/platforms/venus.png" },

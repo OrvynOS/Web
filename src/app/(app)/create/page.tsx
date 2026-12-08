@@ -29,7 +29,9 @@ const STEPS = [
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 
-type Launchpad = "fourmeme" | "flap" | "none";
+type Launchpad = "fourmeme" | "flap" | "orvyn" | "none";
+/** four.meme and Flap tax tokens launch from the agent's wallet; Orvyn's from your Agentic Wallet. */
+const taxed = (lp: Launchpad) => lp === "fourmeme" || lp === "flap";
 
 interface Draft {
   template: string | null;
@@ -109,6 +111,10 @@ function readDraft(): Draft | null {
 const isUrl = (v: string) => !v || /^https?:\/\/\S+\.\S+/.test(v);
 
 export default function CreateAgent() {
+  const [launcherOn, setLauncherOn] = useState(false);
+  useEffect(() => {
+    fetch("/api/launch").then((r) => r.json()).then((v: { active?: boolean }) => setLauncherOn(!!v.active)).catch(() => undefined);
+  }, []);
   const router = useRouter();
   const { accountId, signIn, busy } = useWallet();
   const [d, setD] = useState<Draft>(EMPTY);
@@ -218,7 +224,7 @@ export default function CreateAgent() {
         if (![d.website, d.twitter, d.telegram].every(isUrl)) return "Links must start with https://";
         return null;
       case "token":
-        return d.launchpad === "none" ? null : taxError(d.tax);
+        return taxed(d.launchpad) ? taxError(d.tax) : null;
       case "brain":
         return ai ? null : "Choose the agent's brain: Orvyn AI, or verify your own key.";
       case "behaviour":
@@ -265,7 +271,7 @@ export default function CreateAgent() {
           capabilities: d.choices,
           minHoldingTokens: d.minHolding,
           chatMessagesPerHour: d.chatPerHour,
-          tax: d.launchpad === "none" ? null : d.tax,
+          tax: taxed(d.launchpad) ? d.tax : null,
           launchpad: d.launchpad,
           ai,
         }),
@@ -288,7 +294,8 @@ export default function CreateAgent() {
   const turnedOff = abilities.filter((c) => !c.on && starts(c.id) !== "asks").map((c) => nameOf(c.id));
   const turnedOn = d.choices.filter((c) => c.on && (starts(c.id) ?? "asks") === "asks").map((c) => nameOf(c.id));
   const abilitySummary = `${turnedOff.length ? `Everything except ${turnedOff.join(", ")}` : "Everything"}. ${turnedOn.length ? `Works on its own: ${turnedOn.join(", ")}.` : "Nothing works on its own."} Copilot starts off.${feeShare > 0 ? ` ${feeShare}% of token income is set aside for budgets.` : ""}`;
-  const launchCost = d.launchpad === "none" ? "Nothing" : d.launchpad === "flap" ? "About 0.02 BNB (gas and reserve)" : "About 0.03 BNB";
+  const launchCost = !taxed(d.launchpad) ? "Nothing" : d.launchpad === "flap" ? "About 0.02 BNB (gas and reserve)" : "About 0.03 BNB";
+  const venue = d.launchpad === "flap" ? "Flap" : d.launchpad === "orvyn" ? "Orvyn" : "four.meme";
   const meta = STEPS[index];
 
   return (
@@ -467,10 +474,11 @@ export default function CreateAgent() {
                     [
                       ["fourmeme", "four.meme", "A tax token with a small launch fee. The best-known BNB launchpad.", "About 0.03 BNB"],
                       ["flap", "Flap", "The same tax on buys and sells for a year, at an address ending in 7777. No launch fee.", "About 0.02 BNB"],
+                      ["orvyn", "Orvyn", launcherOn ? "Paired with ORVYN on PancakeSwap from a $3,000 market cap, liquidity locked for good. 80% of trading fees go to the agent. You launch it from your Agentic Wallet." : "Paired with ORVYN on PancakeSwap, 80% of trading fees to the agent. Opens once ORVYN is live.", "Free (gas)"],
                       ["none", "No token yet", "Earn from jobs, x402 and payments instead. Launch a token later from its page.", "Free"],
                     ] as const
                   ).map(([id, title, text, cost]) => (
-                    <button key={id} type="button" role="radio" aria-checked={d.launchpad === id} className={`cw-option${d.launchpad === id ? " on" : ""}`} onClick={() => set("launchpad", id)}>
+                    <button key={id} type="button" role="radio" aria-checked={d.launchpad === id} className={`cw-option${d.launchpad === id ? " on" : ""}`} disabled={id === "orvyn" && !launcherOn} onClick={() => set("launchpad", id)}>
                       <span className="cw-option-head">
                         {id === "none" ? (
                           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -487,7 +495,12 @@ export default function CreateAgent() {
                     </button>
                   ))}
                 </div>
-                {d.launchpad !== "none" && (
+                {d.launchpad === "orvyn" && (
+                  <p className="faint" style={{ margin: 0 }}>
+                    Orvyn tokens have no tax. 1,000,000,000 supply, all in the pool; the agent earns 80% of the pool&apos;s trading fees. Orvyn&apos;s launcher needs a Binance Agent ID, so once the agent is live you launch it from its page with your Agentic Wallet.
+                  </p>
+                )}
+                {taxed(d.launchpad) && (
                   <>
                     <p className="faint" style={{ margin: 0 }}>
                       The tax is written into the token at launch and can never change. The agent&apos;s share is its income.
@@ -583,7 +596,7 @@ export default function CreateAgent() {
                     [
                       ["identity", "Agent", `${d.name || "?"} · $${d.symbol || "?"}`],
                       ["identity", "Public page", d.handle ? `${d.handle}.${ROOT}` : "Made from the ticker"],
-                      ["token", "Token", d.launchpad === "none" ? "No token yet" : `${d.launchpad === "flap" ? "Flap" : "four.meme"} · ${d.tax.feeRate}% tax, ${(d.tax.feeRate * d.tax.recipientRate) / 100}% to the agent`],
+                      ["token", "Token", d.launchpad === "none" ? "No token yet" : d.launchpad === "orvyn" ? "Orvyn · no tax, 80% of trading fees to the agent" : `${venue} · ${d.tax.feeRate}% tax, ${(d.tax.feeRate * d.tax.recipientRate) / 100}% to the agent`],
                       ["brain", "Brain", ai ? `${ai.provider === "orvyn" ? "Orvyn AI" : ai.provider} · ${ai.model}` : "Not chosen"],
                       ["behaviour", "Hosting", d.billingMode === "autopay" ? "The agent pays itself" : "You pay monthly · from $20, paid before it starts"],
                       ["capabilities", "Capabilities", abilitySummary],
@@ -605,11 +618,16 @@ export default function CreateAgent() {
                       <b>Its wallet is created</b> on BNB Chain. You own the agent.
                     </li>
                     <li>
-                      <b>You fund it</b> with a little BNB. {d.launchpad === "none" ? "Enough for gas." : `${launchCost} to launch its token.`}
+                      <b>You fund it</b> with a little BNB. {taxed(d.launchpad) ? `${launchCost} to launch its token.` : "Enough for gas."}
                     </li>
-                    {d.launchpad !== "none" && (
+                    {taxed(d.launchpad) && (
                       <li>
-                        <b>Its token launches</b> on {d.launchpad === "flap" ? "Flap" : "four.meme"}, and the tax starts paying the agent.
+                        <b>Its token launches</b> on {venue}, and the tax starts paying the agent.
+                      </li>
+                    )}
+                    {d.launchpad === "orvyn" && (
+                      <li>
+                        <b>You launch its token</b> on Orvyn from the agent&apos;s page, with your Agentic Wallet. Its trading fees pay the agent.
                       </li>
                     )}
                     <li>

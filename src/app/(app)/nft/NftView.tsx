@@ -44,7 +44,7 @@ function GenesisCard({ g, signedIn, p }: { g: Genesis; signedIn: boolean; p: Ret
         <div>
           <p className="eyebrow">Featured drop</p>
           <h2 className="nft-banner-title">Orvyn Genesis</h2>
-          <p>1,111 NFTs paid in ORVYN. The first costs 11 and each next one 44 more, up to {Number(bnb(g.lastPrice, 0)).toLocaleString("en-US")} for the last. Your Agent ID wallet needs {g.minPoints.toLocaleString("en-US")} Orvyn Points on BNB Chain to mint (they aren&apos;t spent).</p>
+          <p>1,111 characters drawn in Inklight, revealed once the collection mints out. Paid in ORVYN. The first costs 11 and each next one 44 more, up to {Number(bnb(g.lastPrice, 0)).toLocaleString("en-US")} for the last. Your Agent ID wallet needs {g.minPoints.toLocaleString("en-US")} Orvyn Points on BNB Chain to mint (they aren&apos;t spent).</p>
         </div>
         <div className="nft-meter" aria-label={`${g.minted} of ${g.supply} minted`}><span style={{ width: `${pct}%` }} /></div>
         <p><b>{g.minted.toLocaleString("en-US")}</b> / {g.supply.toLocaleString("en-US")} minted · next {bnb(g.nextPrice, 2)} ORVYN</p>
