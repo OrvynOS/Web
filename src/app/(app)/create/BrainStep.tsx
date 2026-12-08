@@ -128,7 +128,7 @@ export function BrainStep({ value, onChange, agentName }: { value: AiChoice | nu
             </p>
           ) : (
             <button type="button" className="btn btn-primary" onClick={useOrvyn} disabled={busy || !model} style={{ alignSelf: "flex-start" }}>
-              {busy ? "Setting up…" : accountId ? "Use Orvyn AI" : "Connect wallet and use Orvyn AI"}
+              {busy ? "Setting up…" : accountId ? "Use Orvyn AI" : "Sign in and use Orvyn AI"}
             </button>
           )}
           {balance !== null && (

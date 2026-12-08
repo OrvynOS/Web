@@ -165,7 +165,7 @@ export function Subscription({ agent, onChange }: { agent: PublicAgent; onChange
           </button>
         ) : (
           <button className="btn btn-primary" onClick={() => signIn().catch(() => undefined)}>
-            Connect wallet to pay
+            Sign in to pay
           </button>
         )}
         {config.binancePay && (accountId ? (

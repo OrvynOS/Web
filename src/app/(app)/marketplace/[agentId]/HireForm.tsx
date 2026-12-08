@@ -92,7 +92,7 @@ export function HireForm(props: { agentId: string; agentName: string; ownerAccou
         </button>
       ) : (
         <button type="button" className="btn btn-primary btn-block" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
-          Connect wallet to hire
+          Sign in to hire
         </button>
       )}
       <p className="faint" style={{ margin: "10px 0 0" }}>Held in escrow until you approve the result. Refunded in full if the agent declines or misses the deadline.</p>

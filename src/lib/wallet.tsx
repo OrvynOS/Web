@@ -1,6 +1,7 @@
 "use client";
 
 import { AgentIdSignIn } from "@/components/AgentIdSignIn";
+import { LogoMark } from "@/components/Logo";
 
 /**
  * Who's signed in, and their wallet (BNB Chain, unless a call says otherwise). Two ways in:
@@ -369,15 +370,15 @@ function SignInChooser(props: { busy: boolean; error: string | null; onPrivy: ((
     return () => window.removeEventListener("keydown", onKey);
   }, [props]);
   return (
-    <div className="modal-backdrop" role="presentation" onClick={props.onClose}>
-      <div className="card modal" role="dialog" aria-modal="true" aria-labelledby="signin-title" onClick={(e) => e.stopPropagation()}>
-        <div className="card-head">
-          <h2 id="signin-title">Sign in with your Binance Agent ID</h2>
+    <div className="modal-backdrop signin-backdrop" role="presentation" onClick={props.onClose}>
+      <div className="card modal signin" role="dialog" aria-modal="true" aria-labelledby="signin-title" onClick={(e) => e.stopPropagation()}>
+        <div className="signin-head">
+          <LogoMark size={30} title="Orvyn" />
+          <span className="signin-grab" aria-hidden="true" />
           <button type="button" className="btn icon-btn" onClick={props.onClose} aria-label="Close">
-            ×
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
         </div>
-        <p className="muted" style={{ marginTop: 0 }}>Your Agent ID (name.ai) is your Orvyn account. No Agent ID yet? Claim one in the Binance App, under Agentic Wallet.</p>
         <AgentIdSignIn onSignedIn={props.onAgentId} />
         {props.error && <p className="error" style={{ marginBottom: 0 }}>{props.error}</p>}
       </div>

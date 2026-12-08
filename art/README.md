@@ -24,7 +24,10 @@ FFMPEG=ffmpeg node art/sound.mjs     # the music and the voices
 | `beings.js` | Dragons, foxes, wings, rocks, armour and blades, and a small 3D renderer for machines |
 | `cars.js` | Draws the game's own 3D cars in ink |
 | `kizuna.js`, `tcg.js`, `scenes.js` | The cards, the track skies and pictures, and the key art |
-| `sound.mjs` | The instruments, the four tracks and the voices |
+| `sound.mjs` | The instruments, the four tracks and the voices (importable: `speak()` gives each syllable when it falls, for lip sync) |
+| `limbs.js` | Arms and hands that pose (wave, point, fist, think, shrug, present, chest), for the episodes |
+| `rigs.js` | Drones and robots that move: rotors spin, lights blink, robots turn their heads, wave and walk |
+| `sets.js` | Wide places for the episodes: the workshop, the track, a rooftop, the sky, a studio, a street |
 
 ## The sound
 

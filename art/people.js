@@ -11,8 +11,8 @@ export const FACE = {
   round: [[-116, -150], [-131, -60], [-126, -8], [-131, 44], [-120, 100], [-92, 150], [-50, 184], [-14, 190], [46, 172], [106, 122], [142, 60], [150, -10], [142, -150], [20, -240]],
 };
 export const SKIN = { fair: "#ffe7d9", warm: "#f7d2b5", tan: "#d9a27c", pale: "#fbeeea" };
-const skinShade = (p) => p.skinShade ?? mix(mix(p.skin, "#d4607a", 0.3), "#5a2a4a", 0.16);
-const skinInk = (p) => mix(p.skin, "#2a0f1c", 0.82);
+export const skinShade = (p) => p.skinShade ?? mix(mix(p.skin, "#d4607a", 0.3), "#5a2a4a", 0.16);
+export const skinInk = (p) => mix(p.skin, "#2a0f1c", 0.82);
 
 // ---------- Faces ----------
 
@@ -153,6 +153,10 @@ function features(k, p) {
   const my = male ? 158 : 146;
   const kind = p.mouth ?? "calm";
   const lip = () => k.line([[mx - 8, my + 19], [mx + 11, my + 18]], 2.6, alpha(line, 0.55));
+  if (typeof kind === "object") {
+    talking(k, mx, my, kind, line);
+    return;
+  }
   if (kind === "grin" || kind === "open") {
     const wide = kind === "grin" ? 38 : 24;
     const d = kind === "grin" ? 25 : 26;
@@ -177,6 +181,38 @@ function features(k, p) {
     k.line([[mx - 18, my], [mx, my + 2], [mx + 22, my - 2]], 4.2, line);
     lip();
   }
+}
+
+/**
+ * A mouth that moves, for speech (the episode engine's lip sync). m: { open, wide, round, smile },
+ * each 0..1 (smile -1..1). In three-quarter view the far corner is shorter than the near one.
+ */
+function talking(k, mx, my, m, line) {
+  const open = clamp(m.open ?? 0);
+  const wide = clamp(m.wide ?? 0.5);
+  const round = clamp(m.round ?? 0);
+  const smile = clamp(m.smile ?? 0, -1, 1);
+  const half = (17 + wide * 22) * (1 - round * 0.5);
+  const [lx, rx] = [mx - half * 0.8, mx + half * 1.05];
+  const cy = my - smile * 9 - 4;
+  if (open < 0.07) {
+    // closed: one line, curved by the smile
+    k.line([[lx, cy], [mx, my + 2 + smile * 4], [rx, cy - 3]], 4.4, line);
+    k.line([[mx - 8, my + 19], [mx + 11, my + 18]], 2.6, alpha(line, 0.55));
+    return;
+  }
+  const d = 6 + open * 40;
+  const lift = 3 + round * d * 0.35;
+  const top = [[lx, cy], [mx - half * 0.35, my - lift - 2], [mx + half * 0.4, my - lift - 3], [rx, cy - 3]];
+  const low = [[rx, cy - 3], [mx + half * 0.6, my + d * (0.55 + round * 0.25)], [mx, my + d], [mx - half * 0.5, my + d * (0.5 + round * 0.25)], [lx, cy]];
+  const path = poly([...curve(top, 10), ...curve(low, 12)]);
+  k.fill(path, "#541320");
+  k.clip(path, () => {
+    if (open > 0.3) k.fill(k.ellipse(mx + 2, my + d + 4, half * 0.62, d * 0.5), "#e0626b");
+    if (wide > 0.35 && round < 0.5) k.fill(poly(curve([[lx - 6, cy - 12], [mx, my - lift - 14], [rx + 6, cy - 16], [rx + 4, cy + 2], [mx, my - lift + 5 + open * 3], [lx - 4, cy + 4]], 8)), "#ffffff");
+  });
+  k.line(top.map(([x, y], i) => [x, y - (i === 0 || i === 3 ? 1 : 2)]), 4.4, line);
+  k.line([[mx - 8, my + d + 10], [mx + 10, my + d + 9]], 2.6, alpha(line, 0.45));
 }
 
 // ---------- Hair ----------

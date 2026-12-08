@@ -174,7 +174,7 @@ function AgentRow({ agent: a }: { agent: AgentCardView }) {
         <span className={`badge status ${a.status}`}>{statusLabel(a.status)}</span>
       </span>
       <span className="arow-mobile">
-        {a.status === "live" ? (
+        {a.status === "live" && a.priceUsd != null ? (
           <>
             <span className="num">{priceUsd(a.priceUsd)}</span>
             <span className={`num ${tone}`}>{pct(change)}</span>

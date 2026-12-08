@@ -35,7 +35,7 @@ export default function MyGames() {
         <div className="empty">
           <b>Sign in to see your games</b>
           <button className="btn btn-primary" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
-            Connect wallet
+            Sign in
           </button>
         </div>
       ) : !list ? (

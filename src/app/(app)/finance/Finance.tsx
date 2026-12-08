@@ -17,7 +17,7 @@ const TABS: { id: Tab; label: string }[] = [
   { id: "wallet", label: "Wallet" },
   { id: "earn", label: "Earn" },
   { id: "trading", label: "Trading" },
-  { id: "card", label: "Card and account" },
+  { id: "card", label: "Card" },
 ];
 
 interface Coin {

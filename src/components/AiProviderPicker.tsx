@@ -139,7 +139,7 @@ export function AiProviderPicker({
 
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <button type="button" className="btn" onClick={verify} disabled={checking || (!apiKey.trim() && !canReuseKey)}>
-          {checking ? "Checking…" : models ? "Re-check key" : canReuseKey ? "Load models" : accountId ? "Verify key" : "Connect wallet to verify"}
+          {checking ? "Checking…" : models ? "Re-check key" : canReuseKey ? "Load models" : accountId ? "Verify key" : "Sign in to verify"}
         </button>
         {models && <span className="faint up">Key works · {models.length} models</span>}
       </div>

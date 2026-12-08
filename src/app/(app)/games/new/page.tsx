@@ -42,7 +42,7 @@ export default function NewGame() {
         <div className="empty">
           <b>Sign in to make a game</b>
           <button className="btn btn-primary" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
-            Connect wallet
+            Sign in
           </button>
         </div>
       ) : (

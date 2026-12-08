@@ -660,7 +660,7 @@ export default function CreateAgent() {
               )}
               {step === "review" ? (
                 <button type="button" className="btn btn-primary btn-lg" onClick={create} disabled={submitting || busy}>
-                  {submitting ? (accountId ? "Creating the wallet…" : "Connecting…") : accountId ? "Create agent" : "Connect wallet and create"}
+                  {submitting ? (accountId ? "Creating the wallet…" : "Signing in…") : accountId ? "Create agent" : "Sign in and create"}
                 </button>
               ) : step === "start" ? (
                 d.template && (

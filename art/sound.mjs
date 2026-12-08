@@ -603,11 +603,18 @@ function speak(id, text, moment) {
   }
   const g = 1.5 / peak;
   for (let i = 0; i < n; i++) out[i] = Math.tanh(out[i] * g + (peal[i] ?? 0) * 0.1) * 0.82 * Math.min(1, (n - i) / (SR * 0.05));
+  out.syl = syl;
   return out;
 }
 
 // ---------- Make them ----------
+// (only when run, so the episode engine can import the voices: speak(id, text, moment) returns the
+// samples, with .syl, each syllable when it starts, how long it lasts and its vowel, for lip sync)
 
+export { SR, filter, reverb, rng, saws, speak, syllables, VOICE };
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();
+
+async function main() {
 const { instance } = await WebAssembly.instantiate(fs.readFileSync(path.resolve(HERE, "../public/arena/arena.wasm")), {});
 const w = instance.exports;
 w.arena_catalog();
@@ -621,3 +628,4 @@ for (const [name, write] of Object.entries(MUSIC)) jobs[`music/${name}`] = () =>
 };
 for (const c of catalog.cast) for (const [moment, text] of Object.entries(c.lines)) jobs[`voice/${c.id}/${moment}`] = () => [speak(c.id, text, moment)];
 for (const [name, run] of Object.entries(jobs)) if (!want.length || want.some((x) => name.startsWith(x))) save(name, run());
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { readSignature } from "./LinkAgentId";
 
 interface Start {
@@ -17,6 +17,26 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return data as T;
 }
 
+const Check = () => (
+  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+
+/** Where the person is: 1, their Agent ID; 2, their agent signs. */
+function Steps({ at }: { at: 1 | 2 }) {
+  return (
+    <ol className="signin-steps" aria-label={`Step ${at} of 2`}>
+      <li className={at === 1 ? "on" : "done"}>
+        <span>{at === 1 ? "1" : <Check />}</span>Your Agent ID
+      </li>
+      <li className={at === 2 ? "on" : ""}>
+        <span>2</span>Your agent signs
+      </li>
+    </ol>
+  );
+}
+
 /**
  * Sign in to Orvyn with a Binance Agent ID: the Agentic Wallet that holds it signs one EIP-712
  * message (through the person's own AI agent, with `baw`). No QR code, pairing code or Binance
@@ -27,8 +47,15 @@ export function AgentIdSignIn({ onSignedIn }: { onSignedIn: (accountId: string) 
   const [step, setStep] = useState<Start | null>(null);
   const [pasted, setPasted] = useState("");
   const [copied, setCopied] = useState(false);
+  const [showRequest, setShowRequest] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const pasteRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    (step ? pasteRef : nameRef).current?.focus();
+  }, [step]);
 
   async function run(f: () => Promise<void>) {
     setBusy(true);
@@ -43,12 +70,12 @@ export function AgentIdSignIn({ onSignedIn }: { onSignedIn: (accountId: string) 
   }
   const start = () =>
     run(async () => {
-      const typed = name.trim().toLowerCase();
-      setStep(await post<Start>("/api/auth/agent-id/start", { agentId: typed.endsWith(".ai") ? typed : `${typed}.ai` }));
+      const typed = name.trim().toLowerCase().replace(/\.ai$/, "");
+      setStep(await post<Start>("/api/auth/agent-id/start", { agentId: `${typed}.ai` }));
     });
+  const sig = readSignature(pasted);
   const finish = () =>
     run(async () => {
-      const sig = readSignature(pasted);
       if (!sig || !step) throw new Error("Paste the signature your agent gave you (or its whole answer).");
       const r = await post<{ accountId: string }>("/api/auth/agent-id", { agentId: step.agentId, message: step.message, signature: sig.signature, signatureRecovery: sig.recovery });
       onSignedIn(r.accountId);
@@ -57,36 +84,74 @@ export function AgentIdSignIn({ onSignedIn }: { onSignedIn: (accountId: string) 
   const request = step
     ? `Sign this message with my Binance Agentic Wallet to sign in to Orvyn. It's an EIP-712 signature, not a transaction: nothing moves. Show me what it signs first, then run:\n\n${step.agenticWallet.preview}\n\nthen ${step.agenticWallet.execute}\n\nand give me data.signature and data.signatureRecovery.`
     : "";
+  const copy = () =>
+    void navigator.clipboard.writeText(request).then(
+      () => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      },
+      () => setShowRequest(true),
+    );
 
   if (!step) {
     return (
-      <form className="aid" onSubmit={(e) => { e.preventDefault(); void start(); }}>
-        <div className="aid-row">
-          <input aria-label="Agent ID" placeholder="yourname.ai" autoCapitalize="none" autoComplete="off" spellCheck={false} value={name} onChange={(e) => setName(e.target.value.replace(/\s/g, ""))} />
-          <button type="submit" className="btn" disabled={busy || !name}>{busy ? "Checking…" : "Continue"}</button>
+      <div className="aid signin-body">
+        <Steps at={1} />
+        <div className="signin-title">
+          <h2 id="signin-title">Sign in to Orvyn</h2>
+          <p className="muted">Your Binance Agent ID is your Orvyn account.</p>
         </div>
+        <form className="signin-form" onSubmit={(e) => { e.preventDefault(); void start(); }}>
+          <label className="signin-field">
+            <span className="sr-only">Your Agent ID</span>
+            <input ref={nameRef} aria-label="Agent ID" placeholder="yourname" autoCapitalize="none" autoComplete="username" spellCheck={false} value={name} onChange={(e) => setName(e.target.value.replace(/\s/g, "").replace(/\.ai$/i, ""))} />
+            <span className="signin-suffix" aria-hidden="true">.ai</span>
+          </label>
+          <button type="submit" className="btn btn-primary btn-block signin-go" disabled={busy || !name}>{busy ? "Checking…" : "Continue"}</button>
+        </form>
         {error && <p className="error" role="alert">{error}</p>}
-      </form>
+        <ul className="signin-facts">
+          <li><Check />Free, and nothing moves</li>
+          <li><Check />No QR code or pairing code</li>
+          <li><Check />Your own agent signs, never Orvyn</li>
+        </ul>
+        <p className="faint">No Agent ID yet? Claim one in the Binance App, under <b>Agentic Wallet</b>.</p>
+      </div>
     );
   }
   return (
-    <div className="aid">
-      <ol className="aid-steps">
-        <li>In the Binance App, turn on <b>Developer Mode</b> for your Agentic Wallet (Agentic Wallet, then Settings).</li>
+    <div className="aid signin-body">
+      <Steps at={2} />
+      <div className="signin-title">
+        <h2 id="signin-title">Sign with your agent</h2>
+        <p className="signin-who">
+          <span className="chip">{step.agentId}</span>
+          <button type="button" className="signin-link" onClick={() => { setStep(null); setPasted(""); setError(null); }}>Change</button>
+        </p>
+      </div>
+      <ol className="signin-list">
         <li>
-          Give this to your AI agent that has the Binance Agentic Wallet skill.
-          <span className="aid-row" style={{ marginTop: 8 }}>
-            <button type="button" className="btn btn-sm btn-primary" onClick={() => void navigator.clipboard.writeText(request).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => undefined)}>{copied ? "Copied" : "Copy request"}</button>
-          </span>
+          <b>Turn on Developer Mode</b>
+          <span className="muted">In the Binance App: Agentic Wallet, then Settings.</span>
         </li>
-        <li>Paste the signature it gives you.</li>
+        <li>
+          <b>Send this request to your AI agent</b>
+          <span className="muted">The one with Binance&apos;s Agentic Wallet skill.</span>
+          <span className="signin-actions">
+            <button type="button" className="btn btn-sm btn-primary" onClick={copy}>{copied ? <><Check />Copied</> : "Copy request"}</button>
+            <button type="button" className="btn btn-sm" onClick={() => setShowRequest((v) => !v)} aria-expanded={showRequest}>{showRequest ? "Hide" : "Show"}</button>
+          </span>
+          {showRequest && <pre className="signin-request">{request}</pre>}
+        </li>
+        <li>
+          <b>Paste what it answers</b>
+          <textarea ref={pasteRef} aria-label="Signature" rows={3} placeholder="The signature, or your agent's whole answer" autoComplete="off" spellCheck={false} value={pasted} onChange={(e) => setPasted(e.target.value)} />
+          {pasted.trim() && (sig ? <span className="signin-ok"><Check />Signature found</span> : <span className="error">No signature in that yet. Paste the part that starts with 0x, or the whole answer.</span>)}
+        </li>
       </ol>
-      <form className="aid-row" onSubmit={(e) => { e.preventDefault(); void finish(); }}>
-        <input aria-label="Signature" placeholder="Signature, or your agent's whole answer" autoComplete="off" spellCheck={false} value={pasted} onChange={(e) => setPasted(e.target.value)} />
-        <button type="submit" className="btn btn-primary" disabled={busy || !pasted.trim()}>{busy ? "Signing in…" : "Sign in"}</button>
-      </form>
-      <p className="faint">Free, and nothing moves. Orvyn never asks for a QR code, a pairing code or your Binance sign-in.</p>
+      <button type="button" className="btn btn-primary btn-block signin-go" disabled={busy || !sig} onClick={() => void finish()}>{busy ? "Signing in…" : "Sign in"}</button>
       {error && <p className="error" role="alert">{error}</p>}
+      <p className="faint">An EIP-712 signature, not a transaction: free, and nothing moves.</p>
     </div>
   );
 }

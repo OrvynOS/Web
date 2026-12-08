@@ -28,7 +28,12 @@ export function readSignature(text: string): { signature: string; recovery?: str
     }
   }
   const hex = t.replace(/^0x/i, "");
-  return /^[0-9a-fA-F]{128,}$/.test(hex) ? { signature: t } : null;
+  if (/^[0-9a-fA-F]{128,}$/.test(hex)) return { signature: t };
+  // an agent's whole answer: the signature somewhere in its text (and the recovery value, if given)
+  const inside = /0x[0-9a-fA-F]{128,}/.exec(t);
+  if (!inside) return null;
+  const rec = /signatureRecovery["'`]?\s*[:=]\s*["'`]?([0-9a-zA-Z_-]+)/.exec(t);
+  return { signature: inside[0], recovery: rec?.[1] };
 }
 
 /**

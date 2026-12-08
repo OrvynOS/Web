@@ -84,7 +84,7 @@ export function GamePlay({ game }: { game: GameView }) {
                 <span>{error ?? access?.reason ?? "Loading…"}</span>
                 {access?.need === "sign-in" && (
                   <button className="btn btn-primary" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
-                    Connect wallet
+                    Sign in
                   </button>
                 )}
                 {access?.need === "purchase" && (
@@ -172,7 +172,7 @@ export function GamePlay({ game }: { game: GameView }) {
                     : signIn().catch(() => undefined)
                 }
               >
-                {accountId ? "Tip" : "Connect wallet"}
+                {accountId ? "Tip" : "Sign in"}
               </button>
             </div>
           </section>

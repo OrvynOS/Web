@@ -136,7 +136,7 @@ export function Chat({ agent }: { agent: PublicAgent }) {
             )}
           </p>
           <button className="btn btn-primary btn-block" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
-            Connect wallet to chat
+            Sign in to chat
           </button>
         </>
       ) : holder && !holder.allowed ? (

@@ -6,11 +6,11 @@ import { bar, box, hooded, knight, machine, turned } from "./beings.js";
 import { panel } from "./people.js";
 import { cast, someone, thing } from "./others.js";
 
-const W = "#eef6fc";
-const G = "#9db4c8";
-const D = "#2a3f55";
-const N = "#15222f";
-const S = "#8fd3ff";
+export const W = "#eef6fc";
+export const G = "#9db4c8";
+export const D = "#2a3f55";
+export const N = "#15222f";
+export const S = "#8fd3ff";
 
 const SKINS = ["fair", "warm", "tan", "pale"];
 const agent = (hair, wear, o = {}) => someone({ hair, wear, ...o, skin: o.skin ?? SKINS[0] });
@@ -109,7 +109,7 @@ function world(k, seed, { disc = [640, 380, 210], city = 0, stars = 90, on = 0.3
 // ---------- Drones ----------
 
 /** A flying frame: a body, arms out to rotors. */
-function frame({ body = [150, 60, 190], arms = 4, reach = 210, rotor = 105, color = W, dark = D, guard = false, y = 0, eye = true, legs = true, spin = 0 } = {}) {
+export function frame({ body = [150, 60, 190], arms = 4, reach = 210, rotor = 105, color = W, dark = D, guard = false, y = 0, eye = true, legs = true, spin = 0 } = {}) {
   const parts = [];
   const discs = [];
   const lights = [];

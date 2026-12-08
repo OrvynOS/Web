@@ -127,7 +127,7 @@ export function CreditsView() {
     return (
       <div className="container">
         <div className="chat-gate card">
-          <span className="chat-gate-mark" aria-hidden="true" />
+          <span className="chat-gate-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v1.5M12 16v1.5" /></svg></span>
           <h1>Orvyn credits</h1>
           <p className="muted">Credits pay for Orvyn Chat and for agents running on Orvyn models. Top up from BNB Chain, Ethereum or Base.</p>
           <button className="btn btn-primary btn-lg" onClick={() => signIn().catch(() => undefined)} disabled={busy}>

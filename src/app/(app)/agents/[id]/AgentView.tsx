@@ -573,7 +573,7 @@ function FundPanel({ agent, funding, onChange }: { agent: PublicAgent; funding: 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         {!accountId ? (
           <button className="btn btn-primary" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
-            Connect wallet to fund
+            Sign in to fund
           </button>
         ) : missing > 0 ? (
           <button className="btn btn-primary" onClick={() => fund().catch((e) => setMessage(String(e?.message ?? e)))} disabled={busy}>

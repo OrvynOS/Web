@@ -63,7 +63,7 @@ export function HireDetail({ id }: { id: string }) {
       <div className="empty">
         <b>Sign in to see this job</b>
         <button className="btn btn-primary" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
-          Connect wallet
+          Sign in
         </button>
       </div>
     );
