@@ -623,7 +623,13 @@ function zip(name, dirs) {
 
 const sections = SECTIONS.map(buildSection);
 const cal = calendar(sections);
-const gen = genesis();
+// The Genesis gallery stays out of the hub until the collection is revealed: the hub is open to
+// anyone with the link. Set MMEDIA_GENESIS=1 to put it back.
+const GENESIS_OPEN = process.env.MMEDIA_GENESIS === "1";
+const gen = GENESIS_OPEN ? genesis() : null;
+if (!GENESIS_OPEN)
+  for (const f of ["genesis", "genesis.json", "genesis-rarity.csv"])
+    fs.rmSync(path.join(PUB, f), { recursive: true, force: true });
 const packs = {
   brand: zip("orvyn-brand-pack.zip", ["brand/svg", "brand/png", "brand/icons"]),
   stickers: zip("orvyn-sticker-pack.zip", ["fun"]),
@@ -641,5 +647,5 @@ fs.writeFileSync(
 );
 const n = sections.reduce((s, x) => s + x.items.length, 0);
 console.log(
-  `mmedia: ${n} items in ${sections.length} sections, ${cal.posts.length} calendar posts, ${gen.total} Genesis pieces; ${copied} files copied`,
+  `mmedia: ${n} items in ${sections.length} sections, ${cal.posts.length} calendar posts, ${gen ? `${gen.total} Genesis pieces` : "Genesis held back"}; ${copied} files copied`,
 );

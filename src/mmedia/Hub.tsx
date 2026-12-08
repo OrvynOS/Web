@@ -60,7 +60,7 @@ type Kit = {
     json: string;
     rarity: string;
     previews: string;
-  };
+  } | null;
   packs: {
     brand: { url: string; bytes: number } | null;
     stickers: { url: string; bytes: number } | null;
@@ -79,7 +79,7 @@ const PAGES = [
   ...kit.sections
     .filter((s) => s.id !== "brand")
     .map((s) => ({ id: s.id, title: s.title })),
-  { id: "genesis", title: "Orvyn Genesis" },
+  ...(kit.genesis ? [{ id: "genesis", title: "Orvyn Genesis" }] : []),
 ];
 
 // ---------- small helpers ----------
@@ -475,7 +475,8 @@ function Start({
           <h1>Everything marketing needs, in one place.</h1>
           <p>
             {counts} ready-made assets, the brand rules, the words we use, four
-            weeks of planned posts and the Orvyn Genesis collection. Every file
+            weeks of planned posts
+            {kit.genesis ? " and the Orvyn Genesis collection" : ""}. Every file
             was made with Orvyn&apos;s own code: no outside image, video or
             voice models.
           </p>
@@ -919,7 +920,7 @@ export function Hub() {
   const section = kit.sections.find((s) => s.id === page);
   const count = (id: string) =>
     id === "genesis"
-      ? kit.genesis.total
+      ? kit.genesis?.total
       : id === "calendar"
         ? kit.calendar.posts.length
         : kit.sections.find((s) => s.id === id)?.items.length;
@@ -1007,7 +1008,7 @@ export function Hub() {
           <Words />
         ) : page === "calendar" ? (
           <Calendar onOpen={onOpen} />
-        ) : page === "genesis" ? (
+        ) : page === "genesis" && kit.genesis ? (
           <Genesis meta={kit.genesis} />
         ) : section ? (
           <>
