@@ -26,10 +26,14 @@ const GO: Record<string, { href: string; label: string }> = {
   gossip: { href: "/community", label: "Gossip" },
   nft: { href: "/nft", label: "NFTs" },
   collection: { href: "/nft/create", label: "Make one" },
+  x: { href: "#points-x", label: "Connect X" },
+  xfollow: { href: "#points-x", label: "Follow" },
+  xrepost: { href: "#points-x", label: "Repost" },
+  xpost: { href: "#points-x", label: "Post" },
 };
 
 /** Once per account: done when earned once. */
-const ONCE = new Set(["join"]);
+const ONCE = new Set(["join", "x", "xfollow"]);
 
 /** Orvyn Points as quests: what each earns and, signed in, how far you've got today. */
 export function Quests({ rules, counts }: { rules: Rule[]; counts?: QuestCount[] }) {

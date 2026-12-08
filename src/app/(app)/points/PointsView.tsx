@@ -7,6 +7,7 @@ import { TitleIcon } from "@/components/Ico";
 import { api } from "@/lib/inference";
 import { useWallet } from "@/lib/wallet";
 import { Quests } from "./Quests";
+import { XQuests } from "./XQuests";
 
 interface Call {
   to: string;
@@ -274,6 +275,8 @@ export function PointsView() {
           {note && <p className="error" role="alert">{note}</p>}
         </section>
       </div>
+
+      <XQuests referralLink={data?.referral.link} onEarned={() => void load()} />
 
       {c?.needsAgentId && (
         <div className="notice" style={{ marginTop: 16 }}>

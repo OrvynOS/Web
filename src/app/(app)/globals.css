@@ -1512,3 +1512,13 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
   .quest > .btn, .quest > .quest-check { grid-column: 1 / -1; justify-self: start; }
 }
 @media (max-width: 860px) { .points-public { grid-template-columns: 1fr; } }
+
+/* X quests on Points */
+.x-quests { margin-top: 16px; display: grid; gap: 12px; }
+.x-quests .h-ic { display: flex; align-items: center; gap: 8px; }
+.x-steps { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.x-steps li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.x-steps li > span { min-width: 0; }
+.x-steps li a.faint { margin-left: 6px; font-size: 13px; }
+.x-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 560px) { .x-steps li { flex-wrap: wrap; } }
