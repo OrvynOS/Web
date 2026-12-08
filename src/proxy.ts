@@ -116,8 +116,18 @@ export function proxy(request: NextRequest) {
   if (path === "/social" || path.startsWith("/social/")) return redirect(SOCIAL_URL, path.slice(7) || "/", request);
   // The internal Media & Marketing hub and its files: unlisted, and never indexed or archived.
   if (path === "/mmedia" || path.startsWith("/mmedia/")) {
+    // Locked: the hub and every file in it need the team password (MMEDIA_PASSWORD); without one
+    // set, nobody gets in. Never cached, so a copy can't outlive the lock.
+    const robots = "noindex, nofollow, noarchive, noimageindex";
+    if (!mmediaUnlocked(request.headers.get("authorization"))) {
+      return new NextResponse("Orvyn Media & Marketing is private.", {
+        status: 401,
+        headers: { "www-authenticate": 'Basic realm="Orvyn Media & Marketing", charset="UTF-8"', "x-robots-tag": robots, "cache-control": "no-store" },
+      });
+    }
     const res = NextResponse.next();
-    res.headers.set("x-robots-tag", "noindex, nofollow, noarchive, noimageindex");
+    res.headers.set("x-robots-tag", robots);
+    res.headers.set("cache-control", "private, no-store");
     return res;
   }
   // Sign in with Orvyn (consent and device codes): a focused page without the app's navigation.
@@ -127,6 +137,22 @@ export function proxy(request: NextRequest) {
     return NextResponse.next({ request: { headers: requestHeaders } });
   }
   return NextResponse.next();
+}
+
+/** Basic auth for the media hub: any user name, the password MMEDIA_PASSWORD (compared in full). */
+function mmediaUnlocked(header: string | null): boolean {
+  const want = process.env.MMEDIA_PASSWORD ?? "";
+  if (want.length < 12 || !header?.startsWith("Basic ")) return false;
+  let given = "";
+  try {
+    const decoded = atob(header.slice(6).trim());
+    given = decoded.slice(decoded.indexOf(":") + 1);
+  } catch {
+    return false;
+  }
+  let diff = given.length ^ want.length;
+  for (let i = 0; i < want.length; i++) diff |= (given.charCodeAt(i) || 0) ^ want.charCodeAt(i);
+  return diff === 0;
 }
 
 export const config = {
