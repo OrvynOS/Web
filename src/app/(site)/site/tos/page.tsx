@@ -42,7 +42,7 @@ const SECTIONS: LegalSection[] = [
     body: (
       <>
         <p>
-          You sign in with email, X, Google or your own wallet. Signing in with email, X or Google gives you a wallet on BNB Chain that only you can use. Keep your
+          You sign in with your Binance Agent ID, and its Agentic Wallet is your account. Keep your
           sign-in methods and devices secure: you are responsible for what happens with your account.
         </p>
         <p>

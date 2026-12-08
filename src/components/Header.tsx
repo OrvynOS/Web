@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useWallet } from "@/lib/wallet";
-import { appUrl, DOCS_URL, GITHUB_URL, SITE_URL, SOCIAL_URL, TELEGRAM_URL, X_URL } from "@/lib/hosts";
-import { GitHubIcon, TelegramIcon, XIcon } from "./Social";
+import { appUrl, DOCS_URL, GITHUB_URL, SITE_URL, SOCIAL_URL, TELEGRAM_URL, X_URL, YOUTUBE_URL } from "@/lib/hosts";
+import { GitHubIcon, TelegramIcon, XIcon, YouTubeIcon } from "./Social";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -147,6 +147,7 @@ function Socials() {
     <div className="side-social" aria-label="Orvyn elsewhere">
       <a href={X_URL} target="_blank" rel="noreferrer" aria-label="Orvyn on X"><XIcon size={14} /></a>
       {TELEGRAM_URL && <a href={TELEGRAM_URL} target="_blank" rel="noreferrer" aria-label="Orvyn on Telegram"><TelegramIcon size={15} /></a>}
+      <a href={YOUTUBE_URL} target="_blank" rel="noreferrer" aria-label="Orvyn on YouTube"><YouTubeIcon size={15} /></a>
       <a href={GITHUB_URL} target="_blank" rel="noreferrer" aria-label="Orvyn on GitHub"><GitHubIcon size={15} /></a>
     </div>
   );

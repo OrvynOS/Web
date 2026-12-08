@@ -71,7 +71,7 @@ export function MailSettings({ agentId, autoReplyInstalled }: { agentId: string;
         />
         <span>
           Forward new mail to {s.forwardTo ?? "your email"}
-          {!s.forwardTo && <span className="faint"> (sign in with email to add one)</span>}
+          {!s.forwardTo && <span className="faint"> (no email on your account)</span>}
         </span>
       </label>
 

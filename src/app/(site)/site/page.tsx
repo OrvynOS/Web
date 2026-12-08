@@ -1,8 +1,8 @@
 import { OrvynCard3D } from "@/components/OrvynCard3D";
 import { LogoMark } from "@/site/components/Logo";
-import { GitHubIcon, TelegramIcon, XIcon } from "@/site/components/Social";
+import { GitHubIcon, TelegramIcon, XIcon, YouTubeIcon } from "@/site/components/Social";
 import { PlatformLogo, type PlatformId } from "@/components/PlatformLogo";
-import { appUrl, CONTRACTS_URL, DOCS_URL, GITHUB_URL, MCP_URL, TELEGRAM_URL, ROBOTICS_URL, X_URL } from "@/lib/hosts";
+import { appUrl, CONTRACTS_URL, DOCS_URL, GITHUB_URL, MCP_URL, TELEGRAM_URL, ROBOTICS_URL, X_URL, YOUTUBE_URL } from "@/lib/hosts";
 import { siteData } from "@/site/lib/site";
 import { downloads, linuxDeb } from "@/site/lib/downloads";
 import { OsIcon } from "@/site/components/OsIcon";
@@ -336,6 +336,9 @@ export default async function Landing() {
               </a>
               <a href={TELEGRAM_URL} target="_blank" rel="noreferrer" aria-label="Orvyn on Telegram">
                 <TelegramIcon size={16} />
+              </a>
+              <a href={YOUTUBE_URL} target="_blank" rel="noreferrer" aria-label="Orvyn on YouTube">
+                <YouTubeIcon size={16} />
               </a>
               <a href={GITHUB_URL} target="_blank" rel="noreferrer" aria-label="Orvyn on GitHub">
                 <GitHubIcon size={16} />

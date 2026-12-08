@@ -41,7 +41,7 @@ export function CardPanel({ agentId }: { agentId: string }) {
       <div className="card">
         <h2 className="h-ic"><TitleIcon n="card" />Virtual card</h2>
         <p className="muted" style={{ margin: 0 }}>
-          Sign in with email or social login (your Orvyn wallet) to set up a Visa card for this agent. The card is funded in USDC from that wallet.
+          Sign in with your Binance Agent ID to set up a Visa card for this agent. The card is funded in USDC from your wallet.
         </p>
       </div>
     );

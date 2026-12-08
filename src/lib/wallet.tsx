@@ -300,7 +300,7 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
       return own;
     }
     const first = wallets[0]?.provider ?? (typeof window !== "undefined" ? (window as { ethereum?: Eip1193 }).ethereum : undefined);
-    if (!first) throw new Error("No wallet found. Install a BNB Chain wallet or sign in with email.");
+    if (!first) throw new Error("No wallet found. Sign in with your Binance Agent ID.");
     injected.current = first;
     return first;
   }, [method, privy, wallets, accountId]);
@@ -361,7 +361,7 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
   );
 }
 
-/** The sign-in choice: email (an Orvyn wallet is made on first sign-in), or a Binance Agent ID. */
+/** Signing in: a Binance Agent ID is the way into Orvyn. */
 function SignInChooser(props: { busy: boolean; error: string | null; onPrivy: (() => void) | null; onAgentId: (accountId: string) => void; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && props.onClose();
@@ -372,20 +372,12 @@ function SignInChooser(props: { busy: boolean; error: string | null; onPrivy: ((
     <div className="modal-backdrop" role="presentation" onClick={props.onClose}>
       <div className="card modal" role="dialog" aria-modal="true" aria-labelledby="signin-title" onClick={(e) => e.stopPropagation()}>
         <div className="card-head">
-          <h2 id="signin-title">Sign in to Orvyn</h2>
+          <h2 id="signin-title">Sign in with your Binance Agent ID</h2>
           <button type="button" className="btn icon-btn" onClick={props.onClose} aria-label="Close">
             ×
           </button>
         </div>
-        {props.onPrivy && (
-          <>
-            <button type="button" className="btn btn-primary btn-block" onClick={props.onPrivy} disabled={props.busy}>
-              Continue with email
-            </button>
-            <p className="faint" style={{ margin: "6px 0 14px" }}>New here? You get your own Orvyn wallet on BNB Chain on first sign-in. Only you can use it.</p>
-          </>
-        )}
-        <h3 style={{ margin: "4px 0 6px", fontSize: 16 }}>Or with your Binance Agent ID</h3>
+        <p className="muted" style={{ marginTop: 0 }}>Your Agent ID (name.ai) is your Orvyn account. No Agent ID yet? Claim one in the Binance App, under Agentic Wallet.</p>
         <AgentIdSignIn onSignedIn={props.onAgentId} />
         {props.error && <p className="error" style={{ marginBottom: 0 }}>{props.error}</p>}
       </div>
