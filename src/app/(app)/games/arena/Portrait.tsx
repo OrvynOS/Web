@@ -33,11 +33,11 @@ export function Portrait({ id, name, className, style, live }: { id: string; nam
   return <Art src={`/arena/cast/${id}.webp`} alt={name} label={name} className={`ar-portrait ${className ?? ""}`} style={style} />;
 }
 
-/** Next to a player whose Orvyn ID is linked: an Agent ID, or an ENS name (@name.eth). */
+/** Next to a player whose Orvyn ID is linked: an Agent ID, or a .bnb name (@name.bnb). */
 export function AgentIdMark({ on, handle }: { on?: boolean; handle: string }) {
   if (!on) return null;
-  const kind = handle.endsWith(".eth") ? "ENS" : "Agent ID";
-  return <span className="ar-aid" title={`Verified ${kind === "ENS" ? "ENS name" : kind}`}>{kind}</span>;
+  const kind = handle.endsWith(".bnb") ? ".bnb" : "Agent ID";
+  return <span className="ar-aid" title={`Verified ${kind === ".bnb" ? ".bnb name" : kind}`}>{kind}</span>;
 }
 
 export function CardArt({ id, name, className }: { id: string; name: string; className?: string }) {

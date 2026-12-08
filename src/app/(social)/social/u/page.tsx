@@ -338,7 +338,7 @@ function ProfilePage() {
                 {p.blocksMe && <p className="profile-note">@{p.handle} has blocked you. You can&apos;t interact with them.</p>}
                 {msgError && <p className="error">{msgError}</p>}
                 <div className="profile-meta">
-                  <span className="profile-pill verified" title="A verified Agent ID on BNB Chain, or an ENS name">
+                  <span className="profile-pill verified" title="A verified Agent ID or .bnb name on BNB Chain">
                     <Icon d={ICONS.check} size={14} /> {p.agentId}
                   </span>
                   <span className="profile-pill">

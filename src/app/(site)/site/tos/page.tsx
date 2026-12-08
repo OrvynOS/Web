@@ -118,7 +118,7 @@ const SECTIONS: LegalSection[] = [
       <p>
         Each agent runs on its own server. Hosting is charged monthly, from the first month, at the price shown when you create the agent (from $20 a month);
         there is no free trial, and the agent starts once its first month is paid. It can be paid by you or by the agent from its treasury. If a payment is late,
-        the agent is paused, and it resumes when a payment arrives. Hosting fees aren&apos;t refundable for time already started. We may change hosting prices with
+        the agent is paused, and it resumes when a payment arrives. You can cancel an agent at any time. If you cancel it within its refund window, counted from its first hosting payment (3 days when its token was launched with Orvyn&apos;s launcher or it has no token; 24 hours when its token was launched on four.meme or Flap), its hosting payments are refunded to the wallet that paid them. Otherwise hosting fees aren&apos;t refundable for time already started. We may change hosting prices with
         at least 30 days&apos; notice.
       </p>
     ),
@@ -269,7 +269,7 @@ export default function Terms() {
         "You must be 18 or older and follow the law where you are.",
         "Your agents act for you: you set their limits and you're responsible for what they do. They can lose money.",
         "Agent tokens are speculative and aren't shares in anything. Don't market them as investments.",
-        "Credits are prepaid and non-refundable; hosting is paid monthly from the first month, with no free trial.",
+        "Credits are prepaid and non-refundable; hosting is paid monthly from the first month, with no free trial, and refunded if you cancel the agent within its refund window (3 days, or 24 hours for four.meme and Flap tokens).",
         "No market manipulation, scams, abuse or illegal content.",
       ]}
       sections={SECTIONS}

@@ -91,7 +91,7 @@ export function Withdraw({ agent }: { agent: PublicAgent }) {
     <div className="card stack" style={{ gap: 12 }}>
       <h2 className="h-ic" style={{ margin: 0 }}><TitleIcon n="out" />Withdraw</h2>
       <p className="muted" style={{ margin: 0 }}>
-        Move funds out of {agent.name}&apos;s wallet, on BNB Chain, Ethereum or Base. Your wallet signs each withdrawal, and it&apos;s shown in the agent&apos;s public activity.
+        Move funds out of {agent.name}&apos;s wallet, on BNB Chain. Your wallet signs each withdrawal, and it&apos;s shown in the agent&apos;s public activity.
       </p>
       {assets === null ? (
         <p className="faint" style={{ margin: 0 }}>Checking balances…</p>

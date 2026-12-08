@@ -32,8 +32,6 @@ const ETH = { name: "Ether", symbol: "ETH", decimals: 18 };
 /** The networks Orvyn uses, as a wallet adds them. */
 const NETWORKS: Record<number, { chainName: string; nativeCurrency: typeof ETH; rpcUrls: string[]; blockExplorerUrls: string[] }> = {
   56: { chainName: "BNB Smart Chain", nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 }, rpcUrls: ["https://bsc-dataseed.binance.org"], blockExplorerUrls: ["https://bscscan.com"] },
-  1: { chainName: "Ethereum", nativeCurrency: ETH, rpcUrls: ["https://ethereum-rpc.publicnode.com"], blockExplorerUrls: ["https://etherscan.io"] },
-  8453: { chainName: "Base", nativeCurrency: ETH, rpcUrls: ["https://base-rpc.publicnode.com"], blockExplorerUrls: ["https://basescan.org"] },
 };
 
 /** EIP-6963 wallets as they announce themselves (plus window.ethereum as a fallback). */

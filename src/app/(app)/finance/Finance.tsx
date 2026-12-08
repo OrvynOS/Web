@@ -72,7 +72,7 @@ async function recordTip(t: Tip, chain: string, txHash: string) {
 
 const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 
-/** Orvyn Finance: the wallet (money on every network), Earn, and the card and multi-currency account to come. */
+/** Orvyn Finance: the wallet (money on BNB Chain), Earn, and the card and multi-currency account to come. */
 export function Finance() {
   // The tab is in the address (?tab=earn), so links and Back work.
   const [tab, setTab] = useState<Tab>("wallet");
@@ -115,7 +115,7 @@ export function Finance() {
   );
 }
 
-/** Money on every network: the balance, receive, send. */
+/** Money on BNB Chain: the balance, receive, send. */
 function WalletTab({ onEarn }: { onEarn: () => void }) {
   const { accountId, signIn, busy } = useWallet();
   const [me, setMe] = useState<Me | null>(null);
@@ -172,11 +172,11 @@ function WalletTab({ onEarn }: { onEarn: () => void }) {
         <section className="card nb-panel">
           <h2 className="h-ic"><TitleIcon n="wallet" />Receive</h2>
           <p className="mono nb-address"><Copy value={accountId} label="wallet address" head={14} tail={12} /></p>
-          <p className="muted">It&apos;s the same address on all three networks. Send only these coins, on these networks:</p>
+          <p className="muted">Send only these coins, on BNB Chain:</p>
           <ul className="nb-networks">
             {(b?.chains ?? []).map((c) => <li key={c.key}><b><PlatformLogo id={c.key} size={18} />{c.label}</b><span className="nb-coins">{c.coins.map((x) => <PlatformLogo key={x.symbol} id={x.symbol.toLowerCase()} size={18} />)}</span><span>{list(c.coins.map((x) => x.symbol))}</span></li>)}
           </ul>
-          <p className="faint">On BNB Chain, choose BNB Smart Chain (BEP-20). If you signed in with a smart contract wallet, only use networks where it&apos;s set up.</p>
+          <p className="faint">Choose BNB Smart Chain (BEP-20) when you send from an exchange or another wallet.</p>
         </section>
       )}
       {panel === "send" && accountId && b && <Send chains={b.chains} onSent={load} tip={tip} />}

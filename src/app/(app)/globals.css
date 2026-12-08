@@ -1475,3 +1475,31 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
   .nft-table th:nth-child(7), .nft-table td:nth-child(7),
   .nft-table th:nth-child(8), .nft-table td:nth-child(8) { display: none; }
 }
+
+/* ---------- Cancel an agent ---------- */
+.cancel-agent { display: grid; gap: 12px; }
+.cancel-agent h2, .cancel-agent p { margin: 0; }
+.cancel-window { display: grid; gap: 6px; padding: 14px 16px; border-radius: var(--r-md); background: var(--surface-2); font-size: 13px; }
+.cancel-window b { font-size: 14px; }
+.cancel-confirm { display: grid; gap: 8px; }
+.cancel-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.cancel-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+
+/* ---------- Orvyn Points quests ---------- */
+.quests { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.quest { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); }
+.quest.is-done { opacity: 0.62; }
+.quest-main { display: grid; gap: 6px; min-width: 0; }
+.quest-label { font-weight: 600; line-height: 1.35; }
+.quest-meta { display: flex; align-items: center; gap: 10px; font-size: 12.5px; }
+.quest-bar { position: relative; width: 72px; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; flex: none; }
+.quest-bar span { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: var(--sky); }
+.quest-points { font-size: 15px; }
+.quest-check { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--sky); color: var(--on-sky); }
+@media (max-width: 560px) {
+  .quest { grid-template-columns: minmax(0, 1fr) auto; }
+  .quest > .btn, .quest > .quest-check { grid-column: 1 / -1; justify-self: start; }
+}
+.en-proto { display: block; flex: none; border-radius: 8px; object-fit: cover; }
+.en-via-p { display: inline-flex; align-items: center; gap: 5px; }
+.segmented button .en-proto { border-radius: 4px; }

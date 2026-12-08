@@ -17,6 +17,7 @@ import { HostingTier } from "./HostingTier";
 import { Inbox } from "./Inbox";
 import { TelegramPanel } from "./TelegramPanel";
 import { AgentJobs } from "./AgentJobs";
+import { CancelAgent } from "./CancelAgent";
 import Link from "next/link";
 import { Portfolio } from "@/components/Portfolio";
 import { RichText } from "@/components/RichText";
@@ -421,12 +422,12 @@ export function AgentView({ id }: { id: string }) {
             {data.capabilities.some((p) => p.id === "hire" && p.enabled) && <AgentJobs agentId={agent.id} />}
             <TelegramPanel agentId={agent.id} agentName={agent.name} />
             {agent.status === "live" && <Exits agentId={agent.id} />}
-            {agent.status === "live" && <Withdraw agent={agent} />}
-            {isOwner && agent.status === "live" && <CardPanel agentId={agent.id} />}
+            {(agent.status === "live" || agent.status === "cancelled") && <Withdraw agent={agent} />}
           </div>
           <div className="stack">
             {agent.status === "live" && <Subscription agent={agent} onChange={refresh} />}
             {agent.status === "live" && <HostingTier agent={agent} isOwner={isOwner} onChange={refresh} />}
+            <CancelAgent agent={agent} onChange={refresh} />
           </div>
         </div>
       )}

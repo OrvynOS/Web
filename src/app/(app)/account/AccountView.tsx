@@ -248,7 +248,7 @@ export function AccountView() {
               </div>
             ) : (
               <div className="profile-empty">
-                <span className="muted">Link your Agent ID or ENS name above, then use it to join Orvyn Social. It becomes your @handle there.</span>
+                <span className="muted">Link your Agent ID or .bnb name above, then use it to join Orvyn Social. It becomes your @handle there.</span>
                 <a className="btn btn-sm btn-primary" href={SOCIAL_URL} target="_blank" rel="noreferrer">
                   Join Orvyn Social ↗
                 </a>

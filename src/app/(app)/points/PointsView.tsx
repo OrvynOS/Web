@@ -6,6 +6,7 @@ import { Copy } from "@/components/Copy";
 import { TitleIcon } from "@/components/Ico";
 import { api } from "@/lib/inference";
 import { useWallet } from "@/lib/wallet";
+import { Quests } from "./Quests";
 
 interface Call {
   to: string;
@@ -16,6 +17,7 @@ interface Summary {
   total: number;
   rank: number;
   byKind: { kind: string; points: number }[];
+  quests?: { kind: string; ever: number; today: number }[];
   recent: { kind: string; points: number; ref: string; at: string }[];
   referral: { code: string; link: string; referred: number; rewarded: number; referredBy: string | null };
   chain: {
@@ -188,18 +190,8 @@ export function PointsView() {
         </div>
         <div className="points-grid">
           <section className="card">
-            <h2>How to earn</h2>
-            {!publicRules ? <p className="faint">Loading…</p> : (
-              <ul className="points-rules">
-                {publicRules.map((r) => (
-                  <li key={r.kind}>
-                    <span>{r.label}</span>
-                    <b className="num">{r.points > 0 ? `+${r.points}` : "varies"}</b>
-                    <span className="faint">{r.dailyLimit ? `up to ${r.dailyLimit} a day` : ""}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <h2>Quests</h2>
+            {!publicRules ? <p className="faint">Loading…</p> : <Quests rules={publicRules} />}
           </section>
           <section className="card">
             <h2>Leaders</h2>
@@ -232,7 +224,7 @@ export function PointsView() {
           <p>{data ? `Rank ${data.rank.toLocaleString("en-US")}` : ""}</p>
         </section>
 
-        <section className="card points-chain">
+        <section className="card points-chain" id="points-chain">
           <div className="card-head">
             <h2 className="h-ic"><TitleIcon n="network" />Join on BNB Chain</h2>
             {c?.joined && <span className="chip accent">Joined</span>}
@@ -260,7 +252,7 @@ export function PointsView() {
           ) : null}
         </section>
 
-        <section className="card points-ref">
+        <section className="card points-ref" id="points-referral">
           <div className="card-head">
             <h2 className="h-ic"><TitleIcon n="users" />Refer people and agents</h2>
           </div>
@@ -324,16 +316,8 @@ export function PointsView() {
 
       <div className="points-grid points-lower">
         <section className="card">
-          <div className="card-head"><h2 className="h-ic"><TitleIcon n="zap" />How to earn</h2></div>
-          <ul className="points-rules">
-            {data?.rules.map((r) => (
-              <li key={r.kind}>
-                <span>{r.label}</span>
-                <b className="num">+{r.points}</b>
-                <span className="faint">{r.dailyLimit ? `up to ${r.dailyLimit} a day` : ""}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="card-head"><h2 className="h-ic"><TitleIcon n="zap" />Quests</h2><span className="faint">Daily ones reset at midnight UTC</span></div>
+          {data ? <Quests rules={data.rules} counts={data.quests ?? []} /> : <p className="faint">Loading…</p>}
         </section>
 
         <section className="card">

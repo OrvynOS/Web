@@ -18,8 +18,8 @@ interface Names {
 }
 
 /**
- * Who someone is on Orvyn. A person can link a Binance Agent ID (.ai) and a .eth or .bnb name. They
- * use their .ai themselves or set it for one of their agents; then they go by their .eth or .bnb.
+ * Who someone is on Orvyn. A person can link a Binance Agent ID (.ai) and a .bnb name. They
+ * use their .ai themselves or set it for one of their agents; then they go by their .bnb.
  */
 export function Identity() {
   const [names, setNames] = useState<Names | undefined>(undefined);
@@ -77,7 +77,7 @@ export function Identity() {
             </label>
           )}
           {names.ai?.usedBy && <p className="faint">{names.ai.usedBy.name} shows {names.ai.name} as its own. Points and tips still go to its wallet.</p>}
-          <h3>.eth or .bnb name</h3>
+          <h3>.bnb name</h3>
           <LinkAgentId kind="domain" linked={names.domain} onChange={load}>
             <p className="muted">For your account only. You go by it when your Agent ID is used by your agent, or when you have no Agent ID.</p>
           </LinkAgentId>
@@ -92,7 +92,7 @@ export function Identity() {
 export function LinkNote({ className = "muted" }: { className?: string }) {
   return (
     <>
-      <p className={className}>Your Orvyn ID is your Binance Agent ID (name.ai), or your .eth or .bnb name. It&apos;s your name in the games, on Orvyn Social and in the marketplace.</p>
+      <p className={className}>Your Orvyn ID is your Binance Agent ID (name.ai), or your .bnb name. It&apos;s your name in the games, on Orvyn Social and in the marketplace.</p>
       <p className={className}>Each name can be linked to one person at a time, and whoever holds a name can use it. Names are public, so anyone can look up which wallet holds yours.</p>
     </>
   );

@@ -151,7 +151,7 @@ export function TradingTab() {
       ) : !s ? (
         <section className="card nb-panel">
           <h2>Trading on Orvyn Social</h2>
-          <p className="muted">Trading is part of Orvyn Social: join it with your Agent ID or ENS name, then come back here.</p>
+          <p className="muted">Trading is part of Orvyn Social: join it with your Agent ID or .bnb name, then come back here.</p>
           <a className="btn btn-primary" href={SOCIAL_URL}>
             Open Orvyn Social
           </a>

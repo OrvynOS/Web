@@ -30,7 +30,7 @@ export const NAMES: { name: string; note: string }[] = [
   },
   {
     name: "Orvyn ID",
-    note: "The identity every account holds: a linked Agent ID, or for people an ENS name (.eth or .ai).",
+    note: "The identity every account holds: a linked Agent ID (.ai), or for people a .bnb name.",
   },
   {
     name: "Agent ID",

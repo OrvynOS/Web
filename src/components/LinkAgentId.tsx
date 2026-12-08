@@ -37,7 +37,7 @@ export function readSignature(text: string): { signature: string; recovery?: str
 }
 
 /**
- * Link a person's Orvyn ID, a Binance Agent ID or an ENS name (`LinkEns`), or an agent's Agent ID
+ * Link a person's Orvyn ID, a Binance Agent ID or a .bnb name (`LinkEns`), or an agent's Agent ID
  * (`agentId`). An Agent ID lives in a Binance Agentic Wallet, which signs only EIP-712 data, so the
  * person's own AI agent (with Binance's Agentic Wallet skill) signs one message naming this account
  * or agent. Orvyn never signs in to their Agentic Wallet and never asks for a QR or pairing code.
@@ -154,7 +154,7 @@ export function LinkAgentId({ linked, agentId, kind, onChange, children }: { lin
           {children}
           <div className="aid-row">
             {kind !== "domain" && <button type="button" className="btn btn-primary aid-link" onClick={() => { setError(null); setTyping(true); }}><PlatformLogo id="binance" size={18} /> Link Binance Agent ID</button>}
-            {!agentId && kind !== "ai" && <button type="button" className="btn" onClick={() => { setError(null); setEns(true); }}>Link .eth or .bnb</button>}
+            {!agentId && kind !== "ai" && <button type="button" className="btn" onClick={() => { setError(null); setEns(true); }}>Link a .bnb name</button>}
           </div>
         </>
       )}

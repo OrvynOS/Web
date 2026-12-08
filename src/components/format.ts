@@ -47,6 +47,7 @@ export const STATUS_LABEL: Record<string, string> = {
   launching: "Launching",
   failed: "Launch failed",
   created: "Created",
+  cancelled: "Cancelled",
 };
 export const statusLabel = (status: string) => STATUS_LABEL[status] ?? status.replace(/_/g, " ");
 
