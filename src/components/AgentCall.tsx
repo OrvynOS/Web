@@ -30,9 +30,10 @@ function request(c: AgentCallData, what: string) {
 
 /**
  * Hand a call to the person's own AI agent (with Binance's Agentic Wallet skill), then record its
- * transaction on Orvyn (`recordPath`). Orvyn never signs for them.
+ * transaction on Orvyn (`recordPath`), or give its hash to `onHash` (a send or a tip, which the
+ * caller records). Orvyn never signs for them.
  */
-export function AgentCall({ call, what, recordPath, onDone }: { call: AgentCallData; what?: string; recordPath: string; onDone: () => void | Promise<void> }) {
+export function AgentCall({ call, what, recordPath, onHash, onDone }: { call: AgentCallData; what?: string; recordPath?: string; onHash?: (hash: string) => Promise<void>; onDone: () => void | Promise<void> }) {
   const [copied, setCopied] = useState(false);
   const [hash, setHash] = useState("");
   const [busy, setBusy] = useState(false);
@@ -42,8 +43,9 @@ export function AgentCall({ call, what, recordPath, onDone }: { call: AgentCallD
     setBusy(true);
     setError(null);
     try {
+      if (onHash) await onHash(hash.trim());
       // it may take a few seconds to land
-      for (let i = 0; ; i++) {
+      for (let i = 0; recordPath; i++) {
         try {
           await api(recordPath, { method: "POST", body: JSON.stringify({ txHash: hash.trim() }) });
           break;
@@ -72,7 +74,7 @@ export function AgentCall({ call, what, recordPath, onDone }: { call: AgentCallD
           </span>
           <details className="aid-request"><summary>Show the request</summary><pre>{text}</pre></details>
         </li>
-        <li>Paste the transaction hash it gives you. (It&apos;s also picked up on its own within a minute.)</li>
+        <li>Paste the transaction hash it gives you.{recordPath ? " (It's also picked up on its own within a minute.)" : ""}</li>
       </ol>
       <form className="aid-row" onSubmit={(e) => { e.preventDefault(); void record(); }}>
         <input aria-label="Transaction hash" placeholder="0x… transaction hash" autoComplete="off" spellCheck={false} value={hash} onChange={(e) => setHash(e.target.value.trim())} />

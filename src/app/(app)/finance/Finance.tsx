@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useWallet, type UnsignedCall } from "@/lib/wallet";
+import { AgentCall, type AgentCallData } from "@/components/AgentCall";
 import { api } from "@/lib/inference";
 import { Copy } from "@/components/Copy";
 import { num, usd } from "@/components/format";
@@ -203,14 +204,16 @@ function WalletTab({ onEarn }: { onEarn: () => void }) {
 
 /** Send a coin from the person's own wallet: fill it in, check it, then approve it in the wallet. */
 function Send({ chains, onSent, tip }: { chains: Chain[]; onSent: () => Promise<void>; tip?: Tip | null }) {
-  const { sendCalls } = useWallet();
+  const { sendCalls, method } = useWallet();
+  // signed in with an Agent ID: the person's own AI agent sends it from their Agentic Wallet
+  const viaAgent = method === "agent-id";
   const [key, setKey] = useState(tip && chains.some((c) => c.key === tip.chain) ? tip.chain : (chains.find((c) => c.coins.some((x) => STABLE.has(x.symbol) && (x.amount ?? 0) > 0)) ?? chains[0]).key);
   const chain = chains.find((c) => c.key === key) ?? chains[0];
   const [symbol, setSymbol] = useState(tip?.symbol ?? "USDC");
   const coin = chain.coins.find((c) => c.symbol === symbol) ?? chain.coins[0];
   const [amount, setAmount] = useState(tip?.amount ?? "");
   const [to, setTo] = useState(tip?.to ?? "");
-  const [review, setReview] = useState<{ calls: UnsignedCall[]; chainId: number } | null>(null);
+  const [review, setReview] = useState<{ calls: UnsignedCall[]; chainId: number; agentic?: AgentCallData[] } | null>(null);
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<{ url: string; text: string } | null>(null);
@@ -233,6 +236,10 @@ function Send({ chains, onSent, tip }: { chains: Chain[]; onSent: () => Promise<
   });
   const send = () => run(async () => {
     const [hash] = await sendCalls(review!.calls, review!.chainId);
+    await sentWith(hash);
+  });
+  // after the money has gone, from the wallet or the person's agent
+  async function sentWith(hash: string) {
     const tipping = tip && to.trim().toLowerCase() === tip.to.toLowerCase();
     setSent({ url: `${chain.explorer}/tx/${hash}`, text: tipping ? `Sent ${amount.trim()} ${coin.symbol} to @${tip.handle}. It shows on Orvyn Social once ${chain.label} confirms it.` : `Sent ${amount.trim()} ${coin.symbol} on ${chain.label}.` });
     setReview(null);
@@ -242,7 +249,7 @@ function Send({ chains, onSent, tip }: { chains: Chain[]; onSent: () => Promise<
       // the tip is counted on Orvyn Social once it's confirmed; the money has already gone
       void recordTip(tip, chain.key, hash).catch(() => undefined);
     }
-  });
+  }
 
   return (
     <section className="card nb-panel">
@@ -256,8 +263,11 @@ function Send({ chains, onSent, tip }: { chains: Chain[]; onSent: () => Promise<
             <div><dt>To</dt><dd className="mono">{to.trim()}</dd></div>
           </dl>
           <p className="muted">Check the address and that the recipient can receive on {chain.label}. This can&apos;t be undone.</p>
+          {viaAgent && review.agentic?.[0] ? (
+            <AgentCall call={review.agentic[0]} what={tip && to.trim().toLowerCase() === tip.to.toLowerCase() ? `send ${amount.trim()} ${coin.symbol} to @${tip.handle} as a tip` : `send ${amount.trim()} ${coin.symbol} to ${to.trim()}`} onHash={(h) => run(() => sentWith(h))} onDone={() => undefined} />
+          ) : null}
           <div className="nb-actions">
-            <button type="button" className="btn btn-primary" disabled={working} onClick={() => void send()}>{working ? "Approve it in your wallet…" : "Send"}</button>
+            <button type="button" className="btn btn-primary" hidden={viaAgent && !!review.agentic?.[0]} disabled={working} onClick={() => void send()}>{working ? "Approve it in your wallet…" : "Send"}</button>
             <button type="button" className="btn" disabled={working} onClick={() => setReview(null)}>Back</button>
           </div>
         </>
