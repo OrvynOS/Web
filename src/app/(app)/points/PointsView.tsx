@@ -30,7 +30,7 @@ interface Summary {
     checkedInToday: boolean;
     join: Call | null;
     checkIn: Call | null;
-    points: { wallet: string; credited: number; redeemed: number; balance: number; claimable: number; claim?: Call } | null;
+    points: { wallet: string; earned?: number; claimed?: number; credited: number; redeemed: number; balance: number; claimable: number; waiting?: number; claim?: Call } | null;
     rewards: Reward[];
     orders: { order: number; reward: number; units: number; points: number; state: string; note: string | null; at: string }[];
   };
@@ -292,10 +292,15 @@ export function PointsView() {
             </div>
             <p className="muted">Orvyn brings your points to BNB Chain every few hours, to {c.points.wallet.slice(0, 6)}…{c.points.wallet.slice(-4)}. Claim them yourself, or they&apos;re sent in a batch after a few days.</p>
             <div className="points-figs">
-              <span><b className="num">{c.points.balance.toLocaleString("en-US")}</b> <span className="faint">to spend</span></span>
-              <span><b className="num">{c.points.claimable.toLocaleString("en-US")}</b> <span className="faint">to claim</span></span>
+              <span><b className="num">{(c.points.claimed ?? c.points.credited).toLocaleString("en-US")}</b> <span className="faint">claimed</span></span>
+              <span><b className="num">{c.points.claimable.toLocaleString("en-US")}</b> <span className="faint">claimable now</span></span>
+              {(c.points.waiting ?? 0) > 0 && <span><b className="num">{(c.points.waiting ?? 0).toLocaleString("en-US")}</b> <span className="faint">in the next update</span></span>}
             </div>
-            {c.points.claim ? <AgentStep call={c.points.claim} what="claim my Orvyn Points" onDone={load} /> : <p className="faint">Nothing to claim right now.</p>}
+            <p className="faint">
+              {c.points.earned != null && <>{c.points.earned.toLocaleString("en-US")} earned in all · </>}
+              {c.points.balance.toLocaleString("en-US")} to spend{c.points.redeemed > 0 ? ` · ${c.points.redeemed.toLocaleString("en-US")} spent` : ""}
+            </p>
+            {c.points.claim ? <AgentStep call={c.points.claim} what="claim my Orvyn Points" onDone={load} /> : <p className="faint">{(c.points.waiting ?? 0) > 0 ? "Nothing to claim yet: your newest points arrive with the next update, within a few hours." : "Nothing to claim right now."}</p>}
           </section>
           <section className="card points-chain">
             <div className="card-head">
