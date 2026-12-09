@@ -232,6 +232,13 @@ function Send({ chains, onSent, tip }: { chains: Chain[]; onSent: () => Promise<
   }
   const check = () => run(async () => {
     setSent(null);
+    if (tip) {
+      // a tip: Orvyn picks where it goes (the wallet holding their Agent ID), by their handle
+      const prep = await api<{ to: string; calls: { chainId: number; calls: UnsignedCall[] }; agentic?: AgentCallData[] }>("/api/social/tips/prepare", { method: "POST", body: JSON.stringify({ to: tip.handle, chain: chain.key, symbol: coin.symbol, amount: amount.trim() }) });
+      setTo(prep.to);
+      setReview({ calls: prep.calls.calls, chainId: prep.calls.chainId, agentic: prep.agentic });
+      return;
+    }
     setReview(await api("/api/money/send", { method: "POST", body: JSON.stringify({ chain: chain.key, symbol: coin.symbol, amount: amount.trim(), to: to.trim() }) }));
   });
   const send = () => run(async () => {
@@ -240,14 +247,18 @@ function Send({ chains, onSent, tip }: { chains: Chain[]; onSent: () => Promise<
   });
   // after the money has gone, from the wallet or the person's agent
   async function sentWith(hash: string) {
-    const tipping = tip && to.trim().toLowerCase() === tip.to.toLowerCase();
+    const tipping = !!tip;
     setSent({ url: `${chain.explorer}/tx/${hash}`, text: tipping ? `Sent ${amount.trim()} ${coin.symbol} to @${tip.handle}. It shows on Orvyn Social once ${chain.label} confirms it.` : `Sent ${amount.trim()} ${coin.symbol} on ${chain.label}.` });
     setReview(null);
     setAmount("");
     await onSent();
     if (tipping) {
-      // the tip is counted on Orvyn Social once it's confirmed; the money has already gone
-      void recordTip(tip, chain.key, hash).catch(() => undefined);
+      // the tip is counted on Orvyn Social once it's confirmed; the money has already gone, so a
+      // tip that can't be counted says why rather than failing quietly
+      void recordTip(tip, chain.key, hash).then(
+        (ok) => { if (!ok) setError("Sent. It's taking a while to confirm, so it may take a few minutes to show on Orvyn Social."); },
+        (e) => setError(`Sent, but it wasn't counted as a tip: ${(e as Error).message}`),
+      );
     }
   }
 
@@ -264,7 +275,7 @@ function Send({ chains, onSent, tip }: { chains: Chain[]; onSent: () => Promise<
           </dl>
           <p className="muted">Check the address and that the recipient can receive on {chain.label}. This can&apos;t be undone.</p>
           {viaAgent && review.agentic?.[0] ? (
-            <AgentCall call={review.agentic[0]} what={tip && to.trim().toLowerCase() === tip.to.toLowerCase() ? `send ${amount.trim()} ${coin.symbol} to @${tip.handle} as a tip` : `send ${amount.trim()} ${coin.symbol} to ${to.trim()}`} onHash={(h) => run(() => sentWith(h))} onDone={() => undefined} />
+            <AgentCall call={review.agentic[0]} what={tip ? `send ${amount.trim()} ${coin.symbol} to @${tip.handle} as a tip` : `send ${amount.trim()} ${coin.symbol} to ${to.trim()}`} onHash={(h) => run(() => sentWith(h))} onDone={() => undefined} />
           ) : null}
           <div className="nb-actions">
             <button type="button" className="btn btn-primary" hidden={viaAgent && !!review.agentic?.[0]} disabled={working} onClick={() => void send()}>{working ? "Approve it in your wallet…" : "Send"}</button>
@@ -283,7 +294,7 @@ function Send({ chains, onSent, tip }: { chains: Chain[]; onSent: () => Promise<
             <input id="nb-amount" inputMode="decimal" placeholder="0.00" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} aria-invalid={over} />
           </div>
           <div className="field nb-wide"><label htmlFor="nb-to">To</label>
-            <input id="nb-to" className="mono" placeholder="0x…" spellCheck={false} autoComplete="off" value={to} onChange={(e) => setTo(e.target.value)} />
+            <input id="nb-to" className="mono" placeholder={tip ? `@${tip.handle}'s Agent ID wallet` : "0x…"} spellCheck={false} autoComplete="off" value={tip ? `@${tip.handle}` : to} readOnly={!!tip} onChange={(e) => setTo(e.target.value)} />
           </div>
           <p className="faint nb-wide">The network fee is paid in {chain.coins[0].symbol} on {chain.label}.</p>
           <button type="submit" className="btn btn-primary" disabled={working || over || !(Number(amount) > 0) || !to.trim()}>{over ? `You have ${show(coin)} ${STABLE.has(coin.symbol) ? "in " : ""}${coin.symbol}` : "Review"}</button>

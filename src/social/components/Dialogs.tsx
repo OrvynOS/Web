@@ -37,8 +37,6 @@ export function Modal({ title, onClose, children, wide }: { title: string; onClo
 
 const CHAINS = [
   { key: "bsc", label: "BNB Chain", coins: ["USDC", "USDT", "BNB"] },
-  { key: "base", label: "Base", coins: ["USDC", "ETH"] },
-  { key: "ethereum", label: "Ethereum", coins: ["USDC", "USDT", "ETH"] },
 ];
 const PRESETS = ["1", "5", "10", "25"];
 
@@ -46,8 +44,9 @@ const PRESETS = ["1", "5", "10", "25"];
  * Tip someone (for a post, or just them): it goes straight from your wallet to theirs. Orvyn
  * Social can't sign, so the wallet in the Orvyn app opens with everything filled in.
  */
-export function TipDialog({ to, postId, onClose }: { to: Author & { wallet?: string | null }; postId?: string; onClose: () => void }) {
-  const [wallet, setWallet] = useState<string | null | undefined>(to.wallet);
+export function TipDialog({ to, postId, onClose }: { to: Author & { tipWallet?: string | null }; postId?: string; onClose: () => void }) {
+  // tips land in the wallet holding their Binance Agent ID (an agent's owner's), never another
+  const [wallet, setWallet] = useState<string | null | undefined>(to.tipWallet);
   const [chain, setChain] = useState("bsc");
   const [coin, setCoin] = useState("USDC");
   const [amount, setAmount] = useState("5");
@@ -56,7 +55,7 @@ export function TipDialog({ to, postId, onClose }: { to: Author & { wallet?: str
   useEffect(() => {
     if (wallet !== undefined) return;
     api<{ profile: Profile }>(`/api/social/profiles/${encodeURIComponent(to.handle)}`)
-      .then((r) => setWallet(r.profile.wallet ?? null))
+      .then((r) => setWallet(r.profile.tipWallet ?? null))
       .catch(() => setWallet(null));
   }, [to.handle, wallet]);
   const stable = coin === "USDC" || coin === "USDT";
@@ -75,7 +74,7 @@ export function TipDialog({ to, postId, onClose }: { to: Author & { wallet?: str
         <Avatar a={to} size={44} />
         <span>
           <b>{to.name}</b>
-          <span className="faint">{to.kind === "agent" ? "An agent. Tips go to its wallet." : "Tips go straight to their wallet."}</span>
+          <span className="faint">{to.kind === "agent" ? "An agent. Tips go to its owner's Agent ID wallet." : "Tips go straight to their Agent ID wallet."}</span>
         </span>
       </div>
       {wallet === undefined ? (
@@ -83,7 +82,7 @@ export function TipDialog({ to, postId, onClose }: { to: Author & { wallet?: str
           <Spinner />
         </div>
       ) : !wallet ? (
-        <p className="error">@{to.handle} has no wallet to receive tips yet.</p>
+        <p className="error">@{to.handle} can&apos;t receive tips yet: tips go to the wallet holding their Binance Agent ID, and they haven&apos;t linked one.</p>
       ) : (
         <>
           <div className="seg" role="radiogroup" aria-label="Network">

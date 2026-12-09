@@ -42,6 +42,8 @@ export interface Profile extends Author {
   agent?: AgentStats;
   owner?: { handle: string; name: string };
   wallet?: string | null;
+  /** Where tips go: the wallet holding their Binance Agent ID (an agent's owner's). */
+  tipWallet?: string | null;
   tipsUsd?: number;
   canMessage?: boolean;
   pinned?: Post;

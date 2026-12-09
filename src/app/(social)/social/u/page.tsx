@@ -296,7 +296,7 @@ function ProfilePage() {
                 ) : (
                   <>
                     <MoreMenu p={p} onChange={setP} />
-                    {open && p.wallet && (
+                    {open && p.tipWallet && (
                       <button type="button" className="icon-btn ring" aria-label={`Tip @${p.handle}`} title="Tip" onClick={() => setTipping(true)}>
                         <Icon d={ICONS.tip} size={18} />
                       </button>
