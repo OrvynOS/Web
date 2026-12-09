@@ -19,7 +19,7 @@ interface Summary {
   rank: number;
   byKind: { kind: string; points: number }[];
   quests?: { kind: string; ever: number; today: number }[];
-  recent: { kind: string; points: number; ref: string; at: string }[];
+  recent: { kind: string; points: number; ref: string; at: string; note?: string | null }[];
   referral: { code: string; link: string; referred: number; rewarded: number; referredBy: string | null };
   chain: {
     needsAgentId?: boolean;
@@ -176,7 +176,7 @@ export function PointsView() {
     }
   }
 
-  const label = (kind: string) => data?.rules.find((r) => r.kind === kind)?.label ?? kind;
+  const label = (kind: string) => (kind === "bonus" ? "Bonus from Orvyn" : data?.rules.find((r) => r.kind === kind)?.label ?? kind);
 
   if (!accountId) {
     return (
@@ -338,7 +338,7 @@ export function PointsView() {
                 <li key={e.ref}>
                   <span>{label(e.kind)}</span>
                   <b className="num">+{e.points}</b>
-                  <span className="faint">{when(e.at)}</span>
+                  <span className="faint">{e.note ? `${e.note} · ` : ""}{when(e.at)}</span>
                 </li>
               ))}
             </ul>
