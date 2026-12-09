@@ -1,5 +1,6 @@
 "use client";
 
+import { AgentAsk, type AgentAskRequest } from "@/components/AgentAsk";
 import { AgentIdSignIn } from "@/components/AgentIdSignIn";
 import { LogoMark } from "@/components/Logo";
 
@@ -293,6 +294,13 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
     [run, method, privy],
   );
 
+  // People sign in to Orvyn with their Binance Agent ID, in every tab and after any reload; Privy is
+  // only for Orvyn agents' own wallets. So a person's sends and signatures always go through their
+  // own AI agent (AgentAsk), never a wallet in this browser, even one left logged in.
+  const signedInWith: WalletState["method"] = accountId ? "agent-id" : null;
+  const [ask, setAsk] = useState<(AgentAskRequest & { resolve: (r: string[]) => void; reject: (e: Error) => void }) | null>(null);
+  const askAgent = useCallback((req: AgentAskRequest) => new Promise<string[]>((resolve, reject) => setAsk({ ...req, resolve, reject })), []);
+
   /** The provider for the signed-in account (re-asked for if the page reloaded). */
   const provider = useCallback(async (): Promise<Eip1193> => {
     if (method === "privy" || (!injected.current && privy?.loggedIn)) return privy!.provider();
@@ -311,34 +319,33 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
 
   const signMessage = useCallback(
     (message: string) =>
-      run(async () => {
+      signedInWith === "agent-id"
+        ? Promise.reject(new Error("This step needs a plain message signature, which your Agentic Wallet can't make. Nothing was sent."))
+        : run(async () => {
         const p = await provider();
         const signature = await signWith(p, accountId!, message);
         return { message, signature };
       }),
-    [run, provider, accountId],
+    [run, provider, accountId, signedInWith],
   );
 
   const sendCalls = useCallback(
     (calls: UnsignedCall[], chainId?: number) =>
-      run(async () => sendCallsWith(await provider(), accountId!, calls, chainId)),
-    [run, provider, accountId],
+      signedInWith === "agent-id"
+        ? chainId && chainId !== 56
+          ? Promise.reject(new Error("With your Agent ID, Orvyn sends on BNB Chain only."))
+          : askAgent({ kind: "calls", calls })
+        : run(async () => sendCallsWith(await provider(), accountId!, calls, chainId)),
+    [run, provider, accountId, signedInWith, askAgent],
   );
 
-  const signTypedData = useCallback((typed: TypedData) => run(async () => signTypedWith(await provider(), accountId!, typed)), [run, provider, accountId]);
+  const signTypedData = useCallback(
+    (typed: TypedData) => (signedInWith === "agent-id" ? askAgent({ kind: "typed", typed }).then((r) => r[0] as `0x${string}`) : run(async () => signTypedWith(await provider(), accountId!, typed))),
+    [run, provider, accountId, signedInWith, askAgent],
+  );
 
   const sendBnb = useCallback(async (to: string, wei: string) => (await sendCalls([{ to, data: "0x", value: wei }]))[0], [sendCalls]);
 
-  // How they signed in, in any tab and after a reload (the sign-in itself only sets it in its own
-  // tab): Privy holding this account's wallet means email; any other signed-in account is an Agent
-  // ID (wallet sign-in is gone). Null while Privy is still loading, so nothing guesses early.
-  const signedInWith = useMemo<WalletState["method"]>(() => {
-    if (method) return method;
-    if (!accountId) return null;
-    if (privy && !privy.ready) return null;
-    if (privy?.loggedIn && privy.address && privy.address === accountId.toLowerCase()) return "privy";
-    return "agent-id";
-  }, [method, accountId, privy?.ready, privy?.loggedIn, privy?.address]);
   const value = useMemo<WalletState>(
     () => ({ accountId, method: signedInWith, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, signTypedData, connectPhone: privy?.connectPhone ?? null }),
     [accountId, signedInWith, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, signTypedData, privy?.connectPhone],
@@ -347,6 +354,14 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
   return (
     <WalletContext.Provider value={value}>
       {children}
+      {ask && accountId && (
+        <AgentAsk
+          ask={ask}
+          account={accountId}
+          onDone={(r) => { ask.resolve(r); setAsk(null); }}
+          onCancel={() => { ask.reject(new Error("Cancelled. Nothing was sent.")); setAsk(null); }}
+        />
+      )}
       {choosing && (
         <SignInChooser
           busy={busy}
