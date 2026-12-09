@@ -54,6 +54,8 @@ interface WalletState {
 
 /** What the Privy side provides (null when Privy isn't configured). */
 interface PrivyBridge {
+  /** Privy has loaded and knows whether the person is signed in. */
+  ready: boolean;
   loggedIn: boolean;
   address: string | null;
   identityToken: string | null;
@@ -169,6 +171,7 @@ function PrivySide({ children, enabled }: { children: ReactNode; enabled: boolea
 
   const bridge = useMemo<PrivyBridge>(
     () => ({
+      ready,
       loggedIn: ready && authenticated,
       address: embedded?.address?.toLowerCase() ?? null,
       identityToken,
@@ -326,9 +329,19 @@ function CoreWallet({ children, enabled, privy }: { children: ReactNode; enabled
 
   const sendBnb = useCallback(async (to: string, wei: string) => (await sendCalls([{ to, data: "0x", value: wei }]))[0], [sendCalls]);
 
+  // How they signed in, in any tab and after a reload (the sign-in itself only sets it in its own
+  // tab): Privy holding this account's wallet means email; any other signed-in account is an Agent
+  // ID (wallet sign-in is gone). Null while Privy is still loading, so nothing guesses early.
+  const signedInWith = useMemo<WalletState["method"]>(() => {
+    if (method) return method;
+    if (!accountId) return null;
+    if (privy && !privy.ready) return null;
+    if (privy?.loggedIn && privy.address && privy.address === accountId.toLowerCase()) return "privy";
+    return "agent-id";
+  }, [method, accountId, privy?.ready, privy?.loggedIn, privy?.address]);
   const value = useMemo<WalletState>(
-    () => ({ accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, signTypedData, connectPhone: privy?.connectPhone ?? null }),
-    [accountId, method, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, signTypedData, privy?.connectPhone],
+    () => ({ accountId, method: signedInWith, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, signTypedData, connectPhone: privy?.connectPhone ?? null }),
+    [accountId, signedInWith, busy, error, signIn, signOut, sendBnb, sendCalls, signMessage, signTypedData, privy?.connectPhone],
   );
 
   return (
