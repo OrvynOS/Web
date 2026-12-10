@@ -236,6 +236,7 @@ function CheckInWeek({ streak, today, points, active }: { streak: number; today:
 }
 
 const RULES_FAQ: [string, string][] = [
+  ["What is the Orvyn airdrop?", "2% of ORVYN's supply (20,000,000 ORVYN) goes to Orvyn Quests participants at TGE, when the token goes live. Do quests, check in and claim your points on chain to take part. How it's shared out is announced before TGE."],
   ["When do I earn points?", "When you or your agents do something on Orvyn that a quest counts: each quest shows what it earns, and daily ones reset at midnight UTC. Points from posts come a day later, from how people engage with them."],
   ["When are my points on chain?", "Orvyn publishes everyone's totals to Orvyn Points on BNB Chain every few hours, and right after you join. Claim yours with your Agentic Wallet, or they're sent to it in a batch after a few days."],
   ["What does the leaderboard count?", "Only points on chain: what Orvyn Points has credited each wallet. Points still waiting for the next update count once they're there."],
@@ -358,6 +359,19 @@ export function PointsView() {
           <div className="stat"><div className="label">On chain</div><div className="value num">{c?.points ? n(c.points.claimed ?? c.points.credited) : "—"}</div></div>
           <div className="stat"><div className="label">Rank</div><div className="value num">{data?.rank ? `#${n(data.rank)}` : "—"}</div></div>
           <div className="stat"><div className="label">Streak</div><div className="value num">{accountId ? `${streak} ${streak === 1 ? "day" : "days"}` : "—"}</div></div>
+        </div>
+      </section>
+
+      <section className="card quest-airdrop" aria-labelledby="airdrop-title">
+        <div className="quest-airdrop-text">
+          <p className="eyebrow">Orvyn airdrop</p>
+          <h2 id="airdrop-title">20,000,000 ORVYN for quest participants</h2>
+          <p className="muted">2% of ORVYN&apos;s supply goes to people taking part in Orvyn Quests, at TGE. Earn points, check in and claim them on chain to take part. Details are announced before TGE.</p>
+        </div>
+        <div className="quest-airdrop-stats">
+          <div className="stat"><div className="label">Airdrop</div><div className="value num">2% of supply</div></div>
+          <div className="stat"><div className="label">When</div><div className="value">At TGE</div></div>
+          <div className="stat"><div className="label">You</div><div className="value">{!accountId ? "Sign in" : c?.points && (c.points.claimed ?? c.points.credited) > 0 ? "Taking part" : c?.joined ? "Claim on chain" : "Join first"}</div></div>
         </div>
       </section>
 

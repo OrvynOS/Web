@@ -1537,6 +1537,12 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 .quest-stats { display: grid; grid-template-columns: repeat(4, minmax(96px, auto)); gap: 8px; }
 .quest-stats .stat { padding: 8px 12px; }
 .quest-stats .stat .value { font-size: 20px; letter-spacing: -0.02em; }
+.quest-airdrop { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 24px; align-items: center; padding: 18px 22px; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.quest-airdrop h2 { margin: 0 0 4px; font-size: 19px; letter-spacing: -0.01em; }
+.quest-airdrop p { margin: 0; }
+.quest-airdrop .eyebrow { margin-bottom: 4px; color: var(--accent); }
+.quest-airdrop-stats { display: grid; grid-template-columns: repeat(3, minmax(104px, auto)); gap: 8px; }
+.quest-airdrop-stats .stat .value { font-size: 15px; white-space: normal; overflow: visible; }
 .quest-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .quest-col { display: grid; gap: 16px; min-width: 0; }
 .quest-progress { position: relative; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; margin-bottom: 10px; }
@@ -1571,6 +1577,8 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 @media (max-width: 960px) {
   .quest-hero, .quest-grid { grid-template-columns: minmax(0, 1fr); }
   .quest-hero { padding: 16px 18px; }
+  .quest-airdrop { grid-template-columns: minmax(0, 1fr); padding: 16px 18px; }
+  .quest-airdrop-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .quest-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 @media (max-width: 520px) {
