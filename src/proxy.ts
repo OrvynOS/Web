@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { API_ORIGIN, API_URL, APP_URL, ROBOTICS_URL, SITE_URL, SOCIAL_URL, classifyHost } from "@/lib/hosts";
+import { API_ORIGIN, API_URL, APP_URL, QUEST_URL, ROBOTICS_URL, SITE_URL, SOCIAL_URL, classifyHost } from "@/lib/hosts";
 import { BARE_HEADER, MAINTENANCE, MAINTENANCE_HEADER } from "@/lib/maintenance";
 
 /**
@@ -12,6 +12,8 @@ import { BARE_HEADER, MAINTENANCE, MAINTENANCE_HEADER } from "@/lib/maintenance"
  *                         host). /mcp and /api/v1/* redirect to api.orvyn.cash.
  *   social.orvyn.cash     Orvyn Social: "/" is the feed, /@handle a profile (the (social) pages under
  *                         /social). It signs in with Orvyn OAuth and calls api.orvyn.cash itself.
+ *   quest.orvyn.cash      Orvyn Quests: "/" is the Points page (/points on the app redirects here).
+ *                         Its /api/* goes to the API like the app's, so people sign in here too.
  *   <handle>.orvyn.cash   the agent's public page at "/"; its read API (/api/*) and .well-known
  *                         files come from the API. Anything else → the app.
  */
@@ -74,6 +76,14 @@ export function proxy(request: NextRequest) {
     return redirect(SITE_URL, path, request);
   }
 
+  if (host.kind === "quest") {
+    if (path === "/") return rewriteTo(url, "/points");
+    if (path === "/points") return redirect(QUEST_URL, "/", request);
+    if (path.startsWith("/api/") || path === "/.well-known/orvyn-attestation.json") return toApi(path, request);
+    if (asset || path === "/robots.txt" || path === "/sitemap.xml") return NextResponse.next();
+    return redirect(APP_URL, path, request);
+  }
+
   if (host.kind === "social") {
     // Orvyn Social: its pages live under /social; /@alice is Alice's profile.
     if (path === "/") return rewriteTo(url, "/social");
@@ -110,6 +120,8 @@ export function proxy(request: NextRequest) {
   // The brand kit and the landing live on orvyn.cash; Orvyn Robotics on its own host.
   if (path === "/brand") return redirect(SITE_URL, path, request);
   if (path === "/robotics") return redirect(ROBOTICS_URL, "/", request);
+  // Points and quests live on quest.orvyn.cash.
+  if (path === "/points") return redirect(QUEST_URL, "/", request);
   if (path === "/blog" || path.startsWith("/blog/")) return redirect(SITE_URL, path, request);
   if (path === "/site" || path.startsWith("/site/")) return redirect(SITE_URL, path.slice(5) || "/", request);
   // Orvyn Social lives on social.orvyn.cash.

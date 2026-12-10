@@ -7,6 +7,7 @@ import { Logo } from "@/components/Logo";
 import { BARE_HEADER, MAINTENANCE_HEADER } from "@/lib/maintenance";
 import { WalletProvider } from "@/lib/wallet";
 import { ReferralClaim } from "@/components/ReferralClaim";
+import { QuestBar } from "@/components/QuestBar";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "../../styles/tokens.css";
 import "./globals.css";
@@ -52,6 +53,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const bare = h.get(BARE_HEADER) === "1";
   // Pages render as the app everywhere but agent subdomains (the landing has its own layout, (site); api.* is JSON).
   const variant = host.kind === "agent" ? "agent" : "app";
+  // Orvyn Quests (quest.orvyn.cash): its own slim bar, without the app's navigation.
+  const quest = host.kind === "quest";
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
@@ -59,18 +62,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body>
         <WalletProvider enabled={variant === "app" && !maintenance}>
-          <div className={`shell${maintenance || bare ? " shell-bare" : ""}`}>
+          <div className={`shell${maintenance || bare || quest ? " shell-bare" : ""}`}>
             {bare ? null : maintenance ? (
               <header className="topbar topbar-always">
                 <a href={SITE_URL} aria-label="Orvyn home">
                   <Logo />
                 </a>
               </header>
+            ) : quest ? (
+              <QuestBar />
             ) : (
               <Header variant={variant} />
             )}
             <main className="container">
-              {variant === "app" && !maintenance && !bare ? <HubTabs /> : null}
+              {variant === "app" && !maintenance && !bare && !quest ? <HubTabs /> : null}
               {children}
             </main>
           </div>

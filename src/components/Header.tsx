@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { useWallet } from "@/lib/wallet";
-import { appUrl, DOCS_URL, GITHUB_URL, SITE_URL, SOCIAL_URL, TELEGRAM_URL, X_URL, YOUTUBE_URL } from "@/lib/hosts";
+import { appUrl, DOCS_URL, GITHUB_URL, QUEST_URL, SITE_URL, SOCIAL_URL, TELEGRAM_URL, X_URL, YOUTUBE_URL } from "@/lib/hosts";
 import { GitHubIcon, TelegramIcon, XIcon, YouTubeIcon } from "./Social";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
@@ -92,7 +92,8 @@ export const HUBS: Hub[] = [
     items: [
       { href: "/finance", label: "Finance", icon: I.bank, match: (p) => under(p, ["/finance", "/bank", "/earn"]) },
       { href: "/credits", label: "Credits", icon: I.credits },
-      { href: "/points", label: "Points", icon: I.points },
+      // Points and quests live on quest.orvyn.cash
+      { href: QUEST_URL, label: "Quests", icon: I.points },
     ],
   },
   {

@@ -4,6 +4,7 @@
  *   app.orvyn.cash        the app: explore agents, connect a wallet, create and manage agents
  *   <handle>.orvyn.cash   agent public pages (their read API is proxied to the Orvyn API)
  *   social.orvyn.cash     Orvyn Social (the (social) pages): sign in with Orvyn OAuth, data from the API
+ *   quest.orvyn.cash      Orvyn Quests: points, quests, invites and the leaderboards (the app's /points page)
  * Separate deployments: the API (api.orvyn.cash, crates/api, on Render) and the docs
  * (docs.orvyn.cash, apps/docs).
  * Locally: localhost:3000 (the landing), app.localhost:3000 and <handle>.localhost:3000, with the
@@ -56,12 +57,15 @@ export const agentPageUrl = (handle: string) => {
   return `${site.protocol}//${handle}.${site.host}`;
 };
 
-export type HostKind = { kind: "site" } | { kind: "app" } | { kind: "social" } | { kind: "robotics" } | { kind: "api" } | { kind: "internal" } | { kind: "agent"; handle: string };
+export type HostKind = { kind: "site" } | { kind: "app" } | { kind: "social" } | { kind: "robotics" } | { kind: "quest" } | { kind: "api" } | { kind: "internal" } | { kind: "agent"; handle: string };
+
+/** Orvyn Quests: points, quests and invites (quest.orvyn.cash). */
+export const QUEST_URL = (process.env.NEXT_PUBLIC_QUEST_URL || `https://quest.${ROOT_DOMAIN}`).replace(/\/$/, "");
 
 /** Orvyn Robotics' own landing (robotics.orvyn.cash). */
 export const ROBOTICS_URL = (process.env.NEXT_PUBLIC_ROBOTICS_URL || `https://robotics.${ROOT_DOMAIN}`).replace(/\/$/, "");
 
-const RESERVED = new Set(["www", "app", "api", "docs", "social", "robotics"]);
+const RESERVED = new Set(["www", "app", "api", "docs", "social", "robotics", "quest"]);
 
 export function classifyHost(host: string): HostKind {
   const hostname = host.split(":")[0].toLowerCase();
@@ -72,6 +76,7 @@ export function classifyHost(host: string): HostKind {
     if (hostname === `api.${base}`) return { kind: "api" };
     if (hostname === `social.${base}`) return { kind: "social" };
     if (hostname === `robotics.${base}`) return { kind: "robotics" };
+    if (hostname === `quest.${base}`) return { kind: "quest" };
     if (hostname.endsWith(`.${base}`)) {
       const sub = hostname.slice(0, -(base.length + 1));
       // Only a single label is an agent handle (no nested subdomains).

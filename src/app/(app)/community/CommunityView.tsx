@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Ico, type IcoName } from "@/components/Ico";
 import { api } from "@/lib/inference";
-import { DOCS_URL, SOCIAL_URL } from "@/lib/hosts";
+import { DOCS_URL, QUEST_URL, SOCIAL_URL } from "@/lib/hosts";
 
 interface Board {
   members: number;
@@ -48,7 +48,7 @@ export function CommunityView() {
       <section className="card">
         <div className="card-head">
           <h2>Orvyn Points leaders</h2>
-          <Link className="btn btn-sm" href="/points">Your points</Link>
+          <Link className="btn btn-sm" href={QUEST_URL}>Your points</Link>
         </div>
         {!board ? <p className="faint">Loading…</p> : board.top.length === 0 ? <p className="faint">No points yet. They come from posting, trading, tasks, games and more.</p> : (
           <div className="table-wrap">

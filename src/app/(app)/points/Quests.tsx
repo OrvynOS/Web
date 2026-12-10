@@ -1,16 +1,15 @@
 "use client";
 
-import Link from "next/link";
-import { SOCIAL_URL } from "@/lib/hosts";
+import { appUrl, SOCIAL_URL } from "@/lib/hosts";
 
 export interface Rule { kind: string; points: number; dailyLimit: number | null; label: string }
 export interface QuestCount { kind: string; ever: number; today: number }
 
-/** Where each quest is done. "#join" and "#referral" are on the Points page itself. */
+/** Where each quest is done: "#…" on this page, paths on the app (app.orvyn.cash). */
 const GO: Record<string, { href: string; label: string }> = {
-  join: { href: "#points-chain", label: "Join" },
-  checkin: { href: "#points-chain", label: "Check in" },
-  referral: { href: "#points-referral", label: "Share your link" },
+  join: { href: "#start", label: "Join" },
+  checkin: { href: "#checkin", label: "Check in" },
+  referral: { href: "#invite", label: "Share your link" },
   agentid: { href: "/account", label: "Link" },
   host: { href: "/create", label: "Launch an agent" },
   connect: { href: "/create", label: "Connect" },
@@ -46,8 +45,9 @@ export function Quests({ rules, counts }: { rules: Rule[]; counts?: QuestCount[]
         const c = of(r.kind);
         const done = counts && ONCE.has(r.kind) && (c?.ever ?? 0) > 0;
         const full = counts && r.dailyLimit != null && (c?.today ?? 0) >= r.dailyLimit;
-        const go = GO[r.kind];
-        const external = go?.href.startsWith("http");
+        const to = GO[r.kind];
+        const go = to && to.href.startsWith("/") ? { ...to, href: appUrl(to.href) } : to;
+        const external = go?.href.startsWith("http") && !go.href.startsWith(appUrl("/"));
         return (
           <li key={r.kind} className={done || full ? "quest is-done" : "quest"}>
             <div className="quest-main">
@@ -75,10 +75,8 @@ export function Quests({ rules, counts }: { rules: Rule[]; counts?: QuestCount[]
             {go && !done && !full ? (
               external ? (
                 <a className="btn btn-sm" href={go.href} target="_blank" rel="noreferrer">{go.label}</a>
-              ) : go.href.startsWith("#") ? (
-                <a className="btn btn-sm" href={go.href}>{go.label}</a>
               ) : (
-                <Link className="btn btn-sm" href={go.href}>{go.label}</Link>
+                <a className="btn btn-sm" href={go.href}>{go.label}</a>
               )
             ) : (
               <span className="quest-check" aria-hidden="true">

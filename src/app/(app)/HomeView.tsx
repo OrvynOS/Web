@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { QUEST_URL } from "@/lib/hosts";
 import { useEffect, useState } from "react";
 import { Ico, type IcoName } from "@/components/Ico";
 import { api } from "@/lib/inference";
@@ -79,7 +80,7 @@ export function HomeView() {
           <div className="stats">
             <Link href="/finance" className="stat"><div className="label">Your wallet</div><div className="value">{usd(me?.balances.dollars ?? null)}</div></Link>
             <Link href="/credits" className="stat"><div className="label">AI credits</div><div className="value">{usd(credits)}</div></Link>
-            <Link href="/points" className="stat"><div className="label">Orvyn Points</div><div className="value">{points ? points.total.toLocaleString("en-US") : "—"}</div></Link>
+            <Link href={QUEST_URL} className="stat"><div className="label">Orvyn Points</div><div className="value">{points ? points.total.toLocaleString("en-US") : "—"}</div></Link>
             <Link href="/agents" className="stat"><div className="label">Agents</div><div className="value">{agents ? `${agents.length}${agents.length ? ` · ${live} live` : ""}` : "—"}</div></Link>
           </div>
           {!name && <p className="home-note">Link your Binance Agent ID on your <Link href="/account#orvyn-id">Account</Link> to claim points, receive tips and use NFTs and the launcher.</p>}

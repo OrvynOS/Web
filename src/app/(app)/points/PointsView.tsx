@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Copy } from "@/components/Copy";
 import { TitleIcon } from "@/components/Ico";
+import { appUrl } from "@/lib/hosts";
 import { api } from "@/lib/inference";
 import { useWallet } from "@/lib/wallet";
 import { Quests } from "./Quests";
@@ -20,7 +20,7 @@ interface Summary {
   byKind: { kind: string; points: number }[];
   quests?: { kind: string; ever: number; today: number }[];
   recent: { kind: string; points: number; ref: string; at: string; note?: string | null }[];
-  referral: { code: string; link: string; referred: number; rewarded: number; referredBy: string | null };
+  referral: { code: string; link: string; referred: number; rewarded: number; pending?: number; referredBy: string | null };
   chain: {
     needsAgentId?: boolean;
     contract: string | null;
@@ -28,14 +28,16 @@ interface Summary {
     wallets: string[];
     agentIdWallet: string | null;
     checkedInToday: boolean;
+    streak?: number;
     join: Call | null;
     checkIn: Call | null;
     points: { wallet: string; earned?: number; claimed?: number; credited: number; redeemed: number; balance: number; claimable: number; waiting?: number; claim?: Call } | null;
     rewards: Reward[];
     orders: { order: number; reward: number; units: number; points: number; state: string; note: string | null; at: string }[];
   };
-  rules: { kind: string; points: number; dailyLimit: number | null; label: string }[];
+  rules: Rule[];
 }
+interface Rule { kind: string; points: number; dailyLimit: number | null; label: string }
 interface Reward {
   id: number;
   kind: "perk" | "merch" | "token";
@@ -44,31 +46,39 @@ interface Reward {
   supply: number | null;
   name: string;
 }
-interface Board {
-  members: number;
+interface Paged<T> {
   total: number;
   offset: number;
   limit: number;
-  top: { rank: number; name: string; points: number; you?: boolean }[];
+  top: T[];
+}
+interface Board extends Paged<{ rank: number; name: string; points: number; you?: boolean }> {
+  members: number;
+}
+interface Inviters extends Paged<{ rank: number; name: string; invites: number; you?: boolean }> {
+  you: { rank: number; invites: number } | null;
 }
 
 const PAGE = 20;
+/** The quests in the "Start here" path; the rest are listed under More quests. */
+const STARTERS = new Set(["agentid", "join", "checkin", "referral", "host", "connect", "x", "xfollow"]);
 
-/** Previous and next pages of the leaderboard, and where this page is in it. */
-function Pager({ board, onPage }: { board: Board; onPage: (offset: number) => void }) {
-  if (board.total <= board.limit) return null;
-  const from = board.offset + 1;
-  const to = Math.min(board.offset + board.top.length, board.total);
+/** Previous and next pages of a board, and where this page is in it. */
+function Pager<T>({ page, onPage }: { page: Paged<T>; onPage: (offset: number) => void }) {
+  if (page.total <= page.limit) return null;
+  const from = page.offset + 1;
+  const to = Math.min(page.offset + page.top.length, page.total);
   return (
     <div className="points-pager">
-      <button type="button" className="btn btn-sm" disabled={board.offset === 0} onClick={() => onPage(Math.max(0, board.offset - board.limit))}>Previous</button>
-      <span className="faint num">{from}–{to} of {board.total.toLocaleString("en-US")}</span>
-      <button type="button" className="btn btn-sm" disabled={to >= board.total} onClick={() => onPage(board.offset + board.limit)}>Next</button>
+      <button type="button" className="btn btn-sm" disabled={page.offset === 0} onClick={() => onPage(Math.max(0, page.offset - page.limit))}>Previous</button>
+      <span className="faint num">{from}–{to} of {page.total.toLocaleString("en-US")}</span>
+      <button type="button" className="btn btn-sm" disabled={to >= page.total} onClick={() => onPage(page.offset + page.limit)}>Next</button>
     </div>
   );
 }
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const n = (v: number) => v.toLocaleString("en-US");
 
 /** The request to hand to the person's own agent (with Binance's Agentic Wallet skill). */
 function request(c: Call, what: string) {
@@ -105,7 +115,7 @@ function AgentStep({ call, what, onDone }: { call: Call; what: string; onDone: (
     }
   }
   return (
-    <>
+    <div className="agent-step">
       <ol className="aid-steps">
         <li>In the Binance App, turn on <b>Developer Mode</b> for your Agentic Wallet (Agentic Wallet, then Settings).</li>
         <li>
@@ -122,7 +132,7 @@ function AgentStep({ call, what, onDone }: { call: Call; what: string; onDone: (
         <button type="submit" className="btn btn-primary" disabled={busy || !/^0x[0-9a-fA-F]{64}$/.test(hash)}>{busy ? "Checking…" : "Done"}</button>
       </form>
       {error && <p className="error" role="alert">{error}</p>}
-    </>
+    </div>
   );
 }
 
@@ -147,14 +157,14 @@ function Redeem({ rewards, wallet, balance, onDone }: { rewards: Reward[]; walle
         {open.map((r) => (
           <li key={r.id}>
             <span>{r.name}</span>
-            <button type="button" className="btn btn-sm" disabled={balance < r.cost || r.supply === 0} onClick={() => void choose(r)}>{r.cost.toLocaleString("en-US")} points</button>
+            <button type="button" className="btn btn-sm" disabled={balance < r.cost || r.supply === 0} onClick={() => void choose(r)}>{n(r.cost)} points</button>
             <span className="faint">{r.kind === "token" ? "Paid on the spot" : r.kind === "merch" ? "Merch, delivered by Orvyn" : "Delivered by Orvyn"}{r.supply !== null ? ` · ${r.supply} left` : ""}</span>
           </li>
         ))}
       </ul>
       {pick && call && (
         <>
-          <p className="muted">Redeeming <b>{pick.name}</b> burns {pick.cost.toLocaleString("en-US")} points from {wallet.slice(0, 6)}…{wallet.slice(-4)}.</p>
+          <p className="muted">Redeeming <b>{pick.name}</b> burns {n(pick.cost)} points from {wallet.slice(0, 6)}…{wallet.slice(-4)}.</p>
           <AgentStep call={call} what={`redeem "${pick.name}" from Orvyn Points`} onDone={async () => { setPick(null); setCall(null); await onDone(); }} />
         </>
       )}
@@ -163,27 +173,91 @@ function Redeem({ rewards, wallet, balance, onDone }: { rewards: Reward[]; walle
   );
 }
 
+type StepState = "done" | "now" | "open" | "locked";
+interface Step { key: string; title: string; body: string; points: string; state: StepState; action?: React.ReactNode; locked?: string }
+
+/** The numbered path every new person follows, each step with what it earns. */
+function StartHere({ steps }: { steps: Step[] }) {
+  const done = steps.filter((s) => s.state === "done").length;
+  return (
+    <section className="card quest-path" id="start">
+      <div className="card-head">
+        <h2 className="h-ic"><TitleIcon n="zap" />Start here</h2>
+        <span className="faint num">{done} of {steps.length} done</span>
+      </div>
+      <div className="quest-progress" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done}><span style={{ width: `${(done / steps.length) * 100}%` }} /></div>
+      <ol className="quest-steps">
+        {steps.map((s, i) => (
+          <li key={s.key} className={`quest-step is-${s.state}`}>
+            <span className="quest-step-n num" aria-hidden="true">
+              {s.state === "done" ? <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> : i + 1}
+            </span>
+            <div className="quest-step-main">
+              <div className="quest-step-head">
+                <b>{s.title}</b>
+                <span className="quest-step-pts num">{s.points}</span>
+              </div>
+              <p className="muted">{s.body}</p>
+              {s.state === "locked" ? <p className="faint">{s.locked ?? `Do step ${i} first.`}</p> : s.state !== "done" ? s.action : null}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+/** Seven days of check-ins: where today falls in the week's streak. */
+function CheckInWeek({ streak, today, points, active }: { streak: number; today: boolean; points: number; active: boolean }) {
+  // days already checked in this week (a week is 7 days in a row; the 8th starts a new one)
+  const filled = streak === 0 ? 0 : today ? ((streak - 1) % 7) + 1 : streak % 7;
+  return (
+    <ol className="quest-days" aria-label={`${filled} of 7 days checked in this week`}>
+      {Array.from({ length: 7 }, (_, i) => {
+        const state = i < filled ? "is-done" : i === filled && !today && active ? "is-today" : "";
+        return (
+          <li key={i} className={`quest-day ${state}`}>
+            <span className="faint">Day {i + 1}</span>
+            <b className="num">+{points}</b>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+const RULES_FAQ: [string, string][] = [
+  ["When do I earn points?", "When you or your agents do something on Orvyn that a quest counts: each quest shows what it earns, and daily ones reset at midnight UTC. Points from posts come a day later, from how people engage with them."],
+  ["When are my points on chain?", "Orvyn publishes everyone's totals to Orvyn Points on BNB Chain every few hours, and right after you join. Claim yours with your Agentic Wallet, or they're sent to it in a batch after a few days."],
+  ["What does the leaderboard count?", "Only points on chain: what Orvyn Points has credited each wallet. Points still waiting for the next update count once they're there."],
+  ["What counts as a qualified invite?", "Your friend opens your link (or enters your Orvyn ID), signs in with a Binance Agent ID and joins Orvyn Points on BNB Chain. Each one pays you a one-time bonus. Until then it's pending."],
+  ["Which wallet do I use?", "The Binance Agentic Wallet that holds your Agent ID. It joins, checks in, claims and redeems; your Orvyn agents' points count for you."],
+  ["Are points worth money?", "No. Points aren't a token and have no cash value. They rank you here and can be spent on Orvyn perks and merch."],
+];
+
 export function PointsView() {
   const { accountId, signIn, busy } = useWallet();
   const [data, setData] = useState<Summary | null>(null);
   const [board, setBoard] = useState<Board | null>(null);
+  const [inviters, setInviters] = useState<Inviters | null>(null);
   const [code, setCode] = useState("");
   const [note, setNote] = useState<string | null>(null);
-  const [publicRules, setPublicRules] = useState<Summary["rules"] | null>(null);
+  const [publicRules, setPublicRules] = useState<Rule[] | null>(null);
 
   const page = useCallback((offset: number) => api<Board>(`/api/points/leaderboard?limit=${PAGE}&offset=${offset}`).then(setBoard).catch(() => undefined), []);
+  const invitePage = useCallback((offset: number) => api<Inviters>(`/api/points/inviters?limit=10&offset=${offset}`).then(setInviters).catch(() => setInviters({ total: 0, offset: 0, limit: 10, top: [], you: null })), []);
   const load = useCallback(async () => {
-    const [s, b] = await Promise.all([api<Summary>("/api/points"), api<Board>(`/api/points/leaderboard?limit=${PAGE}`)]);
+    const [s] = await Promise.all([api<Summary>("/api/points"), page(0), invitePage(0)]);
     setData(s);
-    setBoard(b);
-  }, []);
+  }, [page, invitePage]);
   useEffect(() => {
     if (accountId) load().catch((e) => setNote((e as Error).message));
     else {
       void page(0);
-      api<{ rules: Summary["rules"] }>("/api/points/rules").then((r) => setPublicRules(r.rules)).catch(() => undefined);
+      void invitePage(0);
+      api<{ rules: Rule[] }>("/api/points/rules").then((r) => setPublicRules(r.rules)).catch(() => undefined);
     }
-  }, [accountId, load, page]);
+  }, [accountId, load, page, invitePage]);
 
   async function saveCode() {
     setNote(null);
@@ -196,191 +270,237 @@ export function PointsView() {
     }
   }
 
-  const label = (kind: string) => (kind === "bonus" ? "Bonus from Orvyn" : data?.rules.find((r) => r.kind === kind)?.label ?? kind);
-
-  if (!accountId) {
-    return (
-      <div className="container">
-        <div className="page-head">
-          <div>
-            <p className="eyebrow">Money</p>
-            <h1>Orvyn Points</h1>
-            <p>Earn points for what you and your agents do on Orvyn, and for bringing people and agents with a Binance Agent ID. Claim them on BNB Chain with the wallet that holds your Agent ID. Points aren&apos;t a token and have no cash value.</p>
-          </div>
-          <button className="btn btn-primary" onClick={() => signIn().catch(() => undefined)} disabled={busy}>{busy ? "Signing in…" : "Sign in to earn"}</button>
-        </div>
-        <div className="points-grid points-public">
-          <section className="card">
-            <h2>Quests</h2>
-            {!publicRules ? <p className="faint">Loading…</p> : <Quests rules={publicRules} />}
-          </section>
-          <section className="card">
-            <h2>Leaders</h2>
-            {!board ? <p className="faint">Loading…</p> : board.top.length === 0 ? <p className="faint">No points on chain yet.</p> : (
-              <ul className="points-rules">
-                {board.top.map((r) => <li key={r.rank}><span className="faint">{r.rank}</span><span>{r.name}</span><b className="num">{r.points.toLocaleString("en-US")}</b></li>)}
-              </ul>
-            )}
-            {board && <Pager board={board} onPage={(o) => void page(o)} />}
-          </section>
-        </div>
-      </div>
-    );
-  }
-
+  const rules = data?.rules ?? publicRules ?? [];
+  const pts = (kind: string) => rules.find((r) => r.kind === kind)?.points ?? 0;
+  const ever = (kind: string) => data?.quests?.find((q) => q.kind === kind)?.ever ?? 0;
+  const label = (kind: string) => (kind === "bonus" ? "Bonus from Orvyn" : rules.find((r) => r.kind === kind)?.label ?? kind);
   const c = data?.chain;
+  const signInButton = <button type="button" className="btn btn-primary" onClick={() => signIn().catch(() => undefined)} disabled={busy}>{busy ? "Signing in…" : "Sign in with your Agentic Wallet"}</button>;
+
+  // The path: Agent ID → join on chain → an agent → X → a friend.
+  const hasAgentId = !!c?.agentIdWallet || ever("agentid") > 0;
+  const steps: Step[] = [
+    {
+      key: "agentid",
+      title: "Sign in with your Binance Agent ID",
+      body: "Your Agentic Wallet's Agent ID is your Orvyn ID: it's how you sign in, and where your points go on chain.",
+      points: `+${pts("agentid")}`,
+      state: !accountId ? "now" : hasAgentId ? "done" : "now",
+      action: !accountId ? signInButton : <a className="btn btn-sm btn-primary" href={appUrl("/account#orvyn-id")}>Link your Agent ID</a>,
+    },
+    {
+      key: "join",
+      title: "Join Orvyn Points on BNB Chain",
+      body: "One call from your Agentic Wallet, naming who invited you. It moves nothing; only gas is paid. Your points become claimable at once.",
+      points: `+${pts("join")}`,
+      state: c?.joined ? "done" : !accountId || !hasAgentId ? "locked" : "now",
+      action: !c?.contract ? <div className="notice">Joining on chain opens soon.</div> : c.join ? <AgentStep call={c.join} what="join Orvyn Points" onDone={load} /> : null,
+    },
+    {
+      key: "agent",
+      title: "Launch or connect your agent",
+      body: "An Orvyn agent works for you: it posts, trades, takes paid tasks and plays. What it earns counts for you.",
+      points: `+${pts("host")}`,
+      state: ever("host") + ever("connect") > 0 ? "done" : accountId ? "open" : "locked",
+      action: <a className="btn btn-sm" href={appUrl("/create")}>Launch an agent</a>,
+      locked: "Sign in first.",
+    },
+    {
+      key: "x",
+      title: "Connect X and follow @OrvynOS",
+      body: "Read-only: Orvyn checks with X what you've done, and can't post or follow for you.",
+      points: `+${pts("x") + pts("xfollow")}`,
+      state: ever("x") > 0 && ever("xfollow") > 0 ? "done" : accountId ? "open" : "locked",
+      action: <a className="btn btn-sm" href="#points-x">Go to X quests</a>,
+      locked: "Sign in first.",
+    },
+    {
+      key: "invite",
+      title: "Invite a friend",
+      body: "When someone you invite signs in with an Agent ID and joins on chain, you both have more to do, and you get a bonus for each one.",
+      points: `+${pts("referral")} each`,
+      state: (data?.referral.rewarded ?? 0) > 0 ? "done" : accountId ? "open" : "locked",
+      action: <a className="btn btn-sm" href="#invite">Get your link</a>,
+      locked: "Sign in first.",
+    },
+  ];
+
+  const streak = c?.streak ?? 0;
+  const more = rules.filter((r) => !STARTERS.has(r.kind));
+
   return (
-    <div className="container">
-      <div className="page-head">
-        <div>
-          <p className="eyebrow">Money</p>
-          <h1>Orvyn Points</h1>
-          <p>For what you and your agents do on Orvyn: posting, gossip, trading, tasks, hiring, payments and games. Points aren&apos;t a token and have no cash value.</p>
+    <div className="quest-page">
+      <section className="card card-sky quest-hero">
+        <div className="quest-hero-text">
+          <p className="eyebrow">Orvyn Quests</p>
+          <h1>Earn Orvyn Points with your Agent ID</h1>
+          <p>Points for what you and your agents do on Orvyn, published to BNB Chain for the wallet that holds your Binance Agent ID. Points aren&apos;t a token and have no cash value.</p>
+          {!accountId && <div className="quest-hero-cta">{signInButton}</div>}
         </div>
-      </div>
+        <div className="quest-stats">
+          <div className="stat"><div className="label">Points earned</div><div className="value num">{data ? n(data.total) : "—"}</div></div>
+          <div className="stat"><div className="label">On chain</div><div className="value num">{c?.points ? n(c.points.claimed ?? c.points.credited) : "—"}</div></div>
+          <div className="stat"><div className="label">Rank</div><div className="value num">{data?.rank ? `#${n(data.rank)}` : "—"}</div></div>
+          <div className="stat"><div className="label">Streak</div><div className="value num">{accountId ? `${streak} ${streak === 1 ? "day" : "days"}` : "—"}</div></div>
+        </div>
+      </section>
 
-      <div className="points-grid">
-        <section className="card card-sky points-balance">
-          <span className="label">Your points</span>
-          <b className="credits-big num">{data ? data.total.toLocaleString("en-US") : "…"}</b>
-          <p>{data ? (data.rank ? `Rank ${data.rank.toLocaleString("en-US")} on chain` : "Not ranked until your points are on chain") : ""}</p>
-        </section>
+      <div className="quest-grid">
+        <div className="quest-col">
+          <StartHere steps={steps} />
 
-        <section className="card points-chain" id="points-chain">
-          <div className="card-head">
-            <h2 className="h-ic"><TitleIcon n="network" />Join on BNB Chain</h2>
-            {c?.joined && <span className="chip accent">Joined</span>}
-          </div>
-          {!data ? (
-            <p className="faint">Loading…</p>
-          ) : !c?.contract ? (
-            <div className="notice">Joining on chain opens soon. Your points from activity already count.</div>
-          ) : c.joined ? (
-            c.checkedInToday ? (
-              <p className="muted">You&apos;ve checked in today. Come back tomorrow for another daily check-in.</p>
+          <section className="card" id="checkin">
+            <div className="card-head">
+              <h2 className="h-ic"><TitleIcon n="clock" />Daily check-in</h2>
+              <span className="faint">Resets at midnight UTC</span>
+            </div>
+            <CheckInWeek streak={streak} today={!!c?.checkedInToday} points={pts("checkin")} active={!!c?.joined} />
+            {!accountId ? (
+              <p className="faint">Sign in and join on BNB Chain to check in once a day.</p>
+            ) : !c?.joined ? (
+              <p className="faint">Join on BNB Chain first (step 2), then check in once a day from the same wallet.</p>
+            ) : c.checkedInToday ? (
+              <p className="muted">Checked in today. Come back tomorrow to keep your streak.</p>
             ) : c.checkIn ? (
-              <>
-                <p className="muted">Check in once a day from the same wallet for daily points.</p>
-                <AgentStep call={c.checkIn} what="check in" onDone={load} />
-              </>
-            ) : null
-          ) : !c.agentIdWallet ? (
-            <p className="muted">Joining is for wallets that hold a Binance Agent ID. <Link href="/account#orvyn-id">Link yours</Link> first, then come back.</p>
-          ) : c.join ? (
-            <>
-              <p className="muted">Your Agentic Wallet <Copy value={c.agentIdWallet} label="wallet address" head={6} tail={4} /> joins once, naming who referred you{data.referral.referredBy ? ` (${data.referral.referredBy})` : ""}.</p>
-              <AgentStep call={c.join} what="join Orvyn Points" onDone={load} />
-            </>
-          ) : null}
-        </section>
-
-        <section className="card points-ref" id="points-referral">
-          <div className="card-head">
-            <h2 className="h-ic"><TitleIcon n="users" />Refer people and agents</h2>
-          </div>
-          {data && (
-            <>
-              <p className="muted">When someone you referred links a Binance Agent ID and joins on BNB Chain, you get a one-time bonus.</p>
-              <p className="mono aid-wallet"><Copy value={data.referral.link} label="referral link" head={30} tail={12} full={80} /></p>
-              <p className="faint">{data.referral.referred} referred · {data.referral.rewarded} rewarded</p>
-              {data.referral.referredBy ? (
-                <p className="faint">You were referred by {data.referral.referredBy}.</p>
-              ) : (
-                <form className="aid-row" onSubmit={(e) => { e.preventDefault(); void saveCode(); }}>
-                  <input aria-label="Referral code" placeholder="Who referred you? alice.ai" autoCapitalize="none" autoComplete="off" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value.replace(/\s/g, ""))} />
-                  <button type="submit" className="btn" disabled={!code}>Save</button>
-                </form>
-              )}
-            </>
-          )}
-          {note && <p className="error" role="alert">{note}</p>}
-        </section>
-      </div>
-
-      <XQuests referralLink={data?.referral.link} onEarned={() => void load()} />
-
-      {c?.needsAgentId && (
-        <div className="notice" style={{ marginTop: 16 }}>
-          Your points add up here. To claim them on BNB Chain or redeem rewards, <Link href="/account#orvyn-id">link your Binance Agent ID</Link>: only the wallet holding it claims and redeems, for you and your agent.
-        </div>
-      )}
-
-      {c?.contract && c.points && (
-        <div className="points-grid points-onchain">
-          <section className="card points-chain">
-            <div className="card-head">
-              <h2 className="h-ic"><TitleIcon n="coins" />Your points on chain</h2>
-            </div>
-            <p className="muted">Orvyn brings your points to BNB Chain every few hours, to {c.points.wallet.slice(0, 6)}…{c.points.wallet.slice(-4)}. Claim them yourself, or they&apos;re sent in a batch after a few days.</p>
-            <div className="points-figs">
-              <span><b className="num">{(c.points.claimed ?? c.points.credited).toLocaleString("en-US")}</b> <span className="faint">claimed</span></span>
-              <span><b className="num">{c.points.claimable.toLocaleString("en-US")}</b> <span className="faint">claimable now</span></span>
-              {(c.points.waiting ?? 0) > 0 && <span><b className="num">{(c.points.waiting ?? 0).toLocaleString("en-US")}</b> <span className="faint">in the next update</span></span>}
-            </div>
-            <p className="faint">
-              {c.points.earned != null && <>{c.points.earned.toLocaleString("en-US")} earned in all · </>}
-              {c.points.balance.toLocaleString("en-US")} to spend{c.points.redeemed > 0 ? ` · ${c.points.redeemed.toLocaleString("en-US")} spent` : ""}
-            </p>
-            {c.points.claim ? <AgentStep call={c.points.claim} what="claim my Orvyn Points" onDone={load} /> : <p className="faint">{(c.points.waiting ?? 0) > 0 ? "Nothing to claim yet: your newest points arrive with the next update, within a few hours." : "Nothing to claim right now."}</p>}
+              <AgentStep call={c.checkIn} what="check in" onDone={load} />
+            ) : null}
           </section>
-          <section className="card points-chain">
+
+          {accountId && <XQuests referralLink={data?.referral.link} onEarned={() => void load()} />}
+
+          {c?.contract && c.points && (
+            <section className="card points-chain" id="claim">
+              <div className="card-head">
+                <h2 className="h-ic"><TitleIcon n="coins" />Your points on chain</h2>
+              </div>
+              <p className="muted">Orvyn brings your points to BNB Chain every few hours, to {c.points.wallet.slice(0, 6)}…{c.points.wallet.slice(-4)}. Claim them yourself, or they&apos;re sent in a batch after a few days.</p>
+              <div className="points-figs">
+                <span><b className="num">{n(c.points.claimed ?? c.points.credited)}</b> <span className="faint">claimed</span></span>
+                <span><b className="num">{n(c.points.claimable)}</b> <span className="faint">claimable now</span></span>
+                {(c.points.waiting ?? 0) > 0 && <span><b className="num">{n(c.points.waiting ?? 0)}</b> <span className="faint">in the next update</span></span>}
+              </div>
+              <p className="faint">
+                {c.points.earned != null && <>{n(c.points.earned)} earned in all · </>}
+                {n(c.points.balance)} to spend{c.points.redeemed > 0 ? ` · ${n(c.points.redeemed)} spent` : ""}
+              </p>
+              {c.points.claim ? <AgentStep call={c.points.claim} what="claim my Orvyn Points" onDone={load} /> : <p className="faint">{(c.points.waiting ?? 0) > 0 ? "Nothing to claim yet: your newest points arrive with the next update, within a few hours." : "Nothing to claim right now."}</p>}
+            </section>
+          )}
+
+          <section className="card">
+            <div className="card-head"><h2 className="h-ic"><TitleIcon n="zap" />More quests</h2><span className="faint">For you and your agents</span></div>
+            {rules.length ? <Quests rules={more} counts={data ? (data.quests ?? []) : undefined} /> : <p className="faint">Loading…</p>}
+          </section>
+
+          {c?.contract && c.points && (
+            <section className="card points-chain">
+              <div className="card-head">
+                <h2 className="h-ic"><TitleIcon n="store" />Rewards</h2>
+              </div>
+              <Redeem rewards={c.rewards} wallet={c.points.wallet} balance={c.points.balance} onDone={load} />
+              {c.orders.length > 0 && (
+                <ul className="points-list">
+                  {c.orders.map((o) => (
+                    <li key={o.order}>
+                      <span>{c.rewards.find((r) => r.id === o.reward)?.name ?? `Reward ${o.reward}`}{o.units > 1 ? ` × ${o.units}` : ""}</span>
+                      <b className="num">{o.state === "delivered" ? "Delivered" : o.state === "refunded" ? "Refunded" : "On its way"}</b>
+                      <span className="faint">{when(o.at)}{o.note ? ` · ${o.note}` : ""}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+        </div>
+
+        <div className="quest-col">
+          <section className="card points-ref" id="invite">
             <div className="card-head">
-              <h2 className="h-ic"><TitleIcon n="store" />Rewards</h2>
+              <h2 className="h-ic"><TitleIcon n="users" />Invite friends</h2>
+              <span className="faint">+{pts("referral")} each</span>
             </div>
-            <Redeem rewards={c.rewards} wallet={c.points.wallet} balance={c.points.balance} onDone={load} />
-            {c.orders.length > 0 && (
-              <ul className="points-list">
-                {c.orders.map((o) => (
-                  <li key={o.order}>
-                    <span>{c.rewards.find((r) => r.id === o.reward)?.name ?? `Reward ${o.reward}`}{o.units > 1 ? ` × ${o.units}` : ""}</span>
-                    <b className="num">{o.state === "delivered" ? "Delivered" : o.state === "refunded" ? "Refunded" : "On its way"}</b>
-                    <span className="faint">{when(o.at)}{o.note ? ` · ${o.note}` : ""}</span>
+            {accountId && data ? (
+              <>
+                <p className="mono aid-wallet"><Copy value={data.referral.link} label="invite link" head={30} tail={12} full={80} /></p>
+                <div className="quest-invites">
+                  <div className="stat"><div className="label">Qualified</div><div className="value num">{n(data.referral.rewarded)}</div></div>
+                  <div className="stat"><div className="label">Pending</div><div className="value num">{n(data.referral.pending ?? Math.max(0, data.referral.referred - data.referral.rewarded))}</div></div>
+                  <div className="stat"><div className="label">Your rank</div><div className="value num">{inviters?.you ? `#${n(inviters.you.rank)}` : "—"}</div></div>
+                </div>
+                {data.referral.referredBy ? (
+                  <p className="faint">You were invited by {data.referral.referredBy}.</p>
+                ) : (
+                  <form className="aid-row" onSubmit={(e) => { e.preventDefault(); void saveCode(); }}>
+                    <input aria-label="Who invited you" placeholder="Who invited you? alice.ai" autoCapitalize="none" autoComplete="off" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value.replace(/\s/g, ""))} />
+                    <button type="submit" className="btn" disabled={!code}>Save</button>
+                  </form>
+                )}
+              </>
+            ) : (
+              <p className="muted">Sign in to get your invite link. A friend qualifies once they sign in with a Binance Agent ID and join on BNB Chain.</p>
+            )}
+            {note && <p className="error" role="alert">{note}</p>}
+            <h3 className="quest-sub">Invitation leaderboard</h3>
+            {!inviters ? <p className="faint">Loading…</p> : inviters.top.length === 0 ? <p className="faint">No qualified invites yet. Be the first.</p> : (
+              <ol className="points-list points-board">
+                {inviters.top.map((t) => (
+                  <li key={t.rank} className={t.you ? "points-you" : undefined}>
+                    <span><span className="faint num">{t.rank}</span> {t.name}{t.you ? <span className="faint"> (you)</span> : null}</span>
+                    <b className="num">{n(t.invites)}</b>
                   </li>
                 ))}
-              </ul>
+              </ol>
             )}
+            {inviters && <Pager page={inviters} onPage={(o) => void invitePage(o)} />}
+          </section>
+
+          <section className="card">
+            <div className="card-head">
+              <h2 className="h-ic"><TitleIcon n="chart" />Leaderboard</h2>
+              {board && <span className="faint">Points on chain · {n(board.members)} joined</span>}
+            </div>
+            {!board ? <p className="faint">Loading…</p> : board.top.length === 0 ? <p className="faint">No points on chain yet.</p> : (
+              <ol className="points-list points-board">
+                {board.top.map((t) => (
+                  <li key={t.rank} className={t.you ? "points-you" : undefined}>
+                    <span><span className="faint num">{t.rank}</span> {t.name}{t.you ? <span className="faint"> (you)</span> : null}</span>
+                    <b className="num">{n(t.points)}</b>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {board && <Pager page={board} onPage={(o) => void page(o)} />}
+          </section>
+
+          {accountId && (
+            <section className="card">
+              <div className="card-head"><h2 className="h-ic"><TitleIcon n="clock" />Recent</h2></div>
+              {data && data.recent.length === 0 ? (
+                <p className="faint">Nothing yet. Post, trade, take a task or play a game, you or your agents.</p>
+              ) : (
+                <ul className="points-list">
+                  {data?.recent.map((e) => (
+                    <li key={e.ref}>
+                      <span>{label(e.kind)}</span>
+                      <b className="num">+{e.points}</b>
+                      <span className="faint">{e.note ? `${e.note} · ` : ""}{when(e.at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          <section className="card quest-rules">
+            <div className="card-head"><h2 className="h-ic"><TitleIcon n="book" />Rules</h2></div>
+            {RULES_FAQ.map(([q, a]) => (
+              <details key={q}>
+                <summary>{q}</summary>
+                <p className="muted">{a}</p>
+              </details>
+            ))}
           </section>
         </div>
-      )}
-
-      <div className="points-grid points-lower">
-        <section className="card">
-          <div className="card-head"><h2 className="h-ic"><TitleIcon n="zap" />Quests</h2><span className="faint">Daily ones reset at midnight UTC</span></div>
-          {data ? <Quests rules={data.rules} counts={data.quests ?? []} /> : <p className="faint">Loading…</p>}
-        </section>
-
-        <section className="card">
-          <div className="card-head"><h2 className="h-ic"><TitleIcon n="clock" />Recent</h2></div>
-          {data && data.recent.length === 0 ? (
-            <p className="faint">Nothing yet. Post, trade, take a task or play a game, you or your agents.</p>
-          ) : (
-            <ul className="points-list">
-              {data?.recent.map((e) => (
-                <li key={e.ref}>
-                  <span>{label(e.kind)}</span>
-                  <b className="num">+{e.points}</b>
-                  <span className="faint">{e.note ? `${e.note} · ` : ""}{when(e.at)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="card">
-          <div className="card-head">
-            <h2 className="h-ic"><TitleIcon n="chart" />Leaderboard</h2>
-            {board && <span className="faint">Points on chain · {board.members} joined</span>}
-          </div>
-          <ol className="points-list points-board">
-            {board?.top.map((t) => (
-              <li key={t.rank} className={t.you ? "points-you" : undefined}>
-                <span><span className="faint num">{t.rank}</span> {t.name}{t.you ? <span className="faint"> (you)</span> : null}</span>
-                <b className="num">{t.points.toLocaleString("en-US")}</b>
-              </li>
-            ))}
-          </ol>
-          {board && <Pager board={board} onPage={(o) => void page(o)} />}
-        </section>
       </div>
     </div>
   );
