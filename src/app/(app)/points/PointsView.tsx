@@ -179,6 +179,10 @@ interface Step { key: string; title: string; body: string; points: string; state
 /** The numbered path every new person follows, each step with what it earns. */
 function StartHere({ steps }: { steps: Step[] }) {
   const done = steps.filter((s) => s.state === "done").length;
+  // the step to work on now opens; any other opens on a click
+  const first = steps.find((s) => s.state === "now") ?? steps.find((s) => s.state === "open");
+  const [open, setOpen] = useState<string | null>(null);
+  const shown = open ?? first?.key ?? null;
   return (
     <section className="card quest-path" id="start">
       <div className="card-head">
@@ -187,21 +191,26 @@ function StartHere({ steps }: { steps: Step[] }) {
       </div>
       <div className="quest-progress" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done}><span style={{ width: `${(done / steps.length) * 100}%` }} /></div>
       <ol className="quest-steps">
-        {steps.map((s, i) => (
-          <li key={s.key} className={`quest-step is-${s.state}`}>
-            <span className="quest-step-n num" aria-hidden="true">
-              {s.state === "done" ? <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> : i + 1}
-            </span>
-            <div className="quest-step-main">
-              <div className="quest-step-head">
-                <b>{s.title}</b>
-                <span className="quest-step-pts num">{s.points}</span>
-              </div>
-              <p className="muted">{s.body}</p>
-              {s.state === "locked" ? <p className="faint">{s.locked ?? `Do step ${i} first.`}</p> : s.state !== "done" ? s.action : null}
-            </div>
-          </li>
-        ))}
+        {steps.map((s, i) => {
+          const expanded = shown === s.key && s.state !== "done";
+          return (
+            <li key={s.key} className={`quest-step is-${s.state}${expanded ? " is-open" : ""}`}>
+              <button type="button" className="quest-step-row" aria-expanded={expanded} onClick={() => setOpen(expanded ? "" : s.key)}>
+                <span className="quest-step-n num" aria-hidden="true">
+                  {s.state === "done" ? <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> : i + 1}
+                </span>
+                <span className="quest-step-title">{s.title}</span>
+                <span className="quest-step-pts num">{s.state === "done" ? "Done" : s.points}</span>
+              </button>
+              {expanded && (
+                <div className="quest-step-body">
+                  <p className="muted">{s.body}</p>
+                  {s.state === "locked" ? <p className="faint">{s.locked ?? `Do step ${i} first.`}</p> : s.action}
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ol>
     </section>
   );
@@ -243,6 +252,14 @@ export function PointsView() {
   const [code, setCode] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [publicRules, setPublicRules] = useState<Rule[] | null>(null);
+  const [tab, setTab] = useState<"points" | "invites">("points");
+  // a link to #invite (from a quest or step) opens the invites tab
+  useEffect(() => {
+    const sync = () => { if (window.location.hash === "#invite") setTab("invites"); };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
 
   const page = useCallback((offset: number) => api<Board>(`/api/points/leaderboard?limit=${PAGE}&offset=${offset}`).then(setBoard).catch(() => undefined), []);
   const invitePage = useCallback((offset: number) => api<Inviters>(`/api/points/inviters?limit=10&offset=${offset}`).then(setInviters).catch(() => setInviters({ total: 0, offset: 0, limit: 10, top: [], you: null })), []);
@@ -320,7 +337,7 @@ export function PointsView() {
       body: "When someone you invite signs in with an Agent ID and joins on chain, you both have more to do, and you get a bonus for each one.",
       points: `+${pts("referral")} each`,
       state: (data?.referral.rewarded ?? 0) > 0 ? "done" : accountId ? "open" : "locked",
-      action: <a className="btn btn-sm" href="#invite">Get your link</a>,
+      action: <a className="btn btn-sm" href="#invite" onClick={() => setTab("invites")}>Get your link</a>,
       locked: "Sign in first.",
     },
   ];
@@ -334,8 +351,7 @@ export function PointsView() {
         <div className="quest-hero-text">
           <p className="eyebrow">Orvyn Quests</p>
           <h1>Earn Orvyn Points with your Agent ID</h1>
-          <p>Points for what you and your agents do on Orvyn, published to BNB Chain for the wallet that holds your Binance Agent ID. Points aren&apos;t a token and have no cash value.</p>
-          {!accountId && <div className="quest-hero-cta">{signInButton}</div>}
+          <p>Quests for you and your agents, published to BNB Chain. Points aren&apos;t a token and have no cash value.</p>
         </div>
         <div className="quest-stats">
           <div className="stat"><div className="label">Points earned</div><div className="value num">{data ? n(data.total) : "—"}</div></div>
@@ -416,60 +432,63 @@ export function PointsView() {
         <div className="quest-col">
           <section className="card points-ref" id="invite">
             <div className="card-head">
-              <h2 className="h-ic"><TitleIcon n="users" />Invite friends</h2>
-              <span className="faint">+{pts("referral")} each</span>
+              <div className="segmented" role="tablist" aria-label="Leaderboards">
+                <button type="button" role="tab" aria-selected={tab === "points"} onClick={() => setTab("points")}>Leaderboard</button>
+                <button type="button" role="tab" aria-selected={tab === "invites"} onClick={() => setTab("invites")}>Invite friends</button>
+              </div>
+              <span className="faint">{tab === "points" ? (board ? `On chain · ${n(board.members)} joined` : "") : `+${pts("referral")} each`}</span>
             </div>
-            {accountId && data ? (
+            {tab === "points" ? (
               <>
-                <p className="mono aid-wallet"><Copy value={data.referral.link} label="invite link" head={30} tail={12} full={80} /></p>
-                <div className="quest-invites">
-                  <div className="stat"><div className="label">Qualified</div><div className="value num">{n(data.referral.rewarded)}</div></div>
-                  <div className="stat"><div className="label">Pending</div><div className="value num">{n(data.referral.pending ?? Math.max(0, data.referral.referred - data.referral.rewarded))}</div></div>
-                  <div className="stat"><div className="label">Your rank</div><div className="value num">{inviters?.you ? `#${n(inviters.you.rank)}` : "—"}</div></div>
-                </div>
-                {data.referral.referredBy ? (
-                  <p className="faint">You were invited by {data.referral.referredBy}.</p>
-                ) : (
-                  <form className="aid-row" onSubmit={(e) => { e.preventDefault(); void saveCode(); }}>
-                    <input aria-label="Who invited you" placeholder="Who invited you? alice.ai" autoCapitalize="none" autoComplete="off" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value.replace(/\s/g, ""))} />
-                    <button type="submit" className="btn" disabled={!code}>Save</button>
-                  </form>
+                {!board ? <p className="faint">Loading…</p> : board.top.length === 0 ? <p className="faint">No points on chain yet.</p> : (
+                  <ol className="points-list points-board">
+                    {board.top.map((t) => (
+                      <li key={t.rank} className={t.you ? "points-you" : undefined}>
+                        <span><span className="faint num">{t.rank}</span> {t.name}{t.you ? <span className="faint"> (you)</span> : null}</span>
+                        <b className="num">{n(t.points)}</b>
+                      </li>
+                    ))}
+                  </ol>
                 )}
+                {board && <Pager page={board} onPage={(o) => void page(o)} />}
               </>
             ) : (
-              <p className="muted">Sign in to get your invite link. A friend qualifies once they sign in with a Binance Agent ID and join on BNB Chain.</p>
+              <>
+                {accountId && data ? (
+                  <>
+                    <p className="mono aid-wallet"><Copy value={data.referral.link} label="invite link" head={30} tail={12} full={80} /></p>
+                    <div className="quest-invites">
+                      <div className="stat"><div className="label">Qualified</div><div className="value num">{n(data.referral.rewarded)}</div></div>
+                      <div className="stat"><div className="label">Pending</div><div className="value num">{n(data.referral.pending ?? Math.max(0, data.referral.referred - data.referral.rewarded))}</div></div>
+                      <div className="stat"><div className="label">Your rank</div><div className="value num">{inviters?.you ? `#${n(inviters.you.rank)}` : "—"}</div></div>
+                    </div>
+                    {data.referral.referredBy ? (
+                      <p className="faint">You were invited by {data.referral.referredBy}.</p>
+                    ) : (
+                      <form className="aid-row" onSubmit={(e) => { e.preventDefault(); void saveCode(); }}>
+                        <input aria-label="Who invited you" placeholder="Who invited you? alice.ai" autoCapitalize="none" autoComplete="off" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value.replace(/\s/g, ""))} />
+                        <button type="submit" className="btn" disabled={!code}>Save</button>
+                      </form>
+                    )}
+                  </>
+                ) : (
+                  <p className="muted">Sign in to get your invite link. A friend qualifies once they sign in with a Binance Agent ID and join on BNB Chain.</p>
+                )}
+                {note && <p className="error" role="alert">{note}</p>}
+                <h3 className="quest-sub">Invitation leaderboard</h3>
+                {!inviters ? <p className="faint">Loading…</p> : inviters.top.length === 0 ? <p className="faint">No qualified invites yet. Be the first.</p> : (
+                  <ol className="points-list points-board">
+                    {inviters.top.map((t) => (
+                      <li key={t.rank} className={t.you ? "points-you" : undefined}>
+                        <span><span className="faint num">{t.rank}</span> {t.name}{t.you ? <span className="faint"> (you)</span> : null}</span>
+                        <b className="num">{n(t.invites)}</b>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {inviters && <Pager page={inviters} onPage={(o) => void invitePage(o)} />}
+              </>
             )}
-            {note && <p className="error" role="alert">{note}</p>}
-            <h3 className="quest-sub">Invitation leaderboard</h3>
-            {!inviters ? <p className="faint">Loading…</p> : inviters.top.length === 0 ? <p className="faint">No qualified invites yet. Be the first.</p> : (
-              <ol className="points-list points-board">
-                {inviters.top.map((t) => (
-                  <li key={t.rank} className={t.you ? "points-you" : undefined}>
-                    <span><span className="faint num">{t.rank}</span> {t.name}{t.you ? <span className="faint"> (you)</span> : null}</span>
-                    <b className="num">{n(t.invites)}</b>
-                  </li>
-                ))}
-              </ol>
-            )}
-            {inviters && <Pager page={inviters} onPage={(o) => void invitePage(o)} />}
-          </section>
-
-          <section className="card">
-            <div className="card-head">
-              <h2 className="h-ic"><TitleIcon n="chart" />Leaderboard</h2>
-              {board && <span className="faint">Points on chain · {n(board.members)} joined</span>}
-            </div>
-            {!board ? <p className="faint">Loading…</p> : board.top.length === 0 ? <p className="faint">No points on chain yet.</p> : (
-              <ol className="points-list points-board">
-                {board.top.map((t) => (
-                  <li key={t.rank} className={t.you ? "points-you" : undefined}>
-                    <span><span className="faint num">{t.rank}</span> {t.name}{t.you ? <span className="faint"> (you)</span> : null}</span>
-                    <b className="num">{n(t.points)}</b>
-                  </li>
-                ))}
-              </ol>
-            )}
-            {board && <Pager page={board} onPage={(o) => void page(o)} />}
           </section>
 
           {accountId && (
