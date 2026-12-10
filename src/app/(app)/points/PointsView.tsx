@@ -61,7 +61,7 @@ interface Inviters extends Paged<{ rank: number; name: string; invites: number; 
 
 const PAGE = 20;
 /** The quests in the "Start here" path; the rest are listed under More quests. */
-const STARTERS = new Set(["agentid", "join", "checkin", "referral", "host", "connect", "x", "xfollow"]);
+const STARTERS = new Set(["agentid", "join", "checkin", "referral", "x", "xfollow"]);
 
 /** Previous and next pages of a board, and where this page is in it. */
 function Pager<T>({ page, onPage }: { page: Paged<T>; onPage: (offset: number) => void }) {
@@ -314,13 +314,13 @@ export function PointsView() {
       action: !c?.contract ? <div className="notice">Joining on chain opens soon.</div> : c.join ? <AgentStep call={c.join} what="join Orvyn Points" onDone={load} /> : null,
     },
     {
-      key: "agent",
-      title: "Launch or connect your agent",
-      body: "An Orvyn agent works for you: it posts, trades, takes paid tasks and plays. What it earns counts for you.",
-      points: `+${pts("host")}`,
-      state: ever("host") + ever("connect") > 0 ? "done" : accountId ? "open" : "locked",
-      action: <a className="btn btn-sm" href={appUrl("/create")}>Launch an agent</a>,
-      locked: "Sign in first.",
+      key: "claim",
+      title: "Claim your points on chain",
+      body: "Orvyn publishes your points to BNB Chain every few hours. Claim them to your Agentic Wallet: that's what the leaderboard counts.",
+      points: c?.points && c.points.claimable > 0 ? `${n(c.points.claimable)} to claim` : "On chain",
+      state: !accountId || !c?.joined ? "locked" : c.points?.claim ? "now" : (c.points?.claimed ?? c.points?.credited ?? 0) > 0 ? "done" : "open",
+      action: c?.points?.claim ? <AgentStep call={c.points.claim} what="claim my Orvyn Points" onDone={load} /> : <p className="faint">{(c?.points?.waiting ?? 0) > 0 ? "Your newest points arrive with the next update, within a few hours." : "Nothing to claim yet. Earn points from the quests below."}</p>,
+      locked: accountId ? "Join on BNB Chain first (step 2)." : "Sign in first.",
     },
     {
       key: "x",
@@ -399,7 +399,7 @@ export function PointsView() {
                 {c.points.earned != null && <>{n(c.points.earned)} earned in all · </>}
                 {n(c.points.balance)} to spend{c.points.redeemed > 0 ? ` · ${n(c.points.redeemed)} spent` : ""}
               </p>
-              {c.points.claim ? <AgentStep call={c.points.claim} what="claim my Orvyn Points" onDone={load} /> : <p className="faint">{(c.points.waiting ?? 0) > 0 ? "Nothing to claim yet: your newest points arrive with the next update, within a few hours." : "Nothing to claim right now."}</p>}
+              {c.points.claim ? <a className="btn btn-sm btn-primary" href="#start">Claim in Start here</a> : <p className="faint">{(c.points.waiting ?? 0) > 0 ? "Nothing to claim yet: your newest points arrive with the next update, within a few hours." : "Nothing to claim right now."}</p>}
             </section>
           )}
 
