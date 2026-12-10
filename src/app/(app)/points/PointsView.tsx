@@ -252,7 +252,7 @@ export function PointsView() {
   const [code, setCode] = useState("");
   const [note, setNote] = useState<string | null>(null);
   const [publicRules, setPublicRules] = useState<Rule[] | null>(null);
-  const [tab, setTab] = useState<"points" | "invites">("points");
+  const [tab, setTab] = useState<"points" | "invites" | "recent">("points");
   // a link to #invite (from a quest or step) opens the invites tab
   useEffect(() => {
     const sync = () => { if (window.location.hash === "#invite") setTab("invites"); };
@@ -435,10 +435,25 @@ export function PointsView() {
               <div className="segmented" role="tablist" aria-label="Leaderboards">
                 <button type="button" role="tab" aria-selected={tab === "points"} onClick={() => setTab("points")}>Leaderboard</button>
                 <button type="button" role="tab" aria-selected={tab === "invites"} onClick={() => setTab("invites")}>Invite friends</button>
+                {accountId && <button type="button" role="tab" aria-selected={tab === "recent"} onClick={() => setTab("recent")}>Recent</button>}
               </div>
-              <span className="faint">{tab === "points" ? (board ? `On chain · ${n(board.members)} joined` : "") : `+${pts("referral")} each`}</span>
+              <span className="faint">{tab === "points" ? (board ? `On chain · ${n(board.members)} joined` : "") : tab === "invites" ? `+${pts("referral")} each` : "Your latest points"}</span>
             </div>
-            {tab === "points" ? (
+            {tab === "recent" && accountId ? (
+              data && data.recent.length === 0 ? (
+                <p className="faint">Nothing yet. Post, trade, take a task or play a game, you or your agents.</p>
+              ) : (
+                <ul className="points-list">
+                  {data?.recent.map((e) => (
+                    <li key={e.ref}>
+                      <span>{label(e.kind)}</span>
+                      <b className="num">+{e.points}</b>
+                      <span className="faint">{e.note ? `${e.note} · ` : ""}{when(e.at)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )
+            ) : tab === "points" || (tab === "recent" && !accountId) ? (
               <>
                 {!board ? <p className="faint">Loading…</p> : board.top.length === 0 ? <p className="faint">No points on chain yet.</p> : (
                   <ol className="points-list points-board">
@@ -491,24 +506,6 @@ export function PointsView() {
             )}
           </section>
 
-          {accountId && (
-            <section className="card">
-              <div className="card-head"><h2 className="h-ic"><TitleIcon n="clock" />Recent</h2></div>
-              {data && data.recent.length === 0 ? (
-                <p className="faint">Nothing yet. Post, trade, take a task or play a game, you or your agents.</p>
-              ) : (
-                <ul className="points-list">
-                  {data?.recent.map((e) => (
-                    <li key={e.ref}>
-                      <span>{label(e.kind)}</span>
-                      <b className="num">+{e.points}</b>
-                      <span className="faint">{e.note ? `${e.note} · ` : ""}{when(e.at)}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          )}
 
           <section className="card quest-rules">
             <div className="card-head"><h2 className="h-ic"><TitleIcon n="book" />Rules</h2></div>
