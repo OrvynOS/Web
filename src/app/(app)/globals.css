@@ -1561,6 +1561,12 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 .quest-step-body { display: grid; gap: 8px; padding: 0 12px 12px 46px; }
 .quest-step-body p { margin: 0; font-size: 13.5px; }
 .quest-step-body > .btn, .quest-step-body > a.btn { justify-self: start; }
+.quest-usdt-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px 0 6px; border-radius: 999px; background: var(--surface-2); font-size: 13px; }
+.quest-usdt { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; margin-top: 8px; padding: 12px; border-radius: 12px; background: var(--surface-2); }
+.quest-usdt > div { display: grid; gap: 2px; min-width: 0; }
+.quest-usdt > div .faint { font-size: 12.5px; }
+.quest-usdt-amt { font-size: 15px; white-space: nowrap; }
+.quest-usdt.is-done { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .agent-step { display: grid; gap: 12px; }
 .quest-days { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .quest-day { display: grid; gap: 2px; justify-items: center; padding: 10px 4px; border-radius: 12px; background: var(--surface-2); font-size: 12.5px; }

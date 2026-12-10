@@ -80,7 +80,8 @@ export function proxy(request: NextRequest) {
     if (path === "/") return rewriteTo(url, "/points");
     if (path === "/points") return redirect(QUEST_URL, "/", request);
     if (path.startsWith("/api/") || path === "/.well-known/orvyn-attestation.json") return toApi(path, request);
-    if (asset || path === "/robots.txt" || path === "/sitemap.xml") return NextResponse.next();
+    // static files the page uses (logos and the like)
+    if (asset || path === "/robots.txt" || path === "/sitemap.xml" || /^\/(platforms|protocols|partners|landing|vyn)\//.test(path)) return NextResponse.next();
     return redirect(APP_URL, path, request);
   }
 

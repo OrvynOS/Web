@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Copy } from "@/components/Copy";
 import { TitleIcon } from "@/components/Ico";
+import { PlatformLogo } from "@/components/PlatformLogo";
 import { appUrl } from "@/lib/hosts";
 import { api } from "@/lib/inference";
 import { useWallet } from "@/lib/wallet";
@@ -187,7 +188,7 @@ function StartHere({ steps }: { steps: Step[] }) {
     <section className="card quest-path" id="start">
       <div className="card-head">
         <h2 className="h-ic"><TitleIcon n="zap" />Start here</h2>
-        <span className="faint num">{done} of {steps.length} done</span>
+        <span className="quest-usdt-chip"><PlatformLogo id="usdt" size={16} /><b className="num">+1 USDT</b></span>
       </div>
       <div className="quest-progress" role="progressbar" aria-valuemin={0} aria-valuemax={steps.length} aria-valuenow={done}><span style={{ width: `${(done / steps.length) * 100}%` }} /></div>
       <ol className="quest-steps">
@@ -212,6 +213,14 @@ function StartHere({ steps }: { steps: Step[] }) {
           );
         })}
       </ol>
+      <div className={`quest-usdt${done === steps.length ? " is-done" : ""}`}>
+        <PlatformLogo id="usdt" size={28} />
+        <div>
+          <b>{done === steps.length ? "You earned 1 USDT" : "Complete all 5 steps to earn 1 USDT"}</b>
+          <span className="faint num">{done} of {steps.length} done</span>
+        </div>
+        <b className="num quest-usdt-amt">+1 USDT</b>
+      </div>
     </section>
   );
 }
