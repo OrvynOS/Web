@@ -16,7 +16,7 @@ interface Call {
 }
 interface Summary {
   total: number;
-  rank: number;
+  rank: number | null;
   byKind: { kind: string; points: number }[];
   quests?: { kind: string; ever: number; today: number }[];
   recent: { kind: string; points: number; ref: string; at: string; note?: string | null }[];
@@ -46,7 +46,26 @@ interface Reward {
 }
 interface Board {
   members: number;
-  top: { rank: number; name: string; points: number }[];
+  total: number;
+  offset: number;
+  limit: number;
+  top: { rank: number; name: string; points: number; you?: boolean }[];
+}
+
+const PAGE = 20;
+
+/** Previous and next pages of the leaderboard, and where this page is in it. */
+function Pager({ board, onPage }: { board: Board; onPage: (offset: number) => void }) {
+  if (board.total <= board.limit) return null;
+  const from = board.offset + 1;
+  const to = Math.min(board.offset + board.top.length, board.total);
+  return (
+    <div className="points-pager">
+      <button type="button" className="btn btn-sm" disabled={board.offset === 0} onClick={() => onPage(Math.max(0, board.offset - board.limit))}>Previous</button>
+      <span className="faint num">{from}–{to} of {board.total.toLocaleString("en-US")}</span>
+      <button type="button" className="btn btn-sm" disabled={to >= board.total} onClick={() => onPage(board.offset + board.limit)}>Next</button>
+    </div>
+  );
 }
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -152,18 +171,19 @@ export function PointsView() {
   const [note, setNote] = useState<string | null>(null);
   const [publicRules, setPublicRules] = useState<Summary["rules"] | null>(null);
 
+  const page = useCallback((offset: number) => api<Board>(`/api/points/leaderboard?limit=${PAGE}&offset=${offset}`).then(setBoard).catch(() => undefined), []);
   const load = useCallback(async () => {
-    const [s, b] = await Promise.all([api<Summary>("/api/points"), api<Board>("/api/points/leaderboard?limit=10")]);
+    const [s, b] = await Promise.all([api<Summary>("/api/points"), api<Board>(`/api/points/leaderboard?limit=${PAGE}`)]);
     setData(s);
     setBoard(b);
   }, []);
   useEffect(() => {
     if (accountId) load().catch((e) => setNote((e as Error).message));
     else {
-      api<Board>("/api/points/leaderboard?limit=10").then(setBoard).catch(() => undefined);
+      void page(0);
       api<{ rules: Summary["rules"] }>("/api/points/rules").then((r) => setPublicRules(r.rules)).catch(() => undefined);
     }
-  }, [accountId, load]);
+  }, [accountId, load, page]);
 
   async function saveCode() {
     setNote(null);
@@ -196,11 +216,12 @@ export function PointsView() {
           </section>
           <section className="card">
             <h2>Leaders</h2>
-            {!board ? <p className="faint">Loading…</p> : board.top.length === 0 ? <p className="faint">No points yet.</p> : (
+            {!board ? <p className="faint">Loading…</p> : board.top.length === 0 ? <p className="faint">No points on chain yet.</p> : (
               <ul className="points-rules">
                 {board.top.map((r) => <li key={r.rank}><span className="faint">{r.rank}</span><span>{r.name}</span><b className="num">{r.points.toLocaleString("en-US")}</b></li>)}
               </ul>
             )}
+            {board && <Pager board={board} onPage={(o) => void page(o)} />}
           </section>
         </div>
       </div>
@@ -222,7 +243,7 @@ export function PointsView() {
         <section className="card card-sky points-balance">
           <span className="label">Your points</span>
           <b className="credits-big num">{data ? data.total.toLocaleString("en-US") : "…"}</b>
-          <p>{data ? `Rank ${data.rank.toLocaleString("en-US")}` : ""}</p>
+          <p>{data ? (data.rank ? `Rank ${data.rank.toLocaleString("en-US")} on chain` : "Not ranked until your points are on chain") : ""}</p>
         </section>
 
         <section className="card points-chain" id="points-chain">
@@ -348,16 +369,17 @@ export function PointsView() {
         <section className="card">
           <div className="card-head">
             <h2 className="h-ic"><TitleIcon n="chart" />Leaderboard</h2>
-            {board && <span className="faint">{board.members} on chain</span>}
+            {board && <span className="faint">Points on chain · {board.members} joined</span>}
           </div>
           <ol className="points-list points-board">
             {board?.top.map((t) => (
-              <li key={t.rank}>
-                <span><span className="faint num">{t.rank}</span> {t.name}</span>
+              <li key={t.rank} className={t.you ? "points-you" : undefined}>
+                <span><span className="faint num">{t.rank}</span> {t.name}{t.you ? <span className="faint"> (you)</span> : null}</span>
                 <b className="num">{t.points.toLocaleString("en-US")}</b>
               </li>
             ))}
           </ol>
+          {board && <Pager board={board} onPage={(o) => void page(o)} />}
         </section>
       </div>
     </div>

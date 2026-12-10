@@ -1339,6 +1339,8 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 .points-rules li > .faint:empty { display: none; }
 .points-board li { grid-template-columns: minmax(0, 1fr) auto; }
 .points-board li .faint.num { display: inline-block; min-width: 1.6em; }
+.points-board li.points-you { background: color-mix(in srgb, var(--accent) 18%, var(--surface-2)); }
+.points-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 @media (max-width: 1100px) {
   .points-grid, .points-lower { grid-template-columns: minmax(0, 1fr); }
 }
