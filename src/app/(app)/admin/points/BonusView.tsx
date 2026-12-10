@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useWallet } from "@/lib/wallet";
+import { UsdtPayouts } from "./UsdtPayouts";
 
 interface Grant { id: number; account: string; name: string; points: number; reason: string; by: string; at: string }
 interface Bonuses { total: number; people: number; grants: Grant[] }
@@ -133,6 +134,8 @@ export function BonusView() {
           </ul>
         )}
       </section>
+
+      <UsdtPayouts />
     </div>
   );
 }

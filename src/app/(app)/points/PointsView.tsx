@@ -37,6 +37,7 @@ interface Summary {
     orders: { order: number; reward: number; units: number; points: number; state: string; note: string | null; at: string }[];
   };
   rules: Rule[];
+  starter?: { usdt: string; wallet: string; completedAt: string; paidTx: string | null; paidAt: string | null } | null;
 }
 interface Rule { kind: string; points: number; dailyLimit: number | null; label: string }
 interface Reward {
@@ -178,7 +179,7 @@ type StepState = "done" | "now" | "open" | "locked";
 interface Step { key: string; title: string; body: string; points: string; state: StepState; action?: React.ReactNode; locked?: string }
 
 /** The numbered path every new person follows, each step with what it earns. */
-function StartHere({ steps }: { steps: Step[] }) {
+function StartHere({ steps, starter }: { steps: Step[]; starter?: Summary["starter"] }) {
   const done = steps.filter((s) => s.state === "done").length;
   // the step to work on now opens; any other opens on a click
   const first = steps.find((s) => s.state === "now") ?? steps.find((s) => s.state === "open");
@@ -213,11 +214,19 @@ function StartHere({ steps }: { steps: Step[] }) {
           );
         })}
       </ol>
-      <div className={`quest-usdt${done === steps.length ? " is-done" : ""}`}>
+      <div className={`quest-usdt${done === steps.length || starter ? " is-done" : ""}`}>
         <PlatformLogo id="usdt" size={28} />
         <div>
-          <b>{done === steps.length ? "You earned 1 USDT" : "Complete all 5 steps to earn 1 USDT"}</b>
-          <span className="faint num">{done} of {steps.length} done</span>
+          <b>{starter?.paidTx ? "1 USDT sent to your wallet" : done === steps.length || starter ? "You earned 1 USDT" : "Complete all 5 steps to earn 1 USDT"}</b>
+          {starter?.paidTx ? (
+            <a className="faint" href={`https://bscscan.com/tx/${starter.paidTx}`} target="_blank" rel="noreferrer">Paid to {starter.wallet.slice(0, 6)}…{starter.wallet.slice(-4)} · see the transaction</a>
+          ) : starter ? (
+            <span className="faint">Orvyn sends it to {starter.wallet.slice(0, 6)}…{starter.wallet.slice(-4)} in the next batch.</span>
+          ) : done === steps.length ? (
+            <span className="faint">Confirming: it shows here within a few minutes.</span>
+          ) : (
+            <span className="faint num">{done} of {steps.length} done</span>
+          )}
         </div>
         <b className="num quest-usdt-amt">+1 USDT</b>
       </div>
@@ -386,7 +395,7 @@ export function PointsView() {
 
       <div className="quest-grid">
         <div className="quest-col">
-          <StartHere steps={steps} />
+          <StartHere steps={steps} starter={data?.starter} />
 
           <section className="card" id="checkin">
             <div className="card-head">
