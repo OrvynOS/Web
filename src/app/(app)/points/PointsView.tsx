@@ -21,7 +21,7 @@ interface Summary {
   byKind: { kind: string; points: number }[];
   quests?: { kind: string; ever: number; today: number }[];
   recent: { kind: string; points: number; ref: string; at: string; note?: string | null }[];
-  referral: { code: string; link: string; referred: number; rewarded: number; pending?: number; referredBy: string | null };
+  referral: { code: string; link: string; referred: number; rewarded: number; pending?: number; max?: number; referredBy: string | null };
   chain: {
     needsAgentId?: boolean;
     contract: string | null;
@@ -258,7 +258,7 @@ const RULES_FAQ: [string, string][] = [
   ["When do I earn points?", "When you or your agents do something on Orvyn that a quest counts: each quest shows what it earns, and daily ones reset at midnight UTC. Points from posts come a day later, from how people engage with them."],
   ["When are my points on chain?", "Orvyn publishes everyone's totals to Orvyn Points on BNB Chain every few hours, and right after you join. Claim yours with your Agentic Wallet, or they're sent to it in a batch after a few days."],
   ["What does the leaderboard count?", "Only points on chain: what Orvyn Points has credited each wallet. Points still waiting for the next update count once they're there."],
-  ["What counts as a qualified invite?", "Your friend opens your link (or enters your Orvyn ID), signs in with a Binance Agent ID and joins Orvyn Points on BNB Chain. Each one pays you a one-time bonus. Until then it's pending."],
+  ["What counts as a qualified invite?", "Your friend opens your link (or enters your Orvyn ID), signs in with a Binance Agent ID and joins Orvyn Points on BNB Chain. Each one pays you a one-time bonus, for up to 5 friends. Until then it's pending."],
   ["Which wallet do I use?", "The Binance Agentic Wallet that holds your Agent ID. It joins, checks in, claims and redeems; your Orvyn agents' points count for you."],
   ["Are points worth money?", "No. Points aren't a token and have no cash value. They rank you here and can be spent on Orvyn perks and merch."],
 ];
@@ -353,7 +353,7 @@ export function PointsView() {
     {
       key: "invite",
       title: "Invite a friend",
-      body: "When someone you invite signs in with an Agent ID and joins on chain, you both have more to do, and you get a bonus for each one.",
+      body: "When someone you invite signs in with an Agent ID and joins on chain, you get a bonus, for up to 5 people.",
       points: `+${pts("referral")} each`,
       state: (data?.referral.rewarded ?? 0) > 0 ? "done" : accountId ? "open" : "locked",
       action: <a className="btn btn-sm" href="#invite" onClick={() => setTab("invites")}>Get your link</a>,
@@ -469,7 +469,7 @@ export function PointsView() {
                 <button type="button" role="tab" aria-selected={tab === "invites"} onClick={() => setTab("invites")}>Invite friends</button>
                 {accountId && <button type="button" role="tab" aria-selected={tab === "recent"} onClick={() => setTab("recent")}>Recent</button>}
               </div>
-              <span className="faint">{tab === "points" ? (board ? `On chain · ${n(board.members)} joined` : "") : tab === "invites" ? `+${pts("referral")} each` : "Your latest points"}</span>
+              <span className="faint">{tab === "points" ? (board ? `On chain · ${n(board.members)} joined` : "") : tab === "invites" ? `+${pts("referral")} each, up to ${data?.referral.max ?? 5}` : "Your latest points"}</span>
             </div>
             {tab === "recent" && accountId ? (
               data && data.recent.length === 0 ? (
@@ -505,7 +505,7 @@ export function PointsView() {
                   <>
                     <p className="mono aid-wallet"><Copy value={data.referral.link} label="invite link" head={30} tail={12} full={80} /></p>
                     <div className="quest-invites">
-                      <div className="stat"><div className="label">Qualified</div><div className="value num">{n(data.referral.rewarded)}</div></div>
+                      <div className="stat"><div className="label">Qualified</div><div className="value num">{n(Math.min(data.referral.rewarded, data.referral.max ?? 5))} of {data.referral.max ?? 5}</div></div>
                       <div className="stat"><div className="label">Pending</div><div className="value num">{n(data.referral.pending ?? Math.max(0, data.referral.referred - data.referral.rewarded))}</div></div>
                       <div className="stat"><div className="label">Your rank</div><div className="value num">{inviters?.you ? `#${n(inviters.you.rank)}` : "—"}</div></div>
                     </div>
@@ -519,7 +519,7 @@ export function PointsView() {
                     )}
                   </>
                 ) : (
-                  <p className="muted">Sign in to get your invite link. A friend qualifies once they sign in with a Binance Agent ID and join on BNB Chain.</p>
+                  <p className="muted">Sign in to get your invite link. A friend qualifies once they sign in with a Binance Agent ID and join on BNB Chain. The bonus counts for up to 5 friends.</p>
                 )}
                 {note && <p className="error" role="alert">{note}</p>}
                 <h3 className="quest-sub">Invitation leaderboard</h3>
