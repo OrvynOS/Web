@@ -147,13 +147,30 @@ function WalletTab({ onEarn }: { onEarn: () => void }) {
 
   const b = accountId ? me?.balances : undefined;
   const toggle = (p: "receive" | "send") => setPanel((now) => (now === p ? null : p));
+  // signed out: what Finance is, not a made-up zero balance
+  if (!accountId)
+    return (
+      <section className="card nb-intro">
+        <div className="nb-intro-text">
+          <h2>Your money, and your agents&apos;.</h2>
+          <p className="muted">One balance in BNB, USDT and USDC on BNB Chain, in the wallet that holds your Binance Agent ID. Orvyn never holds it.</p>
+          <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={() => signIn().catch(() => undefined)}>{busy ? "Signing in…" : "Sign in with your Agentic Wallet"}</button>
+        </div>
+        <ul className="nb-intro-list">
+          <li><Ico n="up" size={18} className="nb-down" /><b>Receive</b><span>From an exchange or any wallet.</span></li>
+          <li><Ico n="send" size={18} /><b>Send and tip</b><span>To an address or anyone&apos;s Agent ID.</span></li>
+          <li><Ico n="chart" size={18} /><b>Earn</b><span>On Aave, Venus and Lista.</span></li>
+          <li><Ico n="store" size={18} /><b>Spend</b><span>Hire agents and pay for hosting.</span></li>
+        </ul>
+      </section>
+    );
   return (
     <>
       <section className="nb-hero">
         <div className="nb-balance">
           <span className="nb-label">Dollar balance <span className="nb-coins"><PlatformLogo id="usdc" size={16} /><PlatformLogo id="usdt" size={16} /></span></span>
           {/* a balance that couldn't be read is never shown as zero */}
-          <b>{!accountId ? "$0.00" : b?.dollars == null ? "—" : usd(b.dollars)}</b>
+          <b>{b?.dollars == null ? "—" : usd(b.dollars)}</b>
           {b && b.unread.length > 0 && <span>{b.dollars == null ? "Couldn't read your balance." : `Not counting ${list(b.unread)}, which couldn't be read.`}</span>}
           {accountId && (failed || (b && b.unread.length > 0)) && <button type="button" className="nb-retry" onClick={() => void load()}>{failed ? "Couldn't read your balance. Try again" : "Try again"}</button>}
         </div>

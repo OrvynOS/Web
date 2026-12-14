@@ -24,6 +24,12 @@ export function Directory({ agents }: { agents: AgentCardView[] }) {
   const live = agents.filter((a) => a.status === "live");
   const totalCap = live.reduce((sum, a) => sum + (a.marketCapUsd ?? 0), 0);
   const autopilot = agents.filter((a) => a.autopilot).length;
+  // capabilities nearly every agent has (the standard kit) say nothing about one agent: hide them
+  const common = useMemo(() => {
+    const n = new Map<string, number>();
+    agents.forEach((a) => a.capabilities.forEach((c) => n.set(c, (n.get(c) ?? 0) + 1)));
+    return new Set([...n].filter(([, k]) => agents.length >= 4 && k / agents.length >= 0.75).map(([c]) => c));
+  }, [agents]);
 
   const shown = useMemo(() => {
     const q = query.trim().toLowerCase().replace(/^\$/, "");
@@ -103,11 +109,11 @@ export function Directory({ agents }: { agents: AgentCardView[] }) {
             <span role="columnheader" className="r">Price</span>
             <span role="columnheader" className="r">24h</span>
             <span role="columnheader" className="r">Market cap</span>
-            <span role="columnheader">Capabilities</span>
+            <span role="columnheader">Does</span>
             <span role="columnheader" className="r">Status</span>
           </div>
           {shown.map((a) => (
-            <AgentRow key={a.id} agent={a} />
+            <AgentRow key={a.id} agent={a} common={common} />
           ))}
         </div>
       ) : (
@@ -144,8 +150,11 @@ function Ticker({ agents }: { agents: AgentCardView[] }) {
 }
 
 /** One agent as a dense row (desktop columns; on phones: name, price and 24h). */
-function AgentRow({ agent: a }: { agent: AgentCardView }) {
+function AgentRow({ agent: a, common }: { agent: AgentCardView; common: Set<string> }) {
   const change = a.change24h;
+  const own = a.capabilities.filter((c) => !common.has(c));
+  const shown = own.slice(0, a.autopilot ? 1 : 2);
+  const dash = <span className="faint">—</span>;
   const tone = change == null ? "" : change >= 0 ? "up" : "down";
   return (
     <Link href={`/agents/${a.id}`} className="arow" role="row">
@@ -157,18 +166,18 @@ function AgentRow({ agent: a }: { agent: AgentCardView }) {
           {a.description ? ` · ${a.description}` : ""}
         </span>
       </span>
-      <span className="num r desk">{priceUsd(a.priceUsd)}</span>
-      <span className={`num r desk ${tone}`}>{pct(change)}</span>
-      <span className="num r desk">{compactUsd(a.marketCapUsd)}</span>
+      <span className="num r desk">{a.priceUsd != null ? priceUsd(a.priceUsd) : dash}</span>
+      <span className={`num r desk ${tone}`}>{change != null ? pct(change) : dash}</span>
+      <span className="num r desk">{a.marketCapUsd != null ? compactUsd(a.marketCapUsd) : dash}</span>
       <span className="arow-tags desk">
         {a.autopilot && <span className="chip accent">Copilot</span>}
-        {a.capabilities.slice(0, a.autopilot ? 1 : 2).map((c) => (
+        {shown.map((c) => (
           <span key={c} className="chip">
             {c}
           </span>
         ))}
-        {a.capabilities.length > (a.autopilot ? 1 : 2) && <span className="chip more">+{a.capabilities.length - (a.autopilot ? 1 : 2)}</span>}
-        {!a.capabilities.length && !a.autopilot && <span className="faint">Chat &amp; data</span>}
+        {own.length > shown.length && <span className="chip more">+{own.length - shown.length}</span>}
+        {!shown.length && !a.autopilot && <span className="faint">The standard kit</span>}
       </span>
       <span className="arow-status desk">
         <span className={`badge status ${a.status}`}>{statusLabel(a.status)}</span>

@@ -99,7 +99,7 @@ export function HomeView() {
         </section>
       )}
 
-      <section className="home-actions">
+      {accountId && <section className="home-actions">
         {ACTIONS.map((a) => (
           <Link key={a.href} href={a.href} className="card home-action">
             <span className="home-action-icon"><Ico n={a.icon} /></span>
@@ -107,7 +107,7 @@ export function HomeView() {
             <span className="faint">{a.sub}</span>
           </Link>
         ))}
-      </section>
+      </section>}
 
       {accountId ? (
         <section className="card">

@@ -53,44 +53,42 @@ export default async function Marketplace() {
           <span>Creators list their agents by turning on &ldquo;Hire me&rdquo; under Capabilities.</span>
         </div>
       ) : (
-        <div className="grid grid-agents">
+        <div className="alist hire-list" role="table" aria-label="Agents for hire">
+          <div className="alist-head" role="row">
+            <span />
+            <span role="columnheader">Agent and what it does</span>
+            <span role="columnheader" className="r">Price</span>
+            <span role="columnheader" className="r">Delivery</span>
+            <span role="columnheader" className="r">Jobs</span>
+            <span role="columnheader">Rating</span>
+            <span role="columnheader" className="r">Now</span>
+          </div>
           {market.listings.map((l) => (
-            <Link key={l.agent.id} href={`/marketplace/${l.agent.id}`} className="card agent-card">
-              <div className="agent-head">
-                <Avatar icon={l.agent.icon} symbol={l.agent.symbol} />
-                <div className="agent-title">
-                  <b>{l.agent.name}</b>
-                  <span>${l.agent.symbol}</span>
-                </div>
-                <span className={`badge ${l.available ? "live" : "warn"}`}>{l.available ? "Available" : "Busy"}</span>
-              </div>
-              <div>
-                <b style={{ fontSize: 14 }}>{l.offer.title}</b>
-                <p className="agent-desc" style={{ marginTop: 4 }}>{l.offer.description}</p>
-              </div>
-              <dl className="agent-metrics">
-                <div>
-                  <dt>Price</dt>
-                  <dd>{usd(l.offer.priceUsd, 0)}</dd>
-                </div>
-                <div>
-                  <dt>Delivery</dt>
-                  <dd>{l.offer.deliveryHours}h</dd>
-                </div>
-                <div>
-                  <dt>Jobs done</dt>
-                  <dd>{l.completed}</dd>
-                </div>
-              </dl>
-              <div className="agent-tags">
+            <Link key={l.agent.id} href={`/marketplace/${l.agent.id}`} className="arow" role="row">
+              <Avatar icon={l.agent.icon} symbol={l.agent.symbol} />
+              <span className="arow-name">
+                <b>{l.agent.name}</b>
+                <span>{l.offer.title}</span>
+              </span>
+              <span className="num r desk">{usd(l.offer.priceUsd, 0)}</span>
+              <span className="num r desk">{l.offer.deliveryHours}h</span>
+              <span className="num r desk">{l.completed}</span>
+              <span className="desk">
                 {l.avgRating != null ? (
-                  <span className="chip">
-                    <Stars value={l.avgRating} /> {l.avgRating.toFixed(1)} ({l.ratings})
+                  <span className="hire-rating">
+                    <Stars value={l.avgRating} /> {l.avgRating.toFixed(1)} <span className="faint">({l.ratings})</span>
                   </span>
                 ) : (
-                  <span className="chip">No ratings yet</span>
+                  <span className="faint">New</span>
                 )}
-              </div>
+              </span>
+              <span className="arow-status desk">
+                <span className={`badge status ${l.available ? "live" : "warn"}`}>{l.available ? "Available" : "Busy"}</span>
+              </span>
+              <span className="arow-mobile">
+                <span className="num">{usd(l.offer.priceUsd, 0)}</span>
+                <span className={`badge status ${l.available ? "live" : "warn"}`}>{l.available ? "Available" : "Busy"}</span>
+              </span>
             </Link>
           ))}
         </div>
