@@ -234,11 +234,26 @@ export default async function AgentPublicPage({ params }: Props) {
             <h2>Capabilities</h2>
             <div className="agent-tags">
               {profile.capabilities.length ? (
-                profile.capabilities.map((c) => (
-                  <span key={c.id} className={`chip${c.category === "capability" ? " accent" : ""}`}>
-                    {c.name}
-                  </span>
-                ))
+                // what it can do first (capabilities), then data sources; past ten, the rest fold away
+                <>
+                  {[...profile.capabilities].sort((x, y) => Number(y.category === "capability") - Number(x.category === "capability")).slice(0, 10).map((c) => (
+                    <span key={c.id} className={`chip${c.category === "capability" ? " accent" : ""}`}>
+                      {c.name}
+                    </span>
+                  ))}
+                  {profile.capabilities.length > 10 && (
+                    <details className="caps-more">
+                      <summary>Show all {profile.capabilities.length}</summary>
+                      <div className="agent-tags">
+                        {[...profile.capabilities].sort((x, y) => Number(y.category === "capability") - Number(x.category === "capability")).slice(10).map((c) => (
+                          <span key={c.id} className={`chip${c.category === "capability" ? " accent" : ""}`}>
+                            {c.name}
+                          </span>
+                        ))}
+                      </div>
+                    </details>
+                  )}
+                </>
               ) : (
                 <span className="faint">Chat &amp; data agent</span>
               )}

@@ -306,7 +306,10 @@ textarea { min-height: 96px; resize: vertical; }
 /* Overview: treasury (light blue), token and about across the top */
 .ag-top-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--gap); }
 .ag-treasury { display: flex; flex-direction: column; gap: 6px; }
-.ag-treasury .big { font-family: var(--font-mono-stack); font-size: 40px; line-height: 1.15; letter-spacing: -0.035em; overflow-wrap: anywhere; }
+.ag-treasury .big { font-size: 40px; font-weight: 600; line-height: 1.15; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.caps-more { flex-basis: 100%; margin-top: 4px; }
+.caps-more summary { font-size: 13.5px; color: var(--accent); font-weight: 600; cursor: pointer; }
+.caps-more .agent-tags { margin-top: 8px; }
 .ag-treasury .btn { height: 36px; padding: 0 12px; }
 .ag-treasury .btn-primary { background: var(--on-sky); color: var(--paper); }
 .ag-treasury-foot { margin-top: auto; padding-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
@@ -315,7 +318,7 @@ textarea { min-height: 96px; resize: vertical; }
 .card-sky .copy:hover { background: color-mix(in srgb, var(--paper) 40%, transparent); color: var(--on-sky); }
 .ag-treasury .btn-line { background: color-mix(in srgb, var(--on-sky) 12%, transparent); color: var(--on-sky); }
 .ag-token .big { font-family: var(--font-mono-stack); font-size: 22px; line-height: 1.2; letter-spacing: -0.03em; }
-.ag-label { font-weight: 700; font-size: 14px; }
+.ag-label { font-weight: 600; font-size: 14px; }
 .ag-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; }
 .ag-facts > div { background: var(--surface-2); border-radius: 12px; padding: 8px 10px; min-width: 0; }
 .ag-facts dt { color: var(--fg-3); font-size: 12px; }

@@ -1,5 +1,6 @@
 export const usd = (n: number | null | undefined, digits = 2) =>
-  n == null ? "—" : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: digits });
+  // anything that rounds to zero is zero (never "-$0.00")
+  n == null ? "—" : (Math.abs(n) < 0.5 * 10 ** -digits ? 0 : n).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: digits });
 
 const SUBSCRIPT = "₀₁₂₃₄₅₆₇₈₉";
 
