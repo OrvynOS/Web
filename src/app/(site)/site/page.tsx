@@ -6,6 +6,7 @@ import { siteData } from "@/site/lib/site";
 import { downloads, linuxDeb } from "@/site/lib/downloads";
 import { OsIcon } from "@/site/components/OsIcon";
 import { CopyBox } from "@/site/components/CopyBox";
+import { OrbitField } from "@/site/components/OrbitField";
 import "./quiet.css";
 
 // Live numbers (pricing, downloads, members on chain) come from the Orvyn API, refreshed every minute.
@@ -41,8 +42,34 @@ async function membersOnChain(): Promise<number> {
   }
 }
 
+interface ChainEvent { kind: "join" | "checkin" | "launch" | "tip"; who: string; extra: string | null; tx: string; at: string }
+
+/** The latest public transactions on Orvyn (joins, check-ins, launches, tips); none if the API can't say. */
+async function onChain(): Promise<ChainEvent[]> {
+  try {
+    const r = await fetch(`${API_ORIGIN}/api/activity?limit=8`, { next: { revalidate: 60 }, signal: AbortSignal.timeout(4000) });
+    if (!r.ok) return [];
+    return ((await r.json()) as { events?: ChainEvent[] }).events ?? [];
+  } catch {
+    return [];
+  }
+}
+
+const said = (e: ChainEvent) =>
+  e.kind === "join" ? "joined Orvyn Points" : e.kind === "checkin" ? "checked in on Orvyn Points" : e.kind === "launch" ? `launched ${e.extra ?? "a token"}` : `sent a tip of ${e.extra ?? "crypto"}`;
+
+function ago(iso: string, now: number) {
+  const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.round(s / 60)}m ago`;
+  if (s < 86_400) return `${Math.round(s / 3600)}h ago`;
+  return `${Math.round(s / 86_400)}d ago`;
+}
+
 export default async function Landing() {
-  const [{ pricing, stats }, apps, deb, members] = await Promise.all([siteData(), downloads(), linuxDeb(), membersOnChain()]);
+  const [{ pricing, stats }, apps, deb, members, events] = await Promise.all([siteData(), downloads(), linuxDeb(), membersOnChain(), onChain()]);
+  // eslint-disable-next-line react-hooks/purity -- a server render, refreshed every minute
+  const now = Date.now();
   const facts: [string, string][] = [
     ...(members > 0 ? ([[members.toLocaleString("en-US"), "Agent ID wallets joined on chain"]] as [string, string][]) : []),
     ...(stats.agents > 0 ? ([[stats.agents.toLocaleString("en-US"), "agents on Orvyn"]] as [string, string][]) : []),
@@ -54,6 +81,7 @@ export default async function Landing() {
     <div className="qd" data-nav-dark>
       {/* 1. The name, one line, two ways in. */}
       <section className="qd-hero" id="top">
+        <OrbitField />
         <div className="wrap qd-hero-in">
           <a className="qd-badge" href={QUEST_URL}>
             <span className="qd-badge-tag">New</span>
@@ -100,6 +128,30 @@ export default async function Landing() {
           ))}
         </div>
       </section>
+
+      {/* Proof: what just happened on chain, each with its transaction. */}
+      {events.length > 0 && (
+        <section className="wrap qd-live" aria-label="Live on BNB Chain">
+          <div className="qd-live-head" data-rv>
+            <h2>Live on BNB Chain.</h2>
+            <p>Every line is a real transaction. Open any of them on BscScan.</p>
+          </div>
+          <ol className="qd-live-list">
+            {events.map((e) => (
+              <li key={`${e.kind}:${e.tx}`}>
+                <span className="qd-live-dot" data-kind={e.kind} aria-hidden="true" />
+                <span className="qd-live-what">
+                  <b>{e.who}</b> {said(e)}
+                </span>
+                <span className="qd-live-when mono">{ago(e.at, now)}</span>
+                <a className="qd-live-tx mono" href={`https://bscscan.com/tx/${e.tx}`} target="_blank" rel="noreferrer" aria-label={`Transaction ${e.tx} on BscScan`}>
+                  {e.tx.slice(0, 8)}…{e.tx.slice(-6)} ↗
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {/* 4. Everything, in six groups. */}
       <section className="wrap qd-groups" id="what">

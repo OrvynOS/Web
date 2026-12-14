@@ -6,7 +6,8 @@
 .qd h2 { font-size: clamp(30px, 4vw, 52px); line-height: 1.05; letter-spacing: -0.035em; font-weight: 700; text-wrap: balance; }
 
 /* ---------- 1. Hero ---------- */
-.qd-hero { min-height: min(86svh, 860px); display: flex; align-items: center; }
+.qd-hero { position: relative; isolation: isolate; overflow: hidden; min-height: min(86svh, 860px); display: flex; align-items: center; margin-top: -72px; padding-top: 72px; }
+.qd-orbits { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; display: block; }
 .qd-hero-in { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 40px; padding-bottom: 56px; }
 .qd-badge { display: inline-flex; align-items: center; gap: 10px; height: 36px; padding: 0 14px 0 5px; border-radius: 999px; border: 1px solid var(--qd-line); color: var(--on-ink-2); font-size: 14px; font-weight: 500; margin-bottom: 44px; transition: border-color 0.15s, color 0.15s; }
 .qd-badge:hover { border-color: rgb(255 255 255 / 0.28); color: var(--paper); }
@@ -35,6 +36,19 @@
 .qd-facts-in > div + div { padding-left: 24px; border-left: 1px solid var(--qd-line); }
 .qd-facts b { font-size: clamp(34px, 3.6vw, 48px); line-height: 1; letter-spacing: -0.04em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .qd-facts span { color: var(--qd-dim); font-size: 15px; }
+
+/* ---------- Live on BNB Chain ---------- */
+.qd-live { padding-top: 140px; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 40px 64px; align-items: start; }
+.qd-live-head p { margin: 16px 0 0; color: var(--on-ink-2); font-size: 17px; max-width: 360px; }
+.qd-live-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--qd-line); }
+.qd-live-list li { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto; align-items: center; gap: 16px; padding: 15px 0; border-bottom: 1px solid var(--qd-line); font-size: 15.5px; }
+.qd-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #4a515c; }
+.qd-live-dot[data-kind="join"], .qd-live-dot[data-kind="launch"] { background: var(--sky); }
+.qd-live-what { color: var(--on-ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qd-live-what b { color: var(--paper); font-weight: 600; }
+.qd-live-when { font-size: 12.5px; color: var(--qd-dim); white-space: nowrap; }
+.qd-live-tx { font-size: 12.5px; color: var(--qd-dim); white-space: nowrap; }
+.qd-live-tx:hover { color: var(--sky); }
 
 /* ---------- 4. Six groups ---------- */
 .qd-groups { padding-top: 140px; }
@@ -90,6 +104,7 @@
 
 /* ---------- Smaller screens ---------- */
 @media (max-width: 900px) {
+  .qd-live { grid-template-columns: minmax(0, 1fr); }
   .qd-shots { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .qd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .qd-group:not(:nth-child(3n + 1)) { padding-left: 0; border-left: 0; }
@@ -98,6 +113,8 @@
   .qd-foot { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
+  .qd-live-list li { grid-template-columns: 8px minmax(0, 1fr) auto; }
+  .qd-live-when { display: none; }
   .qd-badge { margin-bottom: 40px; font-size: 13px; }
   .qd-grid { grid-template-columns: minmax(0, 1fr); }
   .qd-group:nth-child(2n) { padding-left: 0; border-left: 0; }
