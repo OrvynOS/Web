@@ -8,7 +8,7 @@ import "./globals.css";
 import "./landing.css";
 
 // The same type as the app: Schibsted Grotesk for everything, JetBrains Mono for numbers and code.
-const sans = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
+const sans = Schibsted_Grotesk({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-sans", display: "swap" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
 
 const DESCRIPTION =
