@@ -31,7 +31,7 @@ export const connectorNames = "MetaMask, Binance Wallet, Trust Wallet or OKX Wal
 const ETH = { name: "Ether", symbol: "ETH", decimals: 18 };
 /** The networks Orvyn uses, as a wallet adds them. */
 const NETWORKS: Record<number, { chainName: string; nativeCurrency: typeof ETH; rpcUrls: string[]; blockExplorerUrls: string[] }> = {
-  56: { chainName: "BNB Smart Chain", nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 }, rpcUrls: ["https://bsc-dataseed.binance.org"], blockExplorerUrls: ["https://bscscan.com"] },
+  56: { chainName: "BNB Smart Chain", nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 }, rpcUrls: ["https://bsc.api.pocket.network", "https://bsc-dataseed.binance.org"], blockExplorerUrls: ["https://bscscan.com"] },
 };
 
 /** EIP-6963 wallets as they announce themselves (plus window.ethereum as a fallback). */
