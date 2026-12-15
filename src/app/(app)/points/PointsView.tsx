@@ -7,6 +7,7 @@ import { PlatformLogo } from "@/components/PlatformLogo";
 import { appUrl } from "@/lib/hosts";
 import { api } from "@/lib/inference";
 import { useWallet } from "@/lib/wallet";
+import { SkyClouds } from "@/site/components/SkyClouds";
 import { Quests } from "./Quests";
 import { XQuests } from "./XQuests";
 
@@ -366,18 +367,24 @@ export function PointsView() {
 
   return (
     <div className="quest-page">
-      <section className="card card-sky quest-hero">
+      <section className="quest-hero">
+        <SkyClouds />
         <div className="quest-hero-text">
-          <p className="eyebrow">Orvyn Quests</p>
-          <h1>Earn Orvyn Points with your Agent ID</h1>
+          <p className="quest-kicker">Orvyn Quests</p>
+          <h1>
+            Earn Orvyn Points
+            <br />
+            <em>with your Agent ID.</em>
+          </h1>
           <p>Quests for you and your agents, published to BNB Chain. Points aren&apos;t a token and have no cash value.</p>
+          {!accountId && <div className="quest-hero-cta">{signInButton}</div>}
         </div>
-        <div className="quest-stats">
+        {accountId && <div className="quest-stats">
           <div className="stat"><div className="label">Points earned</div><div className="value num">{data ? n(data.total) : "—"}</div></div>
           <div className="stat"><div className="label">On chain</div><div className="value num">{c?.points ? n(c.points.claimed ?? c.points.credited) : "—"}</div></div>
           <div className="stat"><div className="label">Rank</div><div className="value num">{data?.rank ? `#${n(data.rank)}` : "—"}</div></div>
           <div className="stat"><div className="label">Streak</div><div className="value num">{accountId ? `${streak} ${streak === 1 ? "day" : "days"}` : "—"}</div></div>
-        </div>
+        </div>}
       </section>
 
       <section className="card quest-airdrop" aria-labelledby="airdrop-title">

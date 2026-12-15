@@ -1356,12 +1356,13 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 .points-chain, .points-ref { display: grid; gap: 12px; }
 .points-chain p, .points-ref p { margin: 0; }
 .points-rules, .points-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.points-rules li, .points-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 10px 12px; border-radius: 14px; background: var(--surface-2); }
+.points-rules li, .points-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: baseline; padding: 12px 4px; border-radius: 0; background: transparent; border-bottom: 1px solid var(--line); }
+.points-rules li:last-child, .points-list li:last-child { border-bottom: 0; }
 .points-rules li > .faint, .points-list li > .faint { grid-column: 1 / -1; font-size: 12.5px; }
 .points-rules li > .faint:empty { display: none; }
 .points-board li { grid-template-columns: minmax(0, 1fr) auto; }
 .points-board li .faint.num { display: inline-block; min-width: 1.6em; }
-.points-board li.points-you { background: color-mix(in srgb, var(--accent) 18%, var(--surface-2)); }
+.points-board li.points-you { background: color-mix(in srgb, var(--accent) 14%, var(--surface-1)); border-radius: 10px; padding-left: 10px; padding-right: 10px; border-bottom-color: transparent; }
 .points-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
 @media (max-width: 1100px) {
   .points-grid, .points-lower { grid-template-columns: minmax(0, 1fr); }
@@ -1514,8 +1515,9 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 .cancel-list li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
 
 /* ---------- Orvyn Points quests ---------- */
-.quests { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.quest { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); }
+.quests { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.quest { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 14px 4px; border-radius: 0; background: transparent; border-bottom: 1px solid var(--line); }
+.quest:last-child { border-bottom: 0; }
 .quest.is-done { opacity: 0.62; }
 .quest-main { display: grid; gap: 6px; min-width: 0; }
 .quest-label { font-weight: 600; line-height: 1.35; }
@@ -1556,14 +1558,20 @@ dt.platform, .label.platform { display: flex; align-items: center; gap: 6px; }
 .qbar-brand { display: flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; }
 .qbar-word { font-weight: 650; padding-left: 10px; border-left: 1px solid var(--line-strong); }
 .quest-page { display: grid; gap: 16px; }
-.quest-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 24px; align-items: center; padding: 18px 22px; }
-.quest-hero h1 { text-wrap: balance; margin: 0 0 4px; font-size: clamp(22px, 2.2vw, 28px); letter-spacing: -0.02em; line-height: 1.15; }
-.quest-hero p { margin: 0; }
-.quest-hero .eyebrow { margin-bottom: 4px; color: color-mix(in srgb, var(--on-sky) 72%, transparent); }
+/* the landing's sky: soft light blue, flat clouds drawn in code */
+.quest-hero { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 32px; align-items: end; padding: clamp(28px, 4vw, 48px); border-radius: 24px; background: color-mix(in srgb, var(--sky) 38%, var(--surface-1)); color: var(--fg); }
+.quest-hero .cs-clouds { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.85; }
+.quest-hero-text { max-width: 620px; }
+.quest-kicker { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--accent); }
+.quest-hero h1 { margin: 0 0 12px; font-size: clamp(32px, 4.4vw, 52px); font-weight: 600; letter-spacing: -0.04em; line-height: 1.04; }
+.quest-hero h1 em { font-style: italic; font-weight: 600; }
+.quest-hero p { margin: 0; color: var(--fg-2); font-size: 16px; }
+.quest-hero-cta { margin-top: 22px; }
+.quest-hero .stat { background: color-mix(in srgb, var(--surface-1) 75%, transparent); }
 .quest-stats { display: grid; grid-template-columns: repeat(4, minmax(96px, auto)); gap: 8px; }
 .quest-stats .stat { padding: 8px 12px; }
 .quest-stats .stat .value { font-size: 20px; letter-spacing: -0.02em; }
-.quest-airdrop { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 24px; align-items: center; padding: 18px 22px; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.quest-airdrop { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 24px; align-items: center; padding: 20px 24px; }
 .quest-airdrop h2 { margin: 0 0 4px; font-size: 19px; letter-spacing: -0.01em; }
 .quest-airdrop p { margin: 0; }
 .quest-airdrop .eyebrow { margin-bottom: 4px; color: var(--accent); }
