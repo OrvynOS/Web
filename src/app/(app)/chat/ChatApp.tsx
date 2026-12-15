@@ -265,7 +265,8 @@ export function ChatApp() {
   return (
     <div className="chat-app">
       <aside className={`chat-threads${drawer ? " open" : ""}`} aria-label="Your chats">
-        <button type="button" className="btn btn-sky btn-block" onClick={newChat}>
+        <button type="button" className="btn btn-block chat-new" onClick={newChat}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
           New chat
         </button>
         {list}

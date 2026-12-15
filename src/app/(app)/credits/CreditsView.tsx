@@ -4,15 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useWallet, type UnsignedCall } from "@/lib/wallet";
 import { TitleIcon } from "@/components/Ico";
-import { api, credit, type CreditEntry, type CreditsSummary } from "@/lib/inference";
-
-interface Key {
-  id: string;
-  name: string;
-  hint: string;
-  createdAt: string;
-  lastUsedAt: string | null;
-}
+import { api, credit, priceLine, type CreditEntry, type CreditsSummary, type OrvynModel } from "@/lib/inference";
 
 type Token = "BNB" | "ETH" | "USDT" | "USDC" | "ORVYN";
 const PRESETS: Record<Token, string[]> = { BNB: ["0.01", "0.05", "0.1"], ETH: ["0.002", "0.005", "0.02"], USDT: ["5", "20", "50"], USDC: ["5", "20", "50"], ORVYN: ["1000", "5000", "20000"] };
@@ -36,16 +28,10 @@ export function CreditsView() {
   const chain = data?.deposit.chains?.find((c) => c.key === chainKey) ?? data?.deposit.chains?.[0];
   const [hash, setHash] = useState("");
   const [status, setStatus] = useState<{ kind: "busy" | "ok" | "error"; text: string } | null>(null);
-  const [keys, setKeys] = useState<Key[]>([]);
-  const [baseUrl, setBaseUrl] = useState("https://api.orvyn.cash/v1");
-  const [keyName, setKeyName] = useState("");
-  const [secret, setSecret] = useState<string | null>(null);
+  const [models, setModels] = useState<OrvynModel[]>([]);
 
   const load = useCallback(async () => {
-    const [s, k] = await Promise.all([api<CreditsSummary>("/api/credits"), api<{ keys: Key[]; baseUrl: string }>("/api/inference/keys")]);
-    setData(s);
-    setKeys(k.keys);
-    setBaseUrl(k.baseUrl);
+    setData(await api<CreditsSummary>("/api/credits"));
   }, []);
 
   useEffect(() => {
@@ -53,8 +39,11 @@ export function CreditsView() {
   }, [accountId, load]);
 
   useEffect(() => {
-    api<{ models: { id: string; name: string }[] }>("/api/inference/models")
-      .then((r) => setNames(Object.fromEntries(r.models.map((m) => [m.id, m.name]))))
+    api<{ models: OrvynModel[] }>("/api/inference/models")
+      .then((r) => {
+        setNames(Object.fromEntries(r.models.map((m) => [m.id, m.name])));
+        setModels(r.models.filter((m) => !m.soon));
+      })
       .catch(() => undefined);
   }, []);
 
@@ -105,34 +94,30 @@ export function CreditsView() {
     }
   }
 
-  async function createKey() {
-    try {
-      const r = await api<{ key: Key; secret: string }>("/api/inference/keys", { method: "POST", body: JSON.stringify({ name: keyName || "My agent" }) });
-      setSecret(r.secret);
-      setKeyName("");
-      setKeys((k) => [r.key, ...k]);
-    } catch (e) {
-      setStatus({ kind: "error", text: (e as Error).message });
-    }
-  }
-
-  async function revoke(k: Key) {
-    if (!window.confirm(`Revoke "${k.name}"? Anything using it stops working.`)) return;
-    await api(`/api/inference/keys/${k.id}`, { method: "DELETE" }).catch(() => undefined);
-    setKeys((all) => all.filter((x) => x.id !== k.id));
-  }
-
   if (!accountId) {
     return (
       <div className="container">
-        <div className="chat-gate card">
-          <span className="chat-gate-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6.5v1.5M12 16v1.5" /></svg></span>
-          <h1>Orvyn credits</h1>
-          <p className="muted">Credits pay for Orvyn Chat and for agents running on Orvyn models. Top up from BNB Chain.</p>
-          <button className="btn btn-primary btn-lg" onClick={() => signIn().catch(() => undefined)} disabled={busy}>
-            {busy ? "Signing in…" : "Sign in"}
-          </button>
+        <div className="page-head">
+          <div>
+            <h1>Credits</h1>
+            <p>One balance for Orvyn Chat, Vyn and your agents&apos; AI. Pay by the message, only for what the model uses. No subscription.</p>
+          </div>
         </div>
+        <section className="card nb-intro">
+          <div className="nb-intro-text">
+            <h2>Top up once, use it everywhere.</h2>
+            <p className="muted">Top up in BNB, USDT or USDC on BNB Chain. Every reply shows what it cost.</p>
+            <button type="button" className="btn btn-primary btn-lg" disabled={busy} onClick={() => signIn().catch(() => undefined)}>{busy ? "Signing in…" : "Sign in with your Agentic Wallet"}</button>
+          </div>
+          <ul className="credits-prices">
+            {models.slice(0, 5).map((m) => (
+              <li key={m.id}>
+                <b>{m.name}</b>
+                <span className="faint">{priceLine(m)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
       </div>
     );
   }
@@ -148,7 +133,7 @@ export function CreditsView() {
         <div>
           <p className="eyebrow">Money</p>
           <h1>Credits</h1>
-          <p>Pay for Orvyn Chat and for your agents&apos; AI with one balance, topped up in dollars, BNB or ETH.</p>
+          <p>One balance for Orvyn Chat, Vyn and your agents&apos; AI, topped up in BNB, USDT or USDC on BNB Chain.</p>
         </div>
         <Link href="/chat" className="btn btn-primary">
           Open chat
@@ -255,72 +240,6 @@ export function CreditsView() {
 
       <section className="card">
         <div className="card-head">
-          <h2 className="h-ic"><TitleIcon n="code" />API keys</h2>
-          <span className="faint">For agents and tools</span>
-        </div>
-        <p className="muted" style={{ marginTop: 0 }}>
-          Use Orvyn models anywhere that speaks the OpenAI API, paid from this balance. In an Orvyn agent, pick <b>Orvyn AI (pay with Orvyn credits)</b> as the AI provider and paste a key.
-        </p>
-        <pre className="credits-snippet">
-          <code>{`curl ${baseUrl}/chat/completions \\
-  -H "Authorization: Bearer orv_sk_…" \\
-  -H "Content-Type: application/json" \\
-  -d '{"model":"deepseek/deepseek-v4.1-flash","messages":[{"role":"user","content":"Hello"}]}'`}</code>
-        </pre>
-        {secret && (
-          <div className="notice warn credits-secret">
-            <b>Copy your key now. It won&apos;t be shown again.</b>
-            <div className="credits-manual-row">
-              <input readOnly value={secret} onFocus={(e) => e.target.select()} aria-label="New API key" className="mono" />
-              <button type="button" className="btn" onClick={() => navigator.clipboard?.writeText(secret)}>
-                Copy
-              </button>
-              <button type="button" className="btn btn-ghost" onClick={() => setSecret(null)}>
-                Done
-              </button>
-            </div>
-          </div>
-        )}
-        <div className="credits-manual-row" style={{ marginBottom: 12 }}>
-          <input placeholder="Key name, e.g. Trading agent" value={keyName} onChange={(e) => setKeyName(e.target.value)} maxLength={60} aria-label="Key name" />
-          <button type="button" className="btn btn-primary" onClick={createKey}>
-            Create key
-          </button>
-        </div>
-        {keys.length === 0 ? (
-          <p className="faint">No keys yet.</p>
-        ) : (
-          <div className="table-wrap">
-            <table className="ctable">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Key</th>
-                  <th>Last used</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {keys.map((k) => (
-                  <tr key={k.id}>
-                    <td className="lead" data-label="Name">{k.name}</td>
-                    <td data-label="Key" className="mono">{k.hint}</td>
-                    <td data-label="Last used">{k.lastUsedAt ? when(k.lastUsedAt) : "Never"}</td>
-                    <td data-label="">
-                      <button type="button" className="btn btn-sm btn-ghost" onClick={() => revoke(k)}>
-                        Revoke
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <section className="card">
-        <div className="card-head">
           <h2 className="h-ic"><TitleIcon n="clock" />History</h2>
         </div>
         {!data || data.entries.length === 0 ? (
@@ -363,6 +282,10 @@ export function CreditsView() {
           </div>
         )}
       </section>
+
+      <p className="faint credits-keys-note">
+        Using Orvyn AI from code? Create API keys on <Link className="link" href="/developers#api">Developers</Link>; they spend from this balance.
+      </p>
     </div>
   );
 }
